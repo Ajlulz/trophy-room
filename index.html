@@ -1298,14 +1298,17 @@
   /* ---------- budget bar ---------- */
   .budget-bar{
     display:block;
-    margin:16px 0 2px;padding:14px 18px;
+    margin:16px 0 2px;padding:10px 18px;
     background:linear-gradient(180deg,rgba(217,164,65,.10),rgba(217,164,65,.04));
     border:1px solid rgba(217,164,65,.4);border-radius:var(--radius);
   }
   .budget-label{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
   .budget-amount{font-size:clamp(26px,4.5vw,38px);font-weight:900;letter-spacing:-.01em;line-height:1}
   .budget-note{font-size:12.5px;color:var(--muted);line-height:1.45;flex:1 1 240px}
-  .budget-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+  .budget-note[hidden]{display:none}
+  .budget-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+  /* live car count riding on the Trophy Room tab, e.g. "Trophy Room · 6" */
+  .tab-badge{color:var(--gold);font-weight:700;white-space:nowrap}
   .budget-top .afford-toggle{margin-left:auto;align-self:center}
   /* the affordability detail now lives inside the value bar as one
      box: a sub-head row (its label + the tier seg) above the grid,
@@ -2230,7 +2233,7 @@
 
   <div class="toolbar" id="toolbar">
     <div class="seg" role="group" aria-label="Choose view">
-      <button id="btnRoom" aria-pressed="true">Trophy Room</button>
+      <button id="btnRoom" aria-pressed="true">Trophy Room<span class="tab-badge" id="roomBadge"></span></button>
       <button id="btnGarage" aria-pressed="false">Full Garage</button>
       <button id="btnCompare" aria-pressed="false">Compare</button>
       <button id="btnStages" aria-pressed="false">Stages</button>
@@ -2252,7 +2255,7 @@
     <div class="budget-top">
       <span class="budget-label" id="budgetLabel">Trophy Room value</span>
       <span class="budget-amount" id="budgetAmount">—</span>
-      <span class="budget-note" id="budgetNote"></span>
+      <span class="budget-note" id="budgetNote" hidden></span>
       <button type="button" class="afford-toggle" id="affordToggle" aria-expanded="false" aria-controls="affordPanel"><span class="afford-toggle-text">Elaborate</span><span class="afford-chev" aria-hidden="true">&#9662;</span></button>
     </div>
     <div class="afford-panel" id="affordPanel" hidden>
@@ -11428,8 +11431,13 @@ function refreshBudget(){
   var amt = document.getElementById('budgetAmount');
   var note = document.getElementById('budgetNote');
   if (amt) amt.textContent = fmtMoney(total);
-  if (note) note.textContent = priced + ' car' + (priced === 1 ? '' : 's') + ' on the floor' +
-    (free ? ', plus ' + free + ' priceless one-off' : '') + '.';
+  /* the "cars on the floor" count no longer sits in the bar on the
+     room view — it rides on the Trophy Room tab as a badge instead.
+     The note element belongs to the Compare view only, so hide it
+     for real here (display:none leaves no flex gap). */
+  if (note) note.hidden = true;
+  var badge = document.getElementById('roomBadge');
+  if (badge) badge.textContent = ' · ' + priced;
   refreshAfford(total);
 }
 
@@ -11551,8 +11559,11 @@ function refreshCompareMoney(){
   var amt = document.getElementById('budgetAmount');
   var note = document.getElementById('budgetNote');
   if (amt) amt.textContent = fmtMoney(total);
-  if (note) note.textContent = priced + ' car' + (priced === 1 ? '' : 's') + ' in the comparison' +
-    (free ? ', plus ' + free + ' priceless one-off' : '') + '.';
+  if (note){
+    note.hidden = false;
+    note.textContent = priced + ' car' + (priced === 1 ? '' : 's') + ' in the comparison' +
+      (free ? ', plus ' + free + ' priceless one-off' : '') + '.';
+  }
   refreshAfford(total);
 }
 function syncMoney(){
