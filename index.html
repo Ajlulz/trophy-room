@@ -1649,8 +1649,9 @@
   body.theater #floor .spot:not(.image-only) .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen){
     opacity:1 !important;
   }
-  body.theater #floor .spot .resize-handle{width:46px;height:46px}
-  /* in theater the top corners sit inside the grip strip, above
+  /* theater corners keep the floor's thin 20px grip — the old
+     46px hit zone swallowed too much of every photo's corners.
+     In theater the top corners sit inside the grip strip, above
      its text but below its buttons (z-index 30), so a corner can
      be grabbed without ever covering the ✕, Replace or Details */
   body.theater #floor .spot .resize-handle.rh-tl,
@@ -2077,37 +2078,45 @@
   }
 
   /* ---------- floor card resize handle (corner drag) ---------- */
+  /* one thin 20px grip hugging each corner — big enough to land
+     a finger on, small enough to stay out of the photo. The gold
+     L marks sit right at the corner inside it. */
   .resize-handle{
-    position:absolute;right:0;bottom:0;width:30px;height:30px;z-index:8;
+    position:absolute;right:0;bottom:0;width:20px;height:20px;z-index:8;
     cursor:nwse-resize;touch-action:none;
   }
   .resize-handle::before{
-    content:"";position:absolute;right:7px;bottom:7px;width:11px;height:11px;
+    content:"";position:absolute;right:3px;bottom:3px;width:11px;height:11px;
     border-right:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold);
     opacity:.55;transition:opacity .15s ease;
   }
   .resize-handle::after{
-    content:"";position:absolute;right:13px;bottom:13px;width:6px;height:6px;
+    content:"";position:absolute;right:8px;bottom:8px;width:6px;height:6px;
     border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);opacity:.35;
   }
   .resize-handle:hover::before{opacity:1}
   #floor .spot.resizing{transition:none;border-color:var(--gold);box-shadow:0 26px 54px rgba(0,0,0,.6)}
-  /* the other three corners (Theater): same gold marks, mirrored
-     to their corner. They exist on a floor card only in theater —
-     outside it the card keeps its single bottom-right corner. */
-  .resize-handle.rh-tl,.resize-handle.rh-tr,.resize-handle.rh-bl{display:none}
-  body.theater #floor .spot .resize-handle.rh-tl,
-  body.theater #floor .spot .resize-handle.rh-tr,
-  body.theater #floor .spot .resize-handle.rh-bl{display:block}
+  /* on the regular floor the grip buttons are plain flex items
+     with no stacking of their own, so lift them above the corner
+     handles (z-index 8): the ✕, Replace and fullscreen stay
+     clickable where a top corner grip overlaps the end of the
+     bar. Theater positions its own buttons at z-index 30 under
+     more specific rules and is untouched by this. */
+  #floor .spot .grip-remove,#floor .spot .grip-replace,
+  #floor .spot .grip-details,#floor .spot .grip-fullscreen{position:relative;z-index:9}
+  /* the other three corners: same gold marks, mirrored to their
+     corner, live on every floor card — the regular floor as well
+     as theater (they used to be theater-only, held back by a
+     display:none gate here). */
   .resize-handle.rh-tl{left:0;top:0;right:auto;bottom:auto;cursor:nwse-resize}
-  .resize-handle.rh-tl::before{left:7px;top:7px;right:auto;bottom:auto;border:0;border-left:2.5px solid var(--gold);border-top:2.5px solid var(--gold)}
-  .resize-handle.rh-tl::after{left:13px;top:13px;right:auto;bottom:auto;border:0;border-left:2px solid var(--gold);border-top:2px solid var(--gold)}
+  .resize-handle.rh-tl::before{left:3px;top:3px;right:auto;bottom:auto;border:0;border-left:2.5px solid var(--gold);border-top:2.5px solid var(--gold)}
+  .resize-handle.rh-tl::after{left:8px;top:8px;right:auto;bottom:auto;border:0;border-left:2px solid var(--gold);border-top:2px solid var(--gold)}
   .resize-handle.rh-tr{top:0;bottom:auto;cursor:nesw-resize}
-  .resize-handle.rh-tr::before{top:7px;bottom:auto;border:0;border-right:2.5px solid var(--gold);border-top:2.5px solid var(--gold)}
-  .resize-handle.rh-tr::after{top:13px;bottom:auto;border:0;border-right:2px solid var(--gold);border-top:2px solid var(--gold)}
+  .resize-handle.rh-tr::before{top:3px;bottom:auto;border:0;border-right:2.5px solid var(--gold);border-top:2.5px solid var(--gold)}
+  .resize-handle.rh-tr::after{top:8px;bottom:auto;border:0;border-right:2px solid var(--gold);border-top:2px solid var(--gold)}
   .resize-handle.rh-bl{left:0;right:auto;cursor:nesw-resize}
-  .resize-handle.rh-bl::before{left:7px;right:auto;border:0;border-left:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold)}
-  .resize-handle.rh-bl::after{left:13px;right:auto;border:0;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+  .resize-handle.rh-bl::before{left:3px;right:auto;border:0;border-left:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold)}
+  .resize-handle.rh-bl::after{left:8px;right:auto;border:0;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold)}
 
   /* ---------- feedback emblem: suggest a car (bottom-right corner) ---------- */
   .feed-fab{
@@ -11317,8 +11326,8 @@ function attachCardChrome(el){
      the other three mirror it — a left corner keeps the card's
      right edge where it was, a top corner keeps its bottom edge
      where it was — and the canvas clamps (clampCard) are the
-     same for all four. In theater all four corners are live; on
-     the normal floor the CSS keeps only the bottom-right one.
+     same for all four, and all four corners are live on every
+     floor card — the regular floor as well as theater.
      The top two handles live inside the grip strip so they sit
      above its drag surface yet below its hover buttons, and
      their drags stop there instead of starting a grip move. */
