@@ -1538,6 +1538,26 @@
     background:transparent;border-bottom-color:transparent;
     box-shadow:none;backdrop-filter:none;height:46px;
   }
+  /* an image-only card's grip is opacity:0 until hover (the
+     image-only chrome rule above), which would take the whole
+     grip subtree — the always-visible fullscreen icon included —
+     with it. In theater the grip itself therefore stays at full
+     opacity: the grip is transparent here and every child keeps
+     its own visibility rule (the line right below forces all
+     non-button children off, and Replace / the ✕ / Details keep
+     their hover reveal), so the only thing this lets through is
+     the fullscreen icon. The grip keeps pointer-events:none from
+     the image-only rule, so the top-edge drag strip behaves
+     exactly as before; the icon's own pointer-events:auto still
+     lets it take its taps through the grip. */
+  body.theater #floor .spot.image-only .grip{opacity:1}
+  /* the stuck-hover release pins the grip to opacity:0
+     !important on a card the pointer has left after a details
+     toggle (see .hover-off above); in theater that pin must not
+     swallow the always-visible fullscreen icon either */
+  @media (hover:hover){
+    body.theater #floor .spot.image-only.hover-off .grip{opacity:1 !important}
+  }
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen){opacity:0 !important}
   /* merged editing in theater: each photo's ✕ remove control sits
      in its top-right corner, with the Replace button alongside it,
@@ -1575,20 +1595,25 @@
   body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the fullscreen icon: a round button in the far-right corner
      of the same top-right cluster, the \u2715 immediately to its
-     left, under the exact same visibility rule \u2014 hidden until
-     that photo is hovered or holds keyboard focus */
+     left — but NOT under the cluster's hover-reveal rule: in
+     theater it stays visible on the photo at all times. It used
+     to be opacity:0 until hover, which on touch (no hover to
+     reveal it) left it invisible yet still reachable once a tap
+     raised the card's hover state — an icon nobody could see
+     that still worked. Fullscreen is the point of theater, so
+     its icon is simply always there; Replace, the \u2715 and
+     Details keep their hover reveal, and the regular floor's
+     grip is untouched. */
   body.theater #floor .spot .grip-fullscreen{
     position:absolute;top:7px;right:8px;z-index:30;margin:0;flex:none;
     width:32px;height:32px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);
-    opacity:0;pointer-events:none;
+    opacity:1;pointer-events:auto;
     transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
   }
   body.theater #floor .spot .grip-fullscreen svg{width:14px;height:14px}
-  body.theater #floor .spot:hover .grip-fullscreen,
-  body.theater #floor .spot:focus-within .grip-fullscreen{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-fullscreen:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the Details button: a labelled pill immediately left of
      Replace in the same top-right corner, under the exact same
