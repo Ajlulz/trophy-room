@@ -605,7 +605,8 @@
   .more-angles-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
   .more-angles-panel[hidden]{display:none}
   .more-angles-item{margin:0}
-  .more-angles-item img{width:100%;aspect-ratio:4/3;border-radius:8px;background:#141419;object-fit:cover;display:block}
+  .more-angles-item img{width:100%;aspect-ratio:4/3;border-radius:8px;background:#141419;object-fit:cover;display:block;cursor:pointer}
+  .more-angles-item img.extra-on{outline:2px solid var(--gold);outline-offset:2px}
   .more-angles-label{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.04em;margin-top:5px;line-height:1.4}
   .cfg-panel{display:grid;gap:11px;border:1px solid var(--line-soft);border-radius:10px;padding:13px;background:rgba(255,255,255,.015)}
   .cfg-panel.hide{display:none}
@@ -9096,6 +9097,13 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   var paintPending = {};
   var frameStatus = {};   // frame key -> 'fail' when the canvas repaint can't run
   var lastSide = null;
+  /* ---- More-angles override: a clicked extra photo takes over
+     the main stage until the panel closes or the turn moves.
+     ovSnap is taken on the FIRST click of a session only, so
+     closing the panel returns to exactly the frame (angle +
+     spinning) the visitor was looking at before clicking. ---- */
+  var override = null;      // { src, fit, pos } while an extra is up
+  var ovSnap = null;        // { theta, spinning } from that first click
   function isSideFrame(idx){
     if (!frames.length) return false;
     return angles[idx] === 'Side' || /-side\./.test(frames[idx] || '');
@@ -9141,6 +9149,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     view.dataset.finish = paintId === 'stock' ? 'stock' : (paintById(paintId).finish || 'metallic');
   }
   function render(){
+    if (override){ renderOverride(); return; }
     var n = frames.length;
     if (!n) return;
     var deg = ((theta % 360) + 360) % 360;
@@ -9253,7 +9262,63 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     }
     applyTint(tintKeys);
   }
-  function setAngleDeg(d){ theta = d; render(); }
+  /* paint the More-angles override: the extra photo alone on the
+     base layer at full opacity (so cardPhotoSrc — and with it the
+     fullscreen view — follows it), the blend layer dark, and for
+     a contain-fit extra the same ambient blurred backdrop a
+     contain-fit turn frame gets. theta never moves while an
+     override is up, so the chip, degree readout and slider keep
+     showing the turn frame the visitor will return to. */
+  function renderOverride(){
+    var o = override;
+    if (shownA !== -2 || wantA !== o.src){
+      la.src = o.src; wantA = o.src; shownA = -2; noteSrc(la, o.src);
+      if (ba.getAttribute('src') !== o.src) ba.src = o.src;
+    }
+    else if (la.complete && la.naturalWidth === 0 && la.getAttribute('src') && healDue(la, healA)){ healA = performance.now(); reheal(la, o.src); }
+    la.style.objectPosition = o.pos || '';
+    ba.style.objectPosition = la.style.objectPosition;
+    la.style.objectFit = o.fit;
+    la.style.transform = '';
+    ba.style.transform = 'scale(1.28)';
+    lb.style.opacity = '0';
+    bb.style.opacity = '0';
+    la.style.opacity = checkReady(la, wantA, 'A') ? '1' : '0';
+    if (la.getAttribute('src') && la.complete && la.naturalWidth === 0) la.style.opacity = '0';
+    ba.style.opacity = (o.fit === 'contain' && ba.naturalWidth > 0) ? la.style.opacity : '0';
+    updateLoading();
+    applyTint([]);
+  }
+  /* a More-angles thumbnail was clicked: put that photo on the
+     main stage. Only the first click of a session snapshots the
+     turn; later clicks just swap the photo. The turntable stops
+     while an extra is up — its tick routes through setAngleDeg,
+     which ends an override on sight, so spinning stays false for
+     the whole override and the tick can never fire into it. */
+  function showPhoto(p){
+    if (!p || !p.src) return;
+    if (!override) ovSnap = { theta: theta, spinning: spinning };
+    var isSide = (p.label === 'Side') || /-side\./.test(p.src);
+    override = { src: p.src,
+                 fit: photoFitFor(p.src) || (isSide ? 'contain' : 'cover'),
+                 pos: photoPosFor(p.src) };
+    spinning = false;
+    render();
+  }
+  /* end the override: back to the snapshot angle. restoreSpin is
+     true when the turn itself should resume as it was (panel
+     closed, colour switched); false when a gesture is taking over
+     — drag, slider, corner tap — since those have already stopped
+     the spin themselves and the gesture's own angle wins. */
+  function endOverride(restoreSpin){
+    if (!override) return;
+    theta = ovSnap.theta;
+    if (restoreSpin) spinning = ovSnap.spinning;
+    override = null; ovSnap = null;
+    shownA = -1; shownB = -1;   // force the turn's frames back onto the layers
+    if (hooks.onOverrideEnd) hooks.onOverrideEnd();
+  }
+  function setAngleDeg(d){ endOverride(false); theta = d; render(); }
   /* ================= CORNER TAP — step to the next side ========
      A tap on any corner of the card (see the corner-tap wiring in
      buildCard) steps the turn exactly one side forward: theta
@@ -9307,6 +9372,10 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     setAngleDeg(theta + (target - fr) * step);
   }
   function setCar(car){
+    /* a colour-dot switch ends any More-angles override first:
+       the turn resumes at the pre-click angle, spinning as it
+       was, in the new colour */
+    endOverride(true);
     frames = (car.frames && car.frames.length) ? car.frames.slice() : [car.img];
     angles = car.angles || [];
     /* per-frame flip flags (see CAROUSEL_SLOTS): a parallel flag
@@ -9352,6 +9421,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     guardImg(lb, { src: car.img, fallbackSrc: fallbackFrameFor(car), label: car.name });
   }
   function setPaint(pid){
+    endOverride(true);   // same rule as setCar: a paint switch ends an override, back on the turn
     paintId = pid;
     frameStatus = {};
     shownA = -1; shownB = -1;      // force layers to pick up the new paint
@@ -9435,7 +9505,12 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
            getAngle:function(){ return ((theta % 360) + 360) % 360; },
            setAngle:setAngleDeg,
            nextAngle:nextAngle,
-           setSpinning:function(v){ spinning = !!v; } };
+           setSpinning:function(v){ spinning = !!v; },
+           showPhoto:showPhoto,
+           /* the More-angles panel closed: if an extra is up, the
+              turn comes back exactly as the snapshot left it;
+              with no extra up this changes nothing */
+           clearPhoto:function(){ if (override){ endOverride(true); render(); } } };
 }
 var SPINNERS = [];
 (function(){
@@ -9795,12 +9870,14 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
   var cfgToggle = card.querySelector('.cfg-toggle');
   var moreAnglesBtn = card.querySelector('.more-angles-btn');
   var moreAnglesPanel = card.querySelector('.more-angles-panel');
+  var activeExtraImg = null;   // the thumbnail whose photo is up on the main stage, if any
   function renderMoreAngles(extras){
     if (!moreAnglesBtn || !moreAnglesPanel) return;
     extras = extras || [];
     moreAnglesPanel.hidden = true;
     moreAnglesBtn.setAttribute('aria-expanded', 'false');
     moreAnglesPanel.innerHTML = '';
+    activeExtraImg = null;   // the panel is rebuilt — no thumbnail carries the selected state into it
     if (!extras.length){ moreAnglesBtn.hidden = true; return; }
     moreAnglesBtn.hidden = false;
     extras.forEach(function(ex){
@@ -9819,6 +9896,18 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       cap.textContent = ex.label || 'Photo';
       fig.appendChild(img);
       fig.appendChild(cap);
+      /* clicking a thumbnail puts that photo on the card's main
+         stage (viewer.showPhoto); it stays in the panel, marked
+         gold while it is the one up. `viewer` is created below in
+         this same scope and renderMoreAngles only runs after it
+         exists, so the handler can close over it. */
+      fig.addEventListener('click', function(e){
+        e.stopPropagation();
+        if (activeExtraImg && activeExtraImg !== img) activeExtraImg.classList.remove('extra-on');
+        activeExtraImg = img;
+        img.classList.add('extra-on');
+        viewer.showPhoto({ src: ex.src, label: ex.label || '' });
+      });
       moreAnglesPanel.appendChild(fig);
     });
   }
@@ -9828,6 +9917,11 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var open = moreAnglesPanel.hidden;
       moreAnglesPanel.hidden = !open;
       moreAnglesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      /* closing the panel takes any extra off the main stage and
+         restores the exact frame the visitor was on before the
+         first thumbnail click; with no extra up, clearPhoto is a
+         no-op and closing changes nothing */
+      if (!open) viewer.clearPhoto();
       if (hooks && hooks.onToggle) hooks.onToggle();
     });
   }
@@ -9879,6 +9973,10 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
        profiles now render contain-fit in the fixed stage (see
        makeViewer), so a dominant-frame change moves nothing. */
     if (hooks && hooks.onDominant) hooks.onDominant(isSide);
+  }, onOverrideEnd: function(){
+    /* the main stage went back to the turn (panel closed, turn
+       dragged, colour switched) — no thumbnail is "up" any more */
+    if (activeExtraImg){ activeExtraImg.classList.remove('extra-on'); activeExtraImg = null; }
   }});
 
   /* --- corner taps: every corner of the card changes the car's side ---
