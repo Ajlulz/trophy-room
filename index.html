@@ -92,6 +92,29 @@
     position:sticky;top:10px;z-index:200;background:transparent;
     margin:26px 0 6px;padding:6px 0;
   }
+  /* ---------- toolbar reveal: controls pop in only once the bar floats ----------
+     At the very top of the page the toolbar's controls stay hidden:
+     the view menu on the left, and Sign in, Support and the dock
+     switch on the right. The toolbar keeps its slot in the flow
+     (visibility, not display), so nothing jumps when they appear.
+     Once the reader scrolls far enough for the sticky bar to reach
+     the viewport top and start floating, the reveal script below
+     adds .is-floating and every control pops in together; scrolling
+     back to the top hides them again. The side docks are pinned to
+     an edge — floating by definition — so their controls are
+     always shown. visibility:hidden also takes the hidden controls
+     out of the tab order and pointer reach while they are away. */
+  .toolbar > *{
+    transition:opacity .35s var(--ease),transform .35s var(--ease),visibility 0s;
+  }
+  .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *{
+    opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;
+    transition:opacity .3s var(--ease),transform .3s var(--ease),visibility 0s linear .3s;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .toolbar > *{transition:opacity .01s,visibility 0s}
+    .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *{transform:none}
+  }
   /* side docks: the same group leaves the flow and pins to the
      left or right edge as a vertical stack, centred on the edge */
   .toolbar.dock-left,.toolbar.dock-right{
@@ -117,8 +140,6 @@
   .toolbar.dock-right .support-panel{top:0;left:auto;right:calc(100% + 10px)}
   /* the dock switch: three quiet pills — Top · Left · Right */
   .dock-seg button{padding:9px 13px}
-  /* the corners preview switch: two quiet pills — Rounded · Square */
-  .corners-seg button{padding:9px 13px}
   @media (max-width:620px){
     .toolbar.dock-left,.toolbar.dock-right{width:132px}
     .toolbar.dock-left{left:8px}
@@ -2150,54 +2171,6 @@
     body.full-width:not(.theater) #floor .spot{width:100%}
   }
 
-  /* ============ SHARP CORNERS — PREVIEW ONLY, OFF BY DEFAULT ============
-     90° square corners throughout: every card frame, the value
-     bar, the floor itself, panels, sheets and the rectangular
-     chrome (tabs, buttons, chips, badges, inputs) — no rounded
-     edges on the big elements, and no corner marks or accents
-     of any kind. True circles stay circles on purpose: the
-     colour dots and the round ✕ / fullscreen buttons Ajash
-     asked to keep round. This is NOT the live look: Ajash is
-     picky on this one and wants to see it first, so the page
-     loads rounded and the toolbar's Corners toggle (Rounded ·
-     Square) flips the sharp class on <body> for this session
-     only — nothing is saved, a refresh is rounded again, and
-     square only becomes the default when he says so. Every
-     rule here is gated on the class and the original radius
-     rules above are untouched. */
-  body.sharp{--radius:0px}
-  body.sharp #floor,
-  body.sharp .support-panel,
-  body.sharp .add-menu,
-  body.sharp .sheet,
-  body.sharp .stage-block,
-  body.sharp .stage-car,
-  body.sharp .stage-car-detailed,
-  body.sharp .fsheet,
-  body.sharp .afford-stat,
-  body.sharp .more-angles-item img,
-  body.sharp .sheet-img,
-  body.sharp .scene-live img,
-  body.sharp .scene-extras img,
-  body.sharp .support-qr,
-  body.sharp .photo-unavailable,
-  body.sharp .seg,
-  body.sharp .seg button,
-  body.sharp .ghost-btn,
-  body.sharp .chip-btn,
-  body.sharp .badge,
-  body.sharp .cfg-link,
-  body.sharp .details-btn,
-  body.sharp .angle-chip,
-  body.sharp .grip-replace,
-  body.sharp .grip-details,
-  body.sharp .swap-toggle,
-  body.sharp .skin-toggle,
-  body.sharp .support-chip,
-  body.sharp .afford-toggle,
-  body.sharp .add-item,
-  body.sharp select,
-  body.sharp input:not([type=range]){border-radius:0}
 </style>
 </head>
 <body class="full-width">
@@ -2225,10 +2198,6 @@
       <button type="button" data-dock="top" aria-pressed="true">Top</button>
       <button type="button" data-dock="left" aria-pressed="false">Left</button>
       <button type="button" data-dock="right" aria-pressed="false">Right</button>
-    </div>
-    <div class="seg corners-seg" role="group" aria-label="Corner style preview">
-      <button type="button" data-corners="rounded" aria-pressed="true">Rounded</button>
-      <button type="button" data-corners="square" aria-pressed="false">Square</button>
     </div>
   </div>
 
@@ -9191,6 +9160,24 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     applyTint(tintKeys);
   }
   function setAngleDeg(d){ theta = d; render(); }
+  /* ================= CORNER TAP — step to the next side ========
+     A tap on any corner of the card (see the corner-tap wiring in
+     buildCard) steps the turn exactly one side forward: theta
+     moves to the start of the next frame's sector, where render()
+     paints that frame solid — the same resting state a drag
+     settles on via snapToSolid. The shared turntable stops for
+     this card, exactly as it does when the visitor drags the
+     photo, so the stepped-to side stays put. A one-photo car has
+     no next side and does nothing. */
+  function nextAngle(){
+    spinning = false;
+    var n = frames.length;
+    if (n <= 1) return;
+    var step = 360 / n;
+    var deg = ((theta % 360) + 360) % 360;
+    var idx = Math.floor(deg / step);
+    setAngleDeg((idx + 1) * step);
+  }
   /* ================= RELEASE SNAP — settle on a solid frame ====
      While a drag or a slider pull is in flight the turn keeps its
      fluid crossfade (see render): inside the blend window — the
@@ -9353,6 +9340,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   return { setCar:setCar, setPaint:setPaint, setLight:setLight, setCfg:setCfg,
            getAngle:function(){ return ((theta % 360) + 360) % 360; },
            setAngle:setAngleDeg,
+           nextAngle:nextAngle,
            setSpinning:function(v){ spinning = !!v; } };
 }
 var SPINNERS = [];
@@ -9798,6 +9786,54 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
        makeViewer), so a dominant-frame change moves nothing. */
     if (hooks && hooks.onDominant) hooks.onDominant(isSide);
   }});
+
+  /* --- corner taps: every corner of the card changes the car's side ---
+     Tapping any of the card's four corners steps the car to its
+     next side/angle (viewer.nextAngle) — the bottom-right corner
+     keeps its gold resize arrow exactly where it is, and no new
+     arrow or control is added anywhere: the corners are invisible
+     tap zones measured from the tap's position on the card, not
+     new elements. A corner press only counts as a tap when the
+     pointer comes back up within 8px and 600ms — anything longer
+     or further is a drag and belongs to the gestures that already
+     own it: a corner drag still resizes the card, a photo drag
+     still spins the car, a grip / top-band drag still moves the
+     card. A tap that lands on a real control inside a corner
+     (the grip's Replace / ✕ / fullscreen buttons, colour dots,
+     links, the rotate slider) keeps that control's own job and
+     never steps the turn. Listeners run in the capture phase so
+     the press is recorded even where a corner's own handler
+     stops propagation on the way down. */
+  (function(){
+    var CORNER = 64;   // px: the corner zone at each card corner
+    var tap = null;
+    function inCorner(x, y){
+      var r = card.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      var lx = x - r.left, ly = y - r.top;
+      var nearX = lx <= CORNER || lx >= r.width - CORNER;
+      var nearY = ly <= CORNER || ly >= r.height - CORNER;
+      return nearX && nearY;
+    }
+    card.addEventListener('pointerdown', function(e){
+      tap = { x: e.clientX, y: e.clientY, t: performance.now(), corner: inCorner(e.clientX, e.clientY), max: 0 };
+    }, true);
+    card.addEventListener('pointermove', function(e){
+      if (!tap) return;
+      var d = Math.max(Math.abs(e.clientX - tap.x), Math.abs(e.clientY - tap.y));
+      if (d > tap.max) tap.max = d;
+    }, true);
+    card.addEventListener('pointerup', function(e){
+      var was = tap; tap = null;
+      if (!was || !was.corner) return;
+      if (was.max > 8) return;
+      if (Math.abs(e.clientX - was.x) > 8 || Math.abs(e.clientY - was.y) > 8) return;
+      if (performance.now() - was.t > 600) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .sw, .chip-btn, .ptile')) return;
+      viewer.nextAngle();
+    }, true);
+    card.addEventListener('pointercancel', function(){ tap = null; }, true);
+  })();
 
   /* --- configurator state (the panel itself is built by renderCfg) --- */
   var paintTiles = {}, lightBtns = [], stepPickEls = {};
@@ -13114,29 +13150,40 @@ function showView(which){
     });
   });
 })();
-/* ================= CORNERS PREVIEW — Rounded · Square =================
-   Ajash is picky on the square-corners call and wants to see it
-   before it is done, so this is a preview, not a setting: the
-   page always loads rounded, Square flips the sharp class on
-   <body> so he can judge the real thing in place, and Rounded
-   (or a refresh) puts it straight back. Nothing is stored —
-   the choice is never saved, and square becomes the default
-   only when he approves it. */
+/* ================= TOOLBAR REVEAL — controls pop in when the bar floats =================
+   In the top dock the toolbar is sticky at top:10px. While it is
+   still sitting in its natural place at the top of the page its
+   controls (view menu on the left; Sign in, Support and the dock
+   switch on the right) stay hidden — see the .toolbar reveal rules
+   in the stylesheet. The moment the bar's top edge reaches the
+   sticky offset it has started floating, so .is-floating goes on
+   and the controls pop in; scrolling back above that point takes
+   the class off and hides them again. A side dock is pinned and
+   floating by definition, so it always counts as floating. The
+   check runs on scroll and resize (rAF-throttled) and whenever
+   the dock switch changes the bar's classes. */
 (function(){
-  var btns = document.querySelectorAll('.corners-seg button[data-corners]');
-  if (!btns.length) return;
-  function applyCorners(mode){
-    document.body.classList.toggle('sharp', mode === 'square');
-    btns.forEach(function(b){
-      b.setAttribute('aria-pressed', b.getAttribute('data-corners') === mode ? 'true' : 'false');
-    });
+  var bar = document.getElementById('toolbar');
+  if (!bar) return;
+  var STICK_TOP = 10; /* matches the toolbar's CSS top offset */
+  var ticking = false;
+  function update(){
+    ticking = false;
+    if (bar.classList.contains('dock-left') || bar.classList.contains('dock-right')){
+      bar.classList.add('is-floating');
+      return;
+    }
+    bar.classList.toggle('is-floating', bar.getBoundingClientRect().top <= STICK_TOP + 1);
   }
-  applyCorners('rounded');
-  btns.forEach(function(b){
-    b.addEventListener('click', function(){
-      applyCorners(b.getAttribute('data-corners'));
-    });
-  });
+  function request(){
+    if (!ticking){ ticking = true; requestAnimationFrame(update); }
+  }
+  window.addEventListener('scroll', request, {passive:true});
+  window.addEventListener('resize', request);
+  if (window.MutationObserver){
+    new MutationObserver(request).observe(bar, {attributes:true, attributeFilter:['class']});
+  }
+  update();
 })();
 /* ================= SUPPORT — amount chips + QR ================= */
 (function(){
