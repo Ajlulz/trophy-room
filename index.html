@@ -76,19 +76,17 @@
        borders, no shadow). Each control carries its own --panel
        fill (the .seg always did; the sign-in and Support pills
        get the same fill below), so the group reads as one set of
-       buttons wherever it docks. In the default top dock the
-       group is sticky: it sits in the normal flow at the top of
-       the page, then sticks 10px from the viewport top and
-       travels with the reader as the page scrolls under it, so
-       the view switch, sign-in, Support and dock controls stay
+       buttons. The group is sticky: it sits in the normal flow
+       at the top of the page, then sticks 10px from the viewport
+       top and travels with the reader as the page scrolls under
+       it, so the view switch, sign-in and Support controls stay
        in reach. Because the toolbar itself is transparent and
        only the pills carry a fill, the stuck group reads as
        floating buttons over the content passing beneath, not a
        bar. z-index 200 keeps its own dropdowns (the Support
        panel) above the cards below it while staying under the
        modal overlays (300+), the shape bar (850) and the
-       theater (4000). The side docks below override this with
-       position:fixed, so Left/Right behaviour is unchanged. */
+       theater (4000). */
     position:sticky;top:10px;z-index:200;background:transparent;
     margin:26px 0 6px;padding:6px 0;
     /* the bar itself is not hit-testable: pointer events pass
@@ -103,15 +101,13 @@
      The main controls are visible in every state: at the very
      top of the page in their natural place, and while the sticky
      bar floats as the page scrolls under it. The view tabs
-     (Trophy Room / Full Garage / Compare / Stages), Support and
-     the dock switch (Top / Left / Right) are all popped up at
-     scroll-top and stay popped up after scrolling — nothing is
-     hidden until scroll. The one exception is the sign-in
-     control, which stays top-only by design: visible beside the
-     tabs at scroll-top, hidden once the bar floats (see the
-     inverse rule below). The bar itself stays sticky / floating
-     exactly as before, and the side docks keep their
-     always-shown behaviour (sign-in included). */
+     (Trophy Room / Full Garage / Compare / Stages) and Support
+     are all popped up at scroll-top and stay popped up after
+     scrolling — nothing is hidden until scroll. The one
+     exception is the sign-in control, which stays top-only by
+     design: visible beside the tabs at scroll-top, hidden once
+     the bar floats (see the inverse rule below). The bar itself
+     stays sticky / floating exactly as before. */
   .toolbar > *{
     transition:opacity .35s var(--ease),transform .35s var(--ease),visibility 0s;
     /* each control stays clickable even though the bar around it
@@ -120,135 +116,20 @@
     opacity:1;visibility:visible;
   }
   /* main controls: forced visible at the top AND while floating */
-  .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *:not(.auth-control),
-  .toolbar:not(.dock-left):not(.dock-right).is-floating > *:not(.auth-control){
+  .toolbar:not(.is-floating) > *:not(.auth-control),
+  .toolbar.is-floating > *:not(.auth-control){
     opacity:1;visibility:visible;pointer-events:auto;transform:none;
   }
   /* sign-in exception: top-only — visible at scroll-top, hidden
      once the bar floats. visibility keeps its slot in the bar
      either way, so no other control shifts when it goes. */
-  .toolbar:not(.dock-left):not(.dock-right).is-floating > .auth-control{
+  .toolbar.is-floating > .auth-control{
     opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;
     transition:opacity .3s var(--ease),transform .3s var(--ease),visibility 0s linear .3s;
   }
   @media (prefers-reduced-motion: reduce){
     .toolbar > *{transition:opacity .01s,visibility 0s}
-    .toolbar:not(.dock-left):not(.dock-right).is-floating > .auth-control{transform:none}
-  }
-  /* side docks: the same group leaves the flow and pins to the
-     left or right edge as a vertical stack, centred on the edge */
-  .toolbar.dock-left,.toolbar.dock-right{
-    position:fixed;top:50%;transform:translateY(-50%);
-    flex-direction:column;flex-wrap:nowrap;align-items:stretch;
-    margin:0;padding:0;width:172px;
-  }
-  .toolbar.dock-left{left:12px}
-  .toolbar.dock-right{right:12px}
-  .toolbar.dock-left .seg,.toolbar.dock-right .seg{flex-direction:column}
-  .toolbar.dock-left .seg button,.toolbar.dock-right .seg button{text-align:center}
-  .toolbar.dock-left .auth-control,.toolbar.dock-right .auth-control{
-    margin-left:0;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
-  }
-  .toolbar.dock-left .auth-control .ghost-btn,.toolbar.dock-right .auth-control .ghost-btn,
-  .toolbar.dock-left .support-link,.toolbar.dock-right .support-link{justify-content:center;text-align:center}
-  .toolbar.dock-left .auth-status,.toolbar.dock-right .auth-status{text-align:center}
-  .toolbar.dock-left .support-wrap,.toolbar.dock-right .support-wrap{display:flex}
-  .toolbar.dock-left .support-link,.toolbar.dock-right .support-link{flex:1}
-  /* from a side dock the Support panel opens inward, toward the
-     page, instead of dropping below the button off the edge */
-  .toolbar.dock-left .support-panel{top:0;right:auto;left:calc(100% + 10px)}
-  .toolbar.dock-right .support-panel{top:0;left:auto;right:calc(100% + 10px)}
-  /* the dock switch: only the current dock shows — the other two
-     pop out on either side of it on hover (or on tap, via the
-     .dock-open class the script toggles, since touch has no
-     hover). The pop-outs are absolutely positioned pills centred
-     on the switch while away, so the switch's footprint never
-     changes and no other control in the bar shifts when they
-     appear; in a side dock they pop out above and below instead. */
-  .dock-seg{position:relative}
-  .dock-seg button{padding:9px 13px}
-  /* in the top dock the switch hugs the bar's right edge, so a
-     pop-out to its right would leave the screen: when the switch
-     opens it slides itself left by the right-hand pop-out's
-     width, keeping all three pills in view. Only the switch
-     moves — every other control in the bar stays exactly put,
-     and the slide runs on the bar's own transform transition. */
-  .toolbar:not(.dock-left):not(.dock-right) .dock-seg:is(:hover,:focus-within,.dock-open){
-    transform:translateX(-72px);
-  }
-  /* the current dock rides above its pop-outs, so they slide out
-     from behind its pill — and a tap on the visible button can
-     never land on a pop-out still passing underneath it */
-  .dock-seg > button[aria-pressed="true"]{position:relative;z-index:7}
-  .dock-seg > button[aria-pressed="false"]{
-    position:absolute;left:50%;top:50%;z-index:6;
-    background:var(--panel);border:1px solid var(--line);border-radius:999px;
-    box-shadow:0 12px 32px rgba(0,0,0,.5);white-space:nowrap;
-    opacity:0;visibility:hidden;pointer-events:none;
-    transform:translate(-50%,-50%) scale(.85);
-    transition:opacity .25s var(--ease),transform .25s var(--ease),left .25s var(--ease),top .25s var(--ease),visibility 0s linear .25s;
-  }
-  .dock-seg:hover > button[aria-pressed="false"],
-  .dock-seg:focus-within > button[aria-pressed="false"],
-  .dock-seg.dock-open > button[aria-pressed="false"]{
-    opacity:1;visibility:visible;pointer-events:auto;
-    transition:opacity .25s var(--ease),transform .25s var(--ease),left .25s var(--ease),top .25s var(--ease),visibility 0s;
-  }
-  /* the earlier option in Top · Left · Right order pops out to
-     the left of the current one, the later option to the right */
-  .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"],
-  .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"],
-  .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"]{
-    left:-8px;transform:translate(-100%,-50%) scale(1);
-  }
-  .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"]{
-    left:calc(100% + 8px);transform:translate(0,-50%) scale(1);
-  }
-  /* side docks: the switch stands vertical, so the earlier option
-     pops out above the current one and the later option below,
-     each as wide as the switch itself */
-  .toolbar.dock-left .dock-seg > button[aria-pressed="false"],
-  .toolbar.dock-right .dock-seg > button[aria-pressed="false"]{width:calc(100% - 8px)}
-  .toolbar.dock-left .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"],
-  .toolbar.dock-right .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"],
-  .toolbar.dock-left .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"],
-  .toolbar.dock-right .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"],
-  .toolbar.dock-left .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"],
-  .toolbar.dock-right .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="top"]{
-    left:50%;top:-8px;transform:translate(-50%,-100%) scale(1);
-  }
-  .toolbar.dock-left .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .toolbar.dock-right .dock-seg[data-current="top"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .toolbar.dock-left .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .toolbar.dock-right .dock-seg[data-current="left"]:is(:hover,:focus-within,.dock-open) > button[data-dock="right"],
-  .toolbar.dock-left .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"],
-  .toolbar.dock-right .dock-seg[data-current="right"]:is(:hover,:focus-within,.dock-open) > button[data-dock="left"]{
-    left:50%;top:calc(100% + 8px);transform:translate(-50%,0) scale(1);
-  }
-  @media (prefers-reduced-motion: reduce){
-    .dock-seg > button[aria-pressed="false"]{transition:opacity .01s,visibility 0s}
-  }
-  @media (max-width:620px){
-    .toolbar.dock-left,.toolbar.dock-right{width:132px}
-    .toolbar.dock-left{left:8px}
-    .toolbar.dock-right{right:8px}
-    .toolbar.dock-left .seg button,.toolbar.dock-right .seg button{padding:8px 10px}
-  }
-  /* a side dock pushes the page aside instead of covering it:
-     while the toolbar is pinned to an edge, the body takes
-     padding on that side equal to the toolbar's footprint
-     (its width + its edge offset + a breathing gap), so the
-     value bar and the edge cards shift clear of the dock
-     rather than sliding underneath it. The dock classes are
-     toggled on <body> by the dock switch (applyDock below). */
-  body{transition:padding-left .35s var(--ease),padding-right .35s var(--ease)}
-  body.dock-push-left{padding-left:196px}
-  body.dock-push-right{padding-right:196px}
-  @media (max-width:620px){
-    body.dock-push-left{padding-left:152px}
-    body.dock-push-right{padding-right:152px}
+    .toolbar.is-floating > .auth-control{transform:none}
   }
   .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
   .seg button{
@@ -269,17 +150,15 @@
   .toolbar .hint{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:.08em}
   /* The sign-in control's place in the bar follows the sign-in
      state: signed out, the Sign in button sits immediately after
-     the view tabs and Support + the dock switch hold the bar's
-     right end (the auto margin rides on Support); signed in, the
-     control itself takes the auto margin and moves to the right
-     end — where it has always sat — carrying the signed-in
-     status and the Sign out button with it. updateAuthUI flips
-     the .auth-in class on the toolbar when the state changes.
-     In a side dock the stack is vertical, so neither margin
-     applies and the control simply keeps its place in the stack. */
+     the view tabs and Support holds the bar's right end (the
+     auto margin rides on Support); signed in, the control
+     itself takes the auto margin and moves to the right end —
+     where it has always sat — carrying the signed-in status and
+     the Sign out button with it. updateAuthUI flips the
+     .auth-in class on the toolbar when the state changes. */
   .auth-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .toolbar:not(.auth-in):not(.dock-left):not(.dock-right) .support-wrap{margin-left:auto}
-  .toolbar.auth-in:not(.dock-left):not(.dock-right) .auth-control{margin-left:auto}
+  .toolbar:not(.auth-in) .support-wrap{margin-left:auto}
+  .toolbar.auth-in .auth-control{margin-left:auto}
   .auth-status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:.06em}
   .auth-control .ghost-btn{padding:9px 15px;font-size:12.5px;white-space:nowrap;background:var(--panel)}
   .support-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--gold);border-color:rgba(200,164,104,.45);padding:9px 15px;font-size:12.5px;white-space:nowrap;background:var(--panel)}
@@ -2383,11 +2262,6 @@
       <button type="button" class="ghost-btn" id="btnAuthSignOut" hidden>Sign out</button>
     </div>
     <span class="support-wrap" id="supportWrap"><button type="button" class="ghost-btn support-link" id="btnSupport" aria-haspopup="true" aria-expanded="false" aria-controls="supportPanel" title="Support the Trophy Room via PayPal"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button><span class="support-panel" id="supportPanel" hidden><span class="support-chips" role="group" aria-label="Choose a support amount"><a class="support-chip" data-amount="10" href="https://www.paypal.me/AjashX/10" target="_blank" rel="noopener noreferrer" aria-pressed="false">$10</a><a class="support-chip" data-amount="25" href="https://www.paypal.me/AjashX/25" target="_blank" rel="noopener noreferrer" aria-pressed="true">$25</a><a class="support-chip" data-amount="50" href="https://www.paypal.me/AjashX/50" target="_blank" rel="noopener noreferrer" aria-pressed="false">$50</a></span><img class="support-qr" data-qr="10" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABjElEQVR4nO2Yu47EQAgEq0/+/1/uDYDx7CUbHUY368gaddBCPApkPnw/nwRfxT9W4EoQYxw/+6unOO1RXEQAEAhZgMX2OsVpXzxQJkXFwcjrdYrTdoXBMkLoSR9TFBJCrjx5zMejiguyVWTD0Kocd/qYorigqkOW5UiR+3WM0x6FNh6L2WIQ2+sUp338UbCxgmCMnSAyxWmjQhmTiIKjn9bwHeW0R2FZgsSxKhefyh/K/NCNYbKMfCifAqpOWlsMyrYyxWlbPBLT5W3abFQ2xWmfIgjMEg5KTVL1gf0j+VRZJqodhpUsU5y28ZiiNrKDcgNZBGSK006F4hhUyCEsyCE8y+lfK2q+VMVEKBa6y2OcdvKYFfwBWAliUpTNKKc9CoEWoxvsPAkdWS+xueS+D9FH7y13itO2eCR3xc4i1i7T6mOK4vd9fXHpOitPcdo4X97u60EkkSLn8emukB3gEclhH9hPN4WRslZy/OrQfX/baoPBCsx8ZDy2+zpU81g73hSnbfvcCB9fxUzFC7aCswpwG69NAAAAAElFTkSuQmCC" alt="QR code to send $10 via PayPal" width="168" height="168" hidden><img class="support-qr" data-qr="25" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABjklEQVR4nO2ZS3LDMAxDHzK5/5XRBUjZXWVVmVPF+dkKFzBGJEBa5sPx+hTwjfjHEW9QzowMyPXp1SlIt/GBAYRAYJCFe3UM0n18FA1GYcOhKKtjkO6PUChREuc5HEMiZCQA1e9DOB6NeEMVEAyWlcRZq2OQ7uOjNkNliYWstToG6Z6Ie6lY6mJxLU9Bui1C9SqNtZYCo1lId0VYpiyYVvZg4eP8xwtqh0RaLOh0sc7cHzJLY+JBJMWdeRbSv4/AbUdx0eJ1abCnIN1XT01okUtVVHb9UL8uQHEdbk7yfWb9iMxGYbwafdc/o5D+eUSlxkVDKS1l3k+bf0RforA2VmQlxVRH1g8570hLmzIL+8j6YdX9x5U5piwpdGL9yO0DTUUXE2/EMSXivfwX3db2xqgebwrSbXxcAnsfFa6NMwXpNj6u7j6FdU2WObC/vc3XtaaFYaWeyExBupGPHL6dxKWd6T/6uA/XpdBxXL6kf6lWP3OyeuzgI/OF7vHbsF+NHCfOP349insQxzdiZsQPuMS6/01a0P0AAAAASUVORK5CYII=" alt="QR code to send $25 via PayPal" width="168" height="168"><img class="support-qr" data-qr="50" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABl0lEQVR4nO2ZsXLDMAxDH3L+/19GB1Cyrkum0rwmzsJIGGAeRQKyzJvn9Q7wRfxjBF4FYoxtV7S3pzDtQVyQdxcIYWEZ36tTmDYiJFGVIsBCe3UW0z9HXHcoAEMqpJnHQIQxVupED/J4FHEBHNVgmaoOd/KYgvg1X47f2p7CtAdxdIpqpT7X2nhMQeA9XBOlMuy18WH18aqWgUHGdkJQZMgkpg2IC2QlAzksNW0tkqUpTDv1hzJWXBokuSGtZArTZj1Wh2brsQQfVx8qm5KpohKoOTcJpjDtRBgJ1cBdSkz9PJ5HVH0sM+vVXL1rZgrTxnzI28xlEe5JM4VpH0JeZr+Mvu07SZOYtiBkUcOkFGr+86F6zNEfOroIh+edwrRPf8iohqzlNNX7BmQK035/GyOzr0CqxU5h2udfEjmNZF8up1DmMO07LysFy9k5zq6VxxTEfeuRTy/nVWG+yExh2uzn4uPkw8HoQ8/LfkqRxu6rxs0Upo352IdEh8Vd7WQK00b9kTCqw9TF2GqoU5i2649HeXwRMxE/DSfQ3mWBGfIAAAAASUVORK5CYII=" alt="QR code to send $50 via PayPal" width="168" height="168" hidden><span class="support-qr-note" id="supportQrNote">Scan to send $25 — or tap an amount to open PayPal with it filled in</span></span></span>
-    <div class="seg dock-seg" role="group" aria-label="Toolbar position">
-      <button type="button" data-dock="top" aria-pressed="true">Top</button>
-      <button type="button" data-dock="left" aria-pressed="false">Left</button>
-      <button type="button" data-dock="right" aria-pressed="false">Right</button>
-    </div>
   </div>
 
   <div class="budget-bar is-collapsed" id="budgetBar" aria-live="polite">
@@ -13549,81 +13423,19 @@ function showView(which){
    (default $25) encoding the same link for a phone camera. Tapping
    a chip updates the selection and the QR; the panel closes on an
    outside click or Esc. */
-/* ================= TOOLBAR DOCK — Top · Left · Right =================
-   The toolbar floats as a bare group of buttons (no bar behind
-   it) and can dock three ways: across the top, where it is
-   sticky and travels with the reader as the page scrolls, or
-   pinned to the left or right edge as a vertical stack — in
-   which case the page is padded aside so the dock never covers
-   content. The choice is
-   kept in the same local store the room layout uses, so the dock
-   the visitor picks is the dock they get on the next visit. */
-(function(){
-  var bar = document.getElementById('toolbar');
-  if (!bar) return;
-  var KEY = 'trophy-room-dock-v1';
-  var seg = bar.querySelector('.dock-seg');
-  var btns = bar.querySelectorAll('.dock-seg button[data-dock]');
-  var current = 'top';
-  function applyDock(mode){
-    current = mode;
-    /* the stylesheet reads data-current to know which two pills
-       are the pop-outs and which side each one opens on */
-    if (seg) seg.setAttribute('data-current', mode);
-    bar.classList.toggle('dock-left', mode === 'left');
-    bar.classList.toggle('dock-right', mode === 'right');
-    /* a side dock pushes the page content aside (see the
-       body.dock-push-* rules in the stylesheet) so the pinned
-       toolbar never covers the value bar or an edge card */
-    document.body.classList.toggle('dock-push-left', mode === 'left');
-    document.body.classList.toggle('dock-push-right', mode === 'right');
-    btns.forEach(function(b){
-      b.setAttribute('aria-pressed', b.getAttribute('data-dock') === mode ? 'true' : 'false');
-    });
-  }
-  var saved = null;
-  try { saved = window.localStorage.getItem(KEY); } catch(e){}
-  applyDock(saved === 'left' || saved === 'right' ? saved : 'top');
-  btns.forEach(function(b){
-    b.addEventListener('click', function(){
-      var mode = b.getAttribute('data-dock');
-      if (mode === current && seg && !seg.classList.contains('dock-open')){
-        /* only the current dock is visible, so a tap on it —
-           touch has no hover to open the switch — opens the
-           switch instead of re-picking the dock already in use */
-        seg.classList.add('dock-open');
-        return;
-      }
-      applyDock(mode);
-      try { window.localStorage.setItem(KEY, mode); } catch(e){}
-      if (seg) seg.classList.remove('dock-open');
-    });
-  });
-  if (seg){
-    document.addEventListener('click', function(e){
-      if (!seg.contains(e.target)) seg.classList.remove('dock-open');
-    });
-    seg.addEventListener('mouseleave', function(){
-      seg.classList.remove('dock-open');
-    });
-  }
-})();
 /* ================= TOOLBAR FLOAT STATE — sign-in top-only =================
-   In the top dock the toolbar is sticky at top:10px. The main
-   controls (view tabs, Support, dock switch) are visible in both
-   states and need no script — the stylesheet forces them visible
-   at scroll-top and while floating. .is-floating now drives only
-   the sign-in exception: while the bar still sits in its natural
-   place at the top the sign-in control shows beside the tabs;
-   the moment the bar's top edge reaches the sticky offset it has
-   started floating, so .is-floating goes on and the stylesheet
-   hides the sign-in (top-only, never rides along). Scrolling back
-   above that point takes the class off and shows it again. A side
-   dock is pinned and floating by definition, so it always counts
-   as floating — but the stylesheet exempts side docks from the
-   sign-in hide, so the sign-in stays with them there. The check
-   runs on scroll and resize (rAF-throttled) and whenever the dock
-   switch changes the bar's classes. */
+   The toolbar is sticky at top:10px. The main controls (view
+   tabs, Support) are visible in both states and need no script
+   — the stylesheet forces them visible at scroll-top and while
+   floating. .is-floating now drives only the sign-in exception:
+   while the bar still sits in its natural place at the top the
+   sign-in control shows beside the tabs; the moment the bar's
+   top edge reaches the sticky offset it has started floating,
+   so .is-floating goes on and the stylesheet hides the sign-in
+   (top-only, never rides along). Scrolling back above that
+   point takes the class off and shows it again. The check runs
+   on scroll and resize (rAF-throttled) and whenever the bar's
+   classes change. */
 (function(){
   var bar = document.getElementById('toolbar');
   if (!bar) return;
@@ -13631,10 +13443,6 @@ function showView(which){
   var ticking = false;
   function update(){
     ticking = false;
-    if (bar.classList.contains('dock-left') || bar.classList.contains('dock-right')){
-      bar.classList.add('is-floating');
-      return;
-    }
     bar.classList.toggle('is-floating', bar.getBoundingClientRect().top <= STICK_TOP + 1);
   }
   function request(){
