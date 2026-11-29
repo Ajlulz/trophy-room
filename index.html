@@ -2206,10 +2206,12 @@
      more specific rules and is untouched by this. */
   #floor .spot .grip-remove,#floor .spot .grip-replace,
   #floor .spot .grip-details,#floor .spot .grip-fullscreen{position:relative;z-index:9}
-  /* the other three corners: same gold marks, mirrored to their
-     corner, live on every floor card — the regular floor as well
-     as theater (they used to be theater-only, held back by a
-     display:none gate here). */
+  /* the other three corners: fully functional 20x20 resize
+     handles (same hit area, drag and cursor as bottom-right),
+     but with no visible gold mark — only the bottom-right
+     handle (.rh-br, the base rule above) shows the L-mark.
+     The handles themselves stay grabbable; only their
+     ::before/::after marks are hidden. */
   .resize-handle.rh-tl{left:0;top:0;right:auto;bottom:auto;cursor:nwse-resize}
   .resize-handle.rh-tl::before{left:3px;top:3px;right:auto;bottom:auto;border:0;border-left:2.5px solid var(--gold);border-top:2.5px solid var(--gold)}
   .resize-handle.rh-tl::after{left:8px;top:8px;right:auto;bottom:auto;border:0;border-left:2px solid var(--gold);border-top:2px solid var(--gold)}
@@ -2219,6 +2221,9 @@
   .resize-handle.rh-bl{left:0;right:auto;cursor:nesw-resize}
   .resize-handle.rh-bl::before{left:3px;right:auto;border:0;border-left:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold)}
   .resize-handle.rh-bl::after{left:8px;right:auto;border:0;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+  .resize-handle.rh-tl::before,.resize-handle.rh-tl::after,
+  .resize-handle.rh-tr::before,.resize-handle.rh-tr::after,
+  .resize-handle.rh-bl::before,.resize-handle.rh-bl::after{display:none}
 
   /* ---------- feedback emblem: suggest a car (bottom-right corner) ---------- */
   .feed-fab{
