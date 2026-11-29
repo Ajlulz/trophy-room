@@ -346,6 +346,10 @@
     box-shadow:0 14px 34px rgba(0,0,0,.35);
   }
   #floor .spot.dragging{transition:none;box-shadow:0 26px 54px rgba(0,0,0,.6);border-color:var(--gold)}
+  /* while a clear-and-pack pass runs (Reset, the stock layout, a
+     snapshot's unarranged restore) the card transitions are off,
+     so widths are measured at their final values, never mid-flight */
+  #floor.pack-noanim .spot{transition:none !important}
   .grip{
     display:flex;align-items:center;gap:9px;padding:8px 14px;
     background:rgba(217,164,65,.08);border-bottom:1px solid var(--line-soft);
@@ -1570,25 +1574,44 @@
   body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the fullscreen icon: a round button immediately to the left
      of the \u2715 in the same top-right cluster, the \u2715 in the
-     far-right corner — but NOT under the cluster's hover-reveal rule: in
-     theater it stays visible on the photo at all times. It used
-     to be opacity:0 until hover, which on touch (no hover to
-     reveal it) left it invisible yet still reachable once a tap
-     raised the card's hover state — an icon nobody could see
-     that still worked. Fullscreen is the point of theater, so
-     its icon is simply always there; Replace, the \u2715 and
-     Details keep their hover reveal, and the regular floor's
-     grip is untouched. */
+     far-right corner — under the exact same visibility rule as
+     Replace, the \u2715 and Details: fully hidden (and not
+     reachable) until that photo is hovered or holds keyboard
+     focus, then shown together with them. On touch a tap on the
+     photo raises the card's hover state — the same mechanism
+     the other cluster buttons already rely on — which reveals
+     the icon, and a second tap on the icon opens fullscreen.
+     The regular floor's grip is untouched.
+     Legibility: the blanket grip-children rule above (the one
+     forcing opacity:0 !important on grip descendants that are
+     not one of the four buttons) also matches this button's
+     <svg> glyph — the button is excluded, its child svg is
+     not — so the glyph was pinned invisible and only the dark
+     circle showed over the photo: a dark-on-dark button nobody
+     could read. (The \u2715 is a ::before and Replace / Details
+     are plain text, so they never hit this.) The svg rule
+     below repeats that blanket selector's shape aimed at the
+     glyph, so it out-specifies it and pins the glyph visible —
+     the <svg> itself and its <path> strokes alike, since the
+     blanket rule pins every one of them; the glyph also goes
+     up a size with a heavier stroke, so the near-white icon
+     reads clearly on the dark button over any photo, resting
+     (gold hover) state included. */
   body.theater #floor .spot .grip-fullscreen{
     position:absolute;top:7px;right:48px;z-index:30;margin:0;flex:none;
     width:32px;height:32px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);
-    opacity:1;pointer-events:auto;
+    opacity:0;pointer-events:none;
     transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
   }
-  body.theater #floor .spot .grip-fullscreen svg{width:14px;height:14px}
+  body.theater #floor .spot:hover .grip-fullscreen,
+  body.theater #floor .spot:focus-within .grip-fullscreen{opacity:1;pointer-events:auto}
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-fullscreen svg,
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-fullscreen svg *{
+    width:16px;height:16px;opacity:1 !important;stroke-width:2.5;
+  }
   body.theater #floor .spot .grip-fullscreen:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the Details button: a labelled pill immediately left of
      Replace in the same top-right corner, under the exact same
@@ -2227,16 +2250,16 @@
 
   /* ============ FULL-WIDTH LIVE (re-push #30) ============
      The room spans the whole screen: the centered 1240px column
-     is lifted and the floor cards lose their 560px cap, so card
-     pairs fill the floor edge to edge — no black bands down the
-     sides. TO RESTORE THE ORIGINAL CENTERED LAYOUT: remove the
+     is lifted and the floor cards lose their 560px cap, so stock
+     cards pack four to a row across the floor — no black bands
+     down the sides. TO RESTORE THE ORIGINAL CENTERED LAYOUT: remove the
      full-width class from <body>. Every rule in this block is
      gated on that class; the original .wrap and card-width
      rules above are untouched and take over again. Theater
      keeps its own widths (its cards are sized inline), and the
      single-column phone layout is unchanged. */
   body.full-width .wrap{max-width:none;margin:0}
-  body.full-width:not(.theater) #floor .spot{width:calc(50% - 11px)}
+  body.full-width:not(.theater) #floor .spot{width:calc(25% - 17px)}
   @media (max-width:900px){
     body.full-width:not(.theater) #floor .spot{width:100%}
   }
@@ -2334,6 +2357,11 @@
     <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
     <div class="layout-panel" id="layoutPanel" hidden>
       <div class="layout-head"><span class="layout-title">Floor layouts</span><span class="layout-note">Five named arrangements, saved in this browser.</span></div>
+      <div class="layout-row layout-stock-row">
+        <span class="layout-slot-name">Stock layout</span>
+        <span class="layout-slot-meta">Starting line-up · stock sizes</span>
+        <span class="layout-row-actions"><button type="button" class="layout-mini load" id="btnStockLayout">Load</button></span>
+      </div>
       <div class="layout-slots" id="layoutSlots"></div>
       <div class="layout-save-row">
         <input class="layout-name-input" id="layoutName" type="text" maxlength="40" placeholder="Name this layout — e.g. Grail pair" aria-label="Name for the current floor layout" autocomplete="off">
@@ -10842,9 +10870,17 @@ function fitFloorCanvas(){
 }
 
 /* the column count a pack at the floor's current width would
-   use — layoutFloor's own wide rule */
+   use: how many STOCK-width cards fit side by side — a stock
+   card is a quarter of the floor's width less its share of the
+   gaps (the full-width stock rule in the stylesheet) */
 function floorColumnCount(){
-  return floorEl.clientWidth >= 900 ? 2 : 1;
+  var W = floorEl.clientWidth;
+  if (!W) return 0;
+  var stockW = W * 0.25 - 17;
+  if (stockW <= 0) return 1;
+  var n = 0, used = 0;
+  while (used + (n ? GAP : 0) + stockW <= W){ used += (n ? GAP : 0) + stockW; n++; }
+  return Math.max(1, n);
 }
 /* Re-pack an unarranged floor only when the column count
    actually changed since the last pack. A resize or a return to
@@ -11006,17 +11042,16 @@ function layoutFloor(){
      the frame over the backdrop. */
   if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper) return;
   /* The floor packs in floor order, as tight as the cards allow:
-     cards pair up side by side with only GAP between them — the
-     second of a pair sits right beside the first, never pushed
-     out to the far edge of a wide floor — and each row starts
-     GAP below the taller card of the row above, so no two cards
-     ever overlap and none sits farther away than it has to. */
+     cards flow left to right with only GAP between them, as many
+     to a row as fit — a card joins the row while it still fits
+     inside the right edge, and the first card that doesn't fit
+     opens the next row — and each row starts GAP below the
+     tallest card of the row above, so no two cards ever overlap
+     and none sits farther away than it has to. */
   var W = floorEl.clientWidth;
-  var wide = W >= 900;
-  floorPackedCols = wide ? 2 : 1;
   var y = GAP;
   /* in theater the grid itself sits inside the middle band —
-     pairs start at the band's left edge and sit side by side,
+     rows start at the band's left edge and sit side by side,
      never spread out to the band's far edge */
   var band = theaterBandActive() ? theaterBand() : null;
   var leftEdge = band ? band.l : 0;
@@ -11029,40 +11064,62 @@ function layoutFloor(){
     if (band) return leftEdge;
     return leftEdge + Math.max(0, (rightEdge - leftEdge - rowWidth) / 2);
   }
-  if (!wide){
-    floorCards.forEach(function(fc){
-      fc.el.style.left = rowStartX(fc.el.offsetWidth) + 'px'; fc.el.style.top = y + 'px';
-      y += fc.el.offsetHeight + GAP;
-    });
-  } else {
-    for (var i = 0; i < floorCards.length; i += 2){
-      var a = floorCards[i], b = floorCards[i + 1];
-      var rowH = a.el.offsetHeight;
-      if (b){
-        /* a pair wider than the floor stacks instead of spilling
-           past the right edge \u2014 each card then centers on its
-           own row */
-        if (leftEdge + a.el.offsetWidth + GAP + b.el.offsetWidth > rightEdge){
-          a.el.style.left = rowStartX(a.el.offsetWidth) + 'px'; a.el.style.top = y + 'px';
-          y += rowH + GAP;
-          b.el.style.left = rowStartX(b.el.offsetWidth) + 'px'; b.el.style.top = y + 'px';
-          rowH = b.el.offsetHeight;
-        } else {
-          var startX = rowStartX(a.el.offsetWidth + GAP + b.el.offsetWidth);
-          a.el.style.left = startX + 'px'; a.el.style.top = y + 'px';
-          b.el.style.left = (startX + a.el.offsetWidth + GAP) + 'px'; b.el.style.top = y + 'px';
-          rowH = Math.max(rowH, b.el.offsetHeight);
-        }
-      } else {
-        a.el.style.left = rowStartX(a.el.offsetWidth) + 'px'; a.el.style.top = y + 'px';
-      }
-      y += rowH + GAP;
+  /* group the cards into rows first: a card fits the row being
+     built while the row's width plus GAP plus its own width
+     stays inside the right edge; a card wider than the whole
+     floor gets a row of its own, centered like any other row */
+  var rows = [];
+  var rowCards = [], rowWidth = 0, rowHeight = 0;
+  floorCards.forEach(function(fc){
+    var w = fc.el.offsetWidth, h = fc.el.offsetHeight;
+    if (rowCards.length && rowWidth + GAP + w > rightEdge - leftEdge){
+      rows.push({ cards: rowCards, width: rowWidth, height: rowHeight });
+      rowCards = []; rowWidth = 0; rowHeight = 0;
     }
-  }
+    if (rowCards.length) rowWidth += GAP;
+    rowWidth += w;
+    rowCards.push(fc);
+    if (h > rowHeight) rowHeight = h;
+  });
+  if (rowCards.length) rows.push({ cards: rowCards, width: rowWidth, height: rowHeight });
+  var maxCols = 0;
+  rows.forEach(function(row){
+    if (row.cards.length > maxCols) maxCols = row.cards.length;
+    var x = rowStartX(row.width);
+    row.cards.forEach(function(fc){
+      fc.el.style.left = x + 'px'; fc.el.style.top = y + 'px';
+      x += fc.el.offsetWidth + GAP;
+    });
+    y += row.height + GAP;
+  });
+  floorPackedCols = maxCols;
   /* in theater the layout keeps the canvas's pre-allocated band of
      empty space below the cards, instead of closing the floor up
      to the last row */
   floorEl.style.height = (y + (theaterCanvasActive() ? THEATER_BOTTOM_PAD : 0)) + 'px';
+}
+
+/* Clear-and-pack passes (Reset, the stock layout, a snapshot's
+   unarranged restore) must measure FINAL card widths: clearing
+   an inline width animates the card back to stock over the .spot
+   width transition, and a pack that measures mid-animation packs
+   with the stale, still-wide widths — the floor stays stacked.
+   floorPackNoAnim runs its callback with the card transitions
+   suppressed (the pack-noanim class) and a forced reflow up
+   front, so every measurement inside is the settled width. */
+function floorPackNoAnim(fn){
+  floorEl.classList.add('pack-noanim');
+  void floorEl.offsetWidth;
+  try { fn(); }
+  finally { floorEl.classList.remove('pack-noanim'); }
+}
+/* clear every card's inline width and pack the floor at stock
+   widths — transitions suppressed, per floorPackNoAnim */
+function packFloorStockWidths(){
+  floorPackNoAnim(function(){
+    floorCards.forEach(function(fc){ fc.el.style.width = ''; });
+    layoutFloor();
+  });
 }
 
 function clampCard(el){
@@ -12263,8 +12320,7 @@ function restoreLayout(idx){
   /* positions last, once every card exists again */
   arranged = !!snap.arranged;
   if (!arranged){
-    floorCards.forEach(function(fc){ fc.el.style.width = ''; });
-    layoutFloor();
+    packFloorStockWidths();
   } else {
     var addedEntries = floorCards.filter(function(fc){ return fc.added; });
     floorCards.forEach(function(fc){
@@ -12398,6 +12454,18 @@ if (btnLayoutSave && layoutNameInput){
   });
   layoutNameInput.addEventListener('keydown', function(e){
     if (e.key === 'Enter'){ e.preventDefault(); btnLayoutSave.click(); }
+  });
+}
+var btnStockLayout = document.getElementById('btnStockLayout');
+if (btnStockLayout){
+  btnStockLayout.addEventListener('click', function(){
+    /* the stock layout is not a sixth slot — nothing is stored
+       or overwritten: it runs the same restore as Reset the
+       floor (starting line-up, stock sizes and positions),
+       leaving theater first the way a saved layout load does */
+    if (typeof theaterOn !== 'undefined' && theaterOn && typeof setTheater === 'function') setTheater(false);
+    restoreStockFloor();
+    layoutSay('Stock floor loaded.');
   });
 }
 renderLayoutSlots();
@@ -14631,6 +14699,24 @@ function sanitizeLayouts(data){
   }
   return out;
 }
+/* True when any card in a saved floor snapshot is wider than
+   the stock card width at the floor's current width — the mark
+   of the broken one-per-row saves. Only counts on a desktop-width
+   floor, where the quarter-width stock rule applies. */
+function snapHasOverWideCard(snap){
+  var W = floorEl.clientWidth;
+  if (!W || W <= 900) return false;
+  /* +2: a card saved at exactly stock width can round a hair
+     past the computed value */
+  var limit = W * 0.25 - 17 + 2;
+  function over(rec){
+    var w = parseFloat(rec && rec.w);
+    return isFinite(w) && w > limit;
+  }
+  var starters = snap.starters || {};
+  for (var k in starters) if (over(starters[k])) return true;
+  return (snap.added || []).some(over);
+}
 /* Rebuild the floor from a snapshot — the same rebuild a saved
    layout performs in restoreLayout, minus the layout message. */
 function applyFloorSnapshot(snap){
@@ -14662,9 +14748,15 @@ function applyFloorSnapshot(snap){
     if (rec.z > maxZ) maxZ = rec.z;
   });
   arranged = !!snap.arranged;
+  /* a saved arrangement holding a card wider than the stock
+     width at this floor width is the broken one-per-row state
+     the old half-floor stock width saved: those widths can
+     never pack, so the arrangement is discarded and the floor
+     falls back to the stock pack. Widths at or below stock are
+     a real arrangement and restore exactly as saved. */
+  if (arranged && snapHasOverWideCard(snap)) arranged = false;
   if (!arranged){
-    floorCards.forEach(function(fc){ fc.el.style.width = ''; });
-    layoutFloor();
+    packFloorStockWidths();
   } else {
     var addedEntries = floorCards.filter(function(fc){ return fc.added; });
     floorCards.forEach(function(fc){
@@ -15558,7 +15650,10 @@ sceneSeg.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('button[data-scene]') : null;
   if (b) setScene(b.getAttribute('data-scene'));
 });
-document.getElementById('btnReset').addEventListener('click', function(){
+/* Back to the starting line-up exactly: stock sizes, stock
+   positions. Shared by the Reset button and the layouts menu's
+   Stock layout row, so both restore the identical floor. */
+function restoreStockFloor(){
   /* a reset replaces the whole floor — snapshot it first so
      Ctrl+Z can bring it back, and keep its removes from each
      pushing a snapshot of their own */
@@ -15572,13 +15667,20 @@ document.getElementById('btnReset').addEventListener('click', function(){
      it replaces the spots remembered on theater entry, so leaving
      theater keeps the reset instead of restoring over it */
   if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
-  floorCards.forEach(function(fc, i){ fc.el.style.zIndex = i + 1; fc.el.style.width = ''; });
-  topZ = floorCards.length;
-  layoutFloor();
+  /* the widths clear and the floor packs with the card
+     transitions suppressed, so the pack measures the stock
+     widths the cards settle at — never the wide widths they
+     are animating away from */
+  floorPackNoAnim(function(){
+    floorCards.forEach(function(fc, i){ fc.el.style.zIndex = i + 1; fc.el.style.width = ''; });
+    topZ = floorCards.length;
+    layoutFloor();
+  });
   refreshBudget();
   refreshSceneLineup();
   floorUndoDepth--;
-});
+}
+document.getElementById('btnReset').addEventListener('click', restoreStockFloor);
 
 /* ================= FLOOR SIZING ================= */
 function initFloor(){
@@ -16576,9 +16678,13 @@ document.addEventListener('keydown', function(e){
       floorCards.sort(function(a, b){ return (a.slotIndex || 0) - (b.slotIndex || 0); });
       floorCards.forEach(function(fc){ if (fc.reset) fc.reset(); });
       arranged = false;
-      floorCards.forEach(function(fc, i){ fc.el.style.width = ''; fc.el.style.zIndex = i + 1; });
-      topZ = floorCards.length;
-      layoutFloor();
+      /* same suppressed clear-and-pack as Reset: the pack must
+         measure the settled stock widths, not animating ones */
+      floorPackNoAnim(function(){
+        floorCards.forEach(function(fc, i){ fc.el.style.width = ''; fc.el.style.zIndex = i + 1; });
+        topZ = floorCards.length;
+        layoutFloor();
+      });
       floorChanged();
     } catch(e){}
     setTimeout(function(){ cloudApplying = false; }, 60);
