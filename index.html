@@ -99,48 +99,40 @@
        below. */
     pointer-events:none;
   }
-  /* ---------- toolbar reveal: controls pop in only once the bar floats ----------
-     At the very top of the page the toolbar's controls stay hidden:
-     the view menu on the left, and Support and the dock switch on
-     the right. The one exception is the sign-in control, which is
-     shown at the top only and hides once the bar floats — see the
-     inverse rule further down. The toolbar keeps its slot in the flow
-     (visibility, not display), so nothing jumps when they appear.
-     Once the reader scrolls far enough for the sticky bar to reach
-     the viewport top and start floating, the reveal script below
-     adds .is-floating and every control pops in together; scrolling
-     back to the top hides them again. The side docks are pinned to
-     an edge — floating by definition — so their controls are
-     always shown. visibility:hidden also takes the hidden controls
-     out of the tab order and pointer reach while they are away. */
+  /* ---------- toolbar: main controls always visible ----------
+     The main controls are visible in every state: at the very
+     top of the page in their natural place, and while the sticky
+     bar floats as the page scrolls under it. The view tabs
+     (Trophy Room / Full Garage / Compare / Stages), Support and
+     the dock switch (Top / Left / Right) are all popped up at
+     scroll-top and stay popped up after scrolling — nothing is
+     hidden until scroll. The one exception is the sign-in
+     control, which stays top-only by design: visible beside the
+     tabs at scroll-top, hidden once the bar floats (see the
+     inverse rule below). The bar itself stays sticky / floating
+     exactly as before, and the side docks keep their
+     always-shown behaviour (sign-in included). */
   .toolbar > *{
     transition:opacity .35s var(--ease),transform .35s var(--ease),visibility 0s;
     /* each control stays clickable even though the bar around it
-       lets the pointer through. The hidden-state rule below has
-       higher specificity, so it still wins (pointer-events:none)
-       while the bar is hidden at the top of the page. */
+       lets the pointer through */
     pointer-events:auto;
+    opacity:1;visibility:visible;
   }
-  .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *:not(.auth-control){
-    opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;
-    transition:opacity .3s var(--ease),transform .3s var(--ease),visibility 0s linear .3s;
+  /* main controls: forced visible at the top AND while floating */
+  .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *:not(.auth-control),
+  .toolbar:not(.dock-left):not(.dock-right).is-floating > *:not(.auth-control){
+    opacity:1;visibility:visible;pointer-events:auto;transform:none;
   }
-  /* the sign-in control is the one exception to the reveal: it
-     runs inverse to the floating state. It belongs to the top of
-     the page only — visible beside the view tabs while the bar
-     sits in its natural place, gone the moment the bar floats
-     (the rule above hides every OTHER control at the top; this
-     one hides the sign-in while floating instead). visibility
-     keeps its slot in the bar either way, so no other control
-     shifts when it comes and goes. Side docks are pinned and
-     always shown, so the sign-in simply stays with them there. */
+  /* sign-in exception: top-only — visible at scroll-top, hidden
+     once the bar floats. visibility keeps its slot in the bar
+     either way, so no other control shifts when it goes. */
   .toolbar:not(.dock-left):not(.dock-right).is-floating > .auth-control{
     opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;
     transition:opacity .3s var(--ease),transform .3s var(--ease),visibility 0s linear .3s;
   }
   @media (prefers-reduced-motion: reduce){
     .toolbar > *{transition:opacity .01s,visibility 0s}
-    .toolbar:not(.dock-left):not(.dock-right):not(.is-floating) > *:not(.auth-control){transform:none}
     .toolbar:not(.dock-left):not(.dock-right).is-floating > .auth-control{transform:none}
   }
   /* side docks: the same group leaves the flow and pins to the
@@ -13616,18 +13608,22 @@ function showView(which){
     });
   }
 })();
-/* ================= TOOLBAR REVEAL — controls pop in when the bar floats =================
-   In the top dock the toolbar is sticky at top:10px. While it is
-   still sitting in its natural place at the top of the page its
-   controls (view menu on the left; Sign in, Support and the dock
-   switch on the right) stay hidden — see the .toolbar reveal rules
-   in the stylesheet. The moment the bar's top edge reaches the
-   sticky offset it has started floating, so .is-floating goes on
-   and the controls pop in; scrolling back above that point takes
-   the class off and hides them again. A side dock is pinned and
-   floating by definition, so it always counts as floating. The
-   check runs on scroll and resize (rAF-throttled) and whenever
-   the dock switch changes the bar's classes. */
+/* ================= TOOLBAR FLOAT STATE — sign-in top-only =================
+   In the top dock the toolbar is sticky at top:10px. The main
+   controls (view tabs, Support, dock switch) are visible in both
+   states and need no script — the stylesheet forces them visible
+   at scroll-top and while floating. .is-floating now drives only
+   the sign-in exception: while the bar still sits in its natural
+   place at the top the sign-in control shows beside the tabs;
+   the moment the bar's top edge reaches the sticky offset it has
+   started floating, so .is-floating goes on and the stylesheet
+   hides the sign-in (top-only, never rides along). Scrolling back
+   above that point takes the class off and shows it again. A side
+   dock is pinned and floating by definition, so it always counts
+   as floating — but the stylesheet exempts side docks from the
+   sign-in hide, so the sign-in stays with them there. The check
+   runs on scroll and resize (rAF-throttled) and whenever the dock
+   switch changes the bar's classes. */
 (function(){
   var bar = document.getElementById('toolbar');
   if (!bar) return;
