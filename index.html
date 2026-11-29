@@ -929,17 +929,32 @@
      really wears in a real photo held by the room. Tapping one puts
      that photo on the stage — never a tint, never a repaint — and
      the color name reads beside the dots. */
-  .colorway-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px}
+  /* one line, always: the row never wraps and the colour name
+     never takes part in the layout. Hovering a dot swaps the
+     name's text (see renderSwatches), and on a small card a
+     longer name used to push the dots onto a second line — the
+     row grew upward, the dot slid out from under the pointer,
+     the name snapped back and the row shrank, over and over:
+     the up-and-down spasm at the top edge of a dot. With the
+     dots pinned in a single no-wrap line and the name clipped
+     to whatever room is left, a name change moves nothing. */
+  .colorway-row{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;margin-top:11px}
   .colorway-row[hidden]{display:none}
   .colorway-label{
     font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.18em;
-    text-transform:uppercase;color:var(--faint);white-space:nowrap;
+    text-transform:uppercase;color:var(--faint);white-space:nowrap;flex:none;
   }
-  .colorway-dots{display:flex;gap:6px;flex-wrap:wrap}
+  .colorway-dots{display:flex;gap:6px;flex-wrap:nowrap;flex:none}
   .colorway-dots .sw{width:22px;height:22px}
+  /* a colour dot never grows on hover either: the shared .sw
+     scale would resize the very hitbox the pointer is resting
+     on, so strip dots trade it for a ring that changes no
+     geometry at all */
+  .colorway-dots .sw:hover{transform:none;box-shadow:0 0 0 2px rgba(245,241,232,.55)}
   .colorway-name{
     font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);
-    letter-spacing:.04em;min-width:0;
+    letter-spacing:.04em;min-width:0;flex:1 1 auto;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   /* on a floor card the colorway row is a strip across the
      bottom of the stage, over the photo: it stays hidden until
@@ -947,25 +962,41 @@
      then can its dots be pressed */
   .spot .stage .colorway-row{
     position:absolute;left:0;right:0;bottom:0;z-index:5;margin:0;
-    /* right padding keeps the colour name's tail clear of the
+    /* the strip hugs the dots — a few px above them and no
+       more. It used to carry 30px of invisible padding on top,
+       and that whole band swallowed photo drags: a press just
+       above a colour went nowhere instead of sliding through
+       the photos. The strip itself never takes the pointer in
+       any state (pointer-events:none throughout): only the
+       dots do, so anywhere that is not directly on a colour —
+       the gaps, the label, the name, the space above — falls
+       through to the photo's spin drag underneath. Right
+       padding keeps the colour name's tail clear of the
        angle chip in the stage's bottom-right corner */
-    padding:30px 96px 11px 14px;
-    background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.85) 58%);
-    opacity:0;pointer-events:none;transform:translateY(5px);
+    padding:8px 96px 10px 14px;
+    background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.85) 42%);
+    opacity:0;pointer-events:none;
     /* fade in smoothly on hover, vanish instantly on mouse-out:
        the base (resting) transition is 0s, so the moment hover or
        focus ends the strip is gone with no lingering fade \u2014 in
        detail mode and image mode alike, since both reveal this
-       same strip */
-    transition:opacity 0s ease,transform 0s ease;
+       same strip. Opacity only, no slide: the strip used to
+       rise 5px as it appeared, one more moving edge under a
+       pointer resting near the dots */
+    transition:opacity 0s ease;
   }
   .spot:hover .stage .colorway-row,
-  .spot:has(:focus-visible) .stage .colorway-row{opacity:1;pointer-events:auto;transform:none;transition:opacity .22s ease,transform .22s ease}
+  .spot:has(:focus-visible) .stage .colorway-row{opacity:1;transition:opacity .22s ease}
+  /* only the dots take the pointer, and only while the strip
+     is actually showing (card hovered, or keyboard focus inside) */
+  .spot:hover .stage .colorway-row .sw,
+  .spot:has(:focus-visible) .stage .colorway-row .sw{pointer-events:auto}
   /* touch has no hover to reveal the strip with, so on a
      coarse pointer the colors simply stay on the photo —
      the dots must remain tappable there */
   @media (hover:none){
-    .spot .stage .colorway-row{opacity:1;pointer-events:auto;transform:none}
+    .spot .stage .colorway-row{opacity:1}
+    .spot .stage .colorway-row .sw{pointer-events:auto}
   }
   /* the stage's own corner controls stay above both new
      overlays (the move band at the top, the color strip at
@@ -1430,7 +1461,10 @@
      stay on the photo (see the hover:none rules above). */
   @media (hover:hover){
     .spot.hover-off .stage .colorway-row{
-      opacity:0 !important;pointer-events:none !important;transform:translateY(5px);
+      opacity:0 !important;pointer-events:none !important;
+    }
+    .spot.hover-off .stage .colorway-row .sw{
+      pointer-events:none !important;
     }
     .spot.hover-off .stage .details-btn,.gcard.hover-off .stage .details-btn,
     .spot.hover-off .stage .cfg-link,.gcard.hover-off .stage .cfg-link{
