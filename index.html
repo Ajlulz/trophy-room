@@ -11106,6 +11106,18 @@ function attachCardChrome(el){
     h.setAttribute('aria-label', 'Drag to resize this card, or use the arrow keys');
     if (topSide && grip) grip.appendChild(h); else el.appendChild(h);
     var drag = null;
+    /* ending the resize is one guarded step, shared by every way
+       a press can finish — the handle's own pointerup, the window
+       backstops and a lost capture below — so the drag state is
+       always cleared exactly once and can never outlive the
+       pointer that started it */
+    function endResize(){
+      if (!drag) return;
+      drag = null;
+      el.classList.remove('resizing');
+      clampCard(el);
+      if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); }
+    }
     h.addEventListener('pointerdown', function(e){
       e.preventDefault(); e.stopPropagation();
       el.classList.add('resizing');
@@ -11121,6 +11133,11 @@ function attachCardChrome(el){
     });
     h.addEventListener('pointermove', function(e){
       if (!drag) return;
+      /* a move with no button held is a hover, not a drag: should
+         a release ever be missed, the resize ends here instead of
+         following the pointer — the card resizes only while its
+         corner is actually pressed and dragged */
+      if (e.buttons !== undefined && (e.buttons & 1) === 0){ endResize(); return; }
       if (!drag.undoPushed){ drag.undoPushed = true; pushFloorUndo(); }
       var fw = floorEl.clientWidth;
       /* in theater a card may grow only as wide as the middle
@@ -11148,8 +11165,17 @@ function attachCardChrome(el){
       }
     });
     ['pointerup','pointercancel'].forEach(function(ev){
-      h.addEventListener(ev, function(){ drag = null; el.classList.remove('resizing'); clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } });
+      h.addEventListener(ev, endResize);
+      /* backstops — the same ones the grip drag (bindDragSurface)
+         uses: if pointer capture fails or is lost mid-drag, or
+         the release lands off this small handle, the handle may
+         never see the pointerup and the drag would stay armed,
+         so a later plain hover over the corner would go on
+         resizing the card. The window still sees the release,
+         and a lost capture ends the resize the same way. */
+      window.addEventListener(ev, endResize);
     });
+    h.addEventListener('lostpointercapture', endResize);
     h.addEventListener('keydown', function(e){
       var step = e.shiftKey ? 24 : 8, dw = 0;
       if (e.key === 'ArrowRight') dw = leftSide ? -step : step;
