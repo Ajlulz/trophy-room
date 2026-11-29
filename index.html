@@ -7276,7 +7276,10 @@ var PHOTO_POS = {
   'assets/000/img-105.jpg': 'center 100%',                    /* STO Viola Pasifae — 3:2 file, the car band sits low (y .40–.95) under a tall run of empty brick wall and spans nearly the full width, so no tighter re-crop can hold the whole car in the 16:9.6 stage; bottom-align the cover window instead — the wall is cut from the top, the car rides as high as the frame allows, nose, wing and tyres all kept */
   'assets/009/img-1941.jpg': 'center 100%',                    /* Agera One:1 · KNC, Rear — md5 ff8567b42bca1d51b863a25ac1905823 — portrait file (1440×1800), the car sits in its lower half on the Furkapass road; bottom-align the cover window so the whole car — wing tips, taillights, plate, diffuser — stays in frame */
   'assets/005/img-1095.jpg': 'center 50%',   /* 1016 Silver, Rear ¾ — md5 840a9fb2c104cc4f0340f3957dc4e51e — portrait file (1440×1920), the whole car sits mid-frame under the arch bridge; centred cover crop keeps it nose to tail, wing endplates to diffuser */
-  'assets/001/img-257.jpg': 'center 46%',   /* X6M · Larte, Front — md5 c6bff55fad3d5d0ac52a871acd979901 — portrait file (1440×1800), straight-on front; bias up so the roof rails survive the landscape crop, on-image text + watermark fall outside the crop band */
+  /* X6M · Larte, Front — the portrait original (1440×1800) now ships
+     pre-cropped to a 1440×910 band (x6m-larte-front-crop.jpg, see
+     PHOTO_FIT), so it needs no position bias; the on-image text and
+     watermark fall below the crop band. */
 };
 function photoPosFor(src){
   if (!src || typeof src !== 'string') return '';
@@ -7312,14 +7315,29 @@ var PHOTO_FIT = {
      the lead x6m-Flipped.jpg (793×445, 1.78) has the car spanning
      ~98% of the file width, so cover clipped the front tire edge
      and rear bumper — contain keeps the whole car, ~3% bars.
-     x6m-larte-front.jpg is PORTRAIT 1440×1800 (0.80): the car is
-     ~936px tall in file space, taller than any 1.67:1 cover window
-     (864px), so no crop can hold the whole car — contain, whole
-     car centered on black. A landscape Front of this matte black
-     dealer car was hunted across the full Larte LCI gallery
-     (107 images) on Nov 14 — none exists; flagged in gap-flags. */
+     Front + Side re-crop (Nov 28, Ajash's own crop logic — skim
+     the top and bottom, never the car): the Front original is
+     PORTRAIT 1440×1800 and used to render contain at 0.80, tiny in
+     the stage over a sea of background. It now ships as
+     x6m-larte-front-crop.jpg — a 1440×910 band (y 425–1335, md5
+     cee9d1371a8a5dfb1d01e8b6132df7f2) holding the whole car, roof
+     rails to tyre bottoms, with the poster's text and watermark
+     cropped away below the band. At 1.58:1 the band is still a
+     touch taller than the 1.67:1 stage (an exact-ratio 864px
+     window would shave the roof and tyres), so it renders contain
+     over the viewer's blurred backdrop — the car fills ~95% of
+     the stage width instead of ~48%. The Side original
+     (1600×1066, 1.50:1) had real headroom — building above,
+     pavement below — so it ships as x6m-black-side-crop.jpg,
+     skimmed to exactly the stage ratio (1600×958, y 74–1032, md5
+     6973a609e065c4e3aed81aed2965fb32) and renders COVER, filling
+     the frame edge to edge; the explicit 'cover' entry below is
+     what lifts the blanket Side-contain rule in makeViewer for
+     this one file. Both uncropped originals stay in assets/,
+     unreferenced. */
   'assets/001/img-252.jpg': 'contain',
   'assets/001/img-257.jpg': 'contain',
+  'assets/001/img-254.jpg': 'cover',
   /* Rosso Efesto AI dot (Nov 26): the Larte X6M red set's Rear ¾ lead
      and portrait Front copy their sources' contain treatment. */
   'assets/005/img-1160.jpg': 'contain',
