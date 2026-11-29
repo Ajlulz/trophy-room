@@ -2395,7 +2395,7 @@
       <span class="budget-label" id="budgetLabel">Trophy Room value</span>
       <span class="budget-amount" id="budgetAmount">—</span>
       <span class="budget-note" id="budgetNote" hidden></span>
-      <button type="button" class="afford-toggle" id="affordToggle" aria-expanded="false" aria-controls="affordPanel"><span class="afford-toggle-text">Elaborate</span><span class="afford-chev" aria-hidden="true">&#9662;</span></button>
+      <button type="button" class="afford-toggle" id="affordToggle" aria-expanded="false" aria-controls="affordPanel"><span class="afford-toggle-text">Break it down</span><span class="afford-chev" aria-hidden="true">&#9662;</span></button>
     </div>
     <div class="afford-panel" id="affordPanel" hidden>
       <div class="afford-subhead">
@@ -11678,7 +11678,7 @@ function refreshAfford(total){
     var bar = document.getElementById('budgetBar');
     if (bar) bar.classList.toggle('is-collapsed', collapsed);
     var txt = affordToggle.querySelector('.afford-toggle-text');
-    if (txt) txt.textContent = collapsed ? 'Elaborate' : 'Hide';
+    if (txt) txt.textContent = collapsed ? 'Break it down' : 'Hide';
   });
 })();
 /* ================= MONEY BARS — per view =================
