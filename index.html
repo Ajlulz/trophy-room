@@ -281,14 +281,14 @@
   .grip-fullscreen:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   /* grip order: the drag dots stay at the left and the button
      cluster sits in the grip's right corner — Replace pill,
-     round \u2715, fullscreen icon in the far-right corner \u2014 held by
+     fullscreen icon, round \u2715 in the far-right corner \u2014 held by
      flex order so it is the same whatever order the buttons
      were appended in, and the auto left margin on Replace —
      the first button of the cluster — pushes the whole
      cluster to the right end of the bar */
   .grip .grip-replace{order:1;margin-left:auto}
-  .grip .grip-fullscreen{order:3}
-  .grip .grip-remove{order:2}
+  .grip .grip-fullscreen{order:2}
+  .grip .grip-remove{order:3}
   /* on the regular floor Remove is just a round \u2715 in the corner,
      the same treatment theater already uses */
   #floor .spot .grip-remove{
@@ -1533,12 +1533,13 @@
   }
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen){opacity:0 !important}
   /* merged editing in theater: each photo's ✕ remove control sits
-     in its top-right corner, with the Replace button alongside it,
-     both fully hidden until that photo is hovered or holds
-     keyboard focus — hover shows Replace and the ✕ and nothing
-     else on the photo */
+     in the far-right corner of its top-right cluster, with the
+     fullscreen icon immediately to its left and the Replace
+     button further left again, all fully hidden until that photo
+     is hovered or holds keyboard focus — hover shows Replace
+     and the ✕ and nothing else on the photo */
   body.theater #floor .spot .grip-remove{
-    position:absolute;top:7px;right:48px;z-index:30;margin:0;flex:none;
+    position:absolute;top:7px;right:8px;z-index:30;margin:0;flex:none;
     width:32px;height:32px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
@@ -1551,9 +1552,10 @@
   body.theater #floor .spot:focus-within .grip-remove{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-remove:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the Replace button: a labelled pill sitting immediately left
-     of the ✕ in the same top-right corner, under the exact same
-     visibility rule — hidden until that photo is hovered or holds
-     keyboard focus, then shown together with the ✕ */
+     of the fullscreen icon in the same top-right corner, under
+     the exact same visibility rule — hidden until that photo is
+     hovered or holds keyboard focus, then shown together with
+     the ✕ */
   body.theater #floor .spot .grip-replace{
     position:absolute;top:7px;right:88px;z-index:30;margin:0;flex:none;
     height:32px;padding:0 13px;border-radius:999px;
@@ -1566,9 +1568,9 @@
   body.theater #floor .spot:hover .grip-replace,
   body.theater #floor .spot:focus-within .grip-replace{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
-  /* the fullscreen icon: a round button in the far-right corner
-     of the same top-right cluster, the \u2715 immediately to its
-     left — but NOT under the cluster's hover-reveal rule: in
+  /* the fullscreen icon: a round button immediately to the left
+     of the \u2715 in the same top-right cluster, the \u2715 in the
+     far-right corner — but NOT under the cluster's hover-reveal rule: in
      theater it stays visible on the photo at all times. It used
      to be opacity:0 until hover, which on touch (no hover to
      reveal it) left it invisible yet still reachable once a tap
@@ -1578,7 +1580,7 @@
      Details keep their hover reveal, and the regular floor's
      grip is untouched. */
   body.theater #floor .spot .grip-fullscreen{
-    position:absolute;top:7px;right:8px;z-index:30;margin:0;flex:none;
+    position:absolute;top:7px;right:48px;z-index:30;margin:0;flex:none;
     width:32px;height:32px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
