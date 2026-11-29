@@ -248,6 +248,12 @@
     box-shadow:0 24px 60px rgba(0,0,0,.55);
   }
   .add-menu[hidden]{display:none}
+  /* Replace mode: the same menu, moved inside #floor by script
+     and pinned to the card being replaced (its top/left are set
+     inline from the Replace pill's spot) — it must ride above
+     every card on the floor, whose stacking climbs as cards are
+     clicked and dragged */
+  .add-menu.add-menu-inplace{z-index:200000}
   .add-search{
     width:100%;box-sizing:border-box;background:#0b0b0e;border:1px solid var(--line);border-radius:9px;
     color:var(--text);font:500 13.5px 'Archivo',sans-serif;padding:9px 11px;
@@ -11682,7 +11688,14 @@ function setAddMenu(open){
       addMenuNote.textContent = addMenuNoteDefault;
     }
   }
-  if (!open) replaceEntry = null;
+  if (!open){
+    replaceEntry = null;
+    /* a replace opened the menu on its card, inside #floor —
+       every close (pick, Escape, click-away, the + toggle) sends
+       it back to its exact place in the floor head, so the next
+       plain + add opens it at the top as always */
+    if (typeof restoreAddMenuHome === 'function') restoreAddMenuHome();
+  }
   if (open){ renderAddList(); setTimeout(function(){ addSearch.focus(); }, 0); }
 }
 if (btnAddPlus){
@@ -11923,7 +11936,9 @@ function attachStarterRemove(entry){
    keyboard focus, then shown together and nothing else.
    Tapping it opens the same searchable car picker the +
    button uses — same filter box, same arrow-key highlight and
-   Enter rules — in replace mode: the picked car takes over this
+   Enter rules — in replace mode, but on this card itself
+   rather than up at the + button (see openReplacePicker):
+   the picked car takes over this
    car's card through the card's own setId, the exact mechanism
    the in-card Swap car bubbles and saved layouts already use, so
    the card keeps its position, size and stacking untouched, and
@@ -12035,11 +12050,68 @@ function attachTheaterDetails(entry){
   grip.appendChild(dt);
   syncTheaterDetailsBtn(entry.el);
 }
+/* ================= REPLACE PICKER — on the card itself =======
+   Replace used to open this same picker up at the + button in
+   the floor head, which dragged the reader all the way back to
+   the top of the page. Now the picker itself — the very same
+   #addMenu node, with its search box, list, note and every
+   listener untouched — moves inside #floor and opens on the
+   card being replaced, dropping from that card's Replace pill.
+   Moving the node (never cloning it) keeps the one pick path:
+   pickAddItem still reads replaceEntry and swaps through
+   replaceFloorCard. Any close restores the menu to its exact
+   place in the floor head (see setAddMenu), so the + button's
+   own menu is exactly as it was. Living inside #floor is also
+   what keeps the picker reachable in Theater and in full
+   screen, native or pseudo: the stage is #floor, and the menu
+   is its descendant either way. */
+var addMenuHome = null;
+function moveAddMenuToCard(){
+  if (!addMenu || !floorEl) return;
+  if (addMenu.parentNode === floorEl) return;
+  if (!addMenuHome) addMenuHome = { parent: addMenu.parentNode, next: addMenu.nextSibling };
+  floorEl.appendChild(addMenu);
+  addMenu.classList.add('add-menu-inplace');
+}
+function restoreAddMenuHome(){
+  if (!addMenu) return;
+  addMenu.classList.remove('add-menu-inplace');
+  addMenu.style.left = '';
+  addMenu.style.top = '';
+  if (!addMenuHome) return;
+  if (addMenuHome.next && addMenuHome.next.parentNode === addMenuHome.parent) addMenuHome.parent.insertBefore(addMenu, addMenuHome.next);
+  else if (addMenuHome.parent) addMenuHome.parent.appendChild(addMenu);
+  addMenuHome = null;
+}
+function positionAddMenuAtCard(entry){
+  if (!addMenu || !floorEl || !entry || !entry.el) return;
+  var anchor = entry.el.querySelector('.grip-replace') || entry.el;
+  var fr = floorEl.getBoundingClientRect();
+  var ar = anchor.getBoundingClientRect();
+  var mw = addMenu.offsetWidth, mh = addMenu.offsetHeight;
+  if (!mw || !mh) return;
+  /* right-aligned to the pill, clamped inside the floor; drops
+     below the pill, and flips above it when the floor's bottom
+     edge would cut the menu off (#floor clips its overflow) */
+  var left = ar.right - fr.left - mw;
+  var maxLeft = floorEl.clientWidth - mw - 6;
+  if (left > maxLeft) left = maxLeft;
+  if (left < 6) left = 6;
+  var top = ar.bottom - fr.top + 8;
+  if (top + mh > floorEl.clientHeight - 6){
+    var above = ar.top - fr.top - mh - 8;
+    top = above >= 6 ? above : Math.max(6, floorEl.clientHeight - mh - 6);
+  }
+  addMenu.style.left = left + 'px';
+  addMenu.style.top = top + 'px';
+}
 function openReplacePicker(entry){
   if (!entry) return;
   replaceEntry = entry;
+  moveAddMenuToCard();
   setAddMenu(true);
-  if (addMenu.hidden) replaceEntry = null;
+  if (addMenu.hidden){ replaceEntry = null; restoreAddMenuHome(); return; }
+  positionAddMenuAtCard(entry);
 }
 function replaceFloorCard(entry, newId){
   if (!entry || !DB[newId]) return;
@@ -12055,9 +12127,11 @@ floorCards.forEach(function(fc){ if (!fc.added) attachStarterRemove(fc); });
    the Replace button and the + button on the regular floor:
    openReplacePicker called setAddMenu(true), the menu never
    opened, and the pending replace was thrown away.) Full-screen
-   reachability is handled separately, by moving the picker
-   inside the stage — see moveAddWrapToFloor in the theater
-   full-screen section below. */
+   reachability: a replace opens the picker inside #floor
+   itself, on the card (see moveAddMenuToCard above), and the
+   plain + menu's wrap is moved inside the stage the same way
+   — see moveAddWrapToFloor in the theater full-screen section
+   below. */
 
 /* ================= NAMED FLOOR LAYOUTS — five saved floors ======
    Five named slots for the floor as it stands: which cars are on
