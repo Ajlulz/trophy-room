@@ -350,6 +350,12 @@
      snapshot's unarranged restore) the card transitions are off,
      so widths are measured at their final values, never mid-flight */
   #floor.pack-noanim .spot{transition:none !important}
+  /* while the browser window itself is being resized, the floor
+     repacks live (see the window resize handler): the cards and
+     the floor's own height track the drag exactly instead of
+     easing behind it on the transitions above */
+  #floor.live-resize{transition:none}
+  #floor.live-resize .spot{transition:none !important}
   .grip{
     display:flex;align-items:center;gap:9px;padding:8px 14px;
     background:rgba(217,164,65,.08);border-bottom:1px solid var(--line-soft);
@@ -15702,19 +15708,40 @@ function initFloor(){
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFloor);
 else initFloor();
-var resizeT = null;
+/* LIVE REPACK: the floor follows the window while it is being
+   resized, not after it. Resize events fire continuously as the
+   window edge is dragged, so each one queues its pass for the
+   next animation frame — at most one pass per frame, always at
+   the size the window has right now — instead of the old 180ms
+   debounce, which waited until the drag stopped (and sometimes
+   for a reload) before anything moved. While a resize is in
+   flight the floor carries .live-resize, which switches off the
+   cards' left/top/width transitions and the floor's height
+   transition (see the stylesheet), so the pack tracks the drag
+   exactly instead of easing .6s behind it. The class comes off
+   shortly after the last event, once the drag is over; the
+   layout itself never waits on that timer, and fitFloorCanvas's
+   own settle re-measure still runs as the final correction. */
+var resizeRaf = 0, resizeEndT = null;
+function repackForWindowSize(){
+  resizeRaf = 0;
+  /* keep the floor fitted edge-to-edge at the new size in every
+     view — the theater canvas with its pre-allocated band of
+     space below the cars, the regular floor with fitFloorCanvas */
+  if (typeof theaterOn !== 'undefined' && theaterOn) fitTheaterCanvas();
+  else fitFloorCanvas();
+  if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){ floorEl.style.height = wallpaperHeight(); applyStagePos(); buildSceneFx(); return; }
+  if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else relayoutFloorIfColsChanged(); }
+  else { floorCards.forEach(clampCardEntry); if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos(); }
+}
 window.addEventListener('resize', function(){
-  clearTimeout(resizeT);
-  resizeT = setTimeout(function(){
-    /* keep the floor fitted edge-to-edge at the new size in every
-       view — the theater canvas with its pre-allocated band of
-       space below the cars, the regular floor with fitFloorCanvas */
-    if (typeof theaterOn !== 'undefined' && theaterOn) fitTheaterCanvas();
-    else fitFloorCanvas();
-    if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){ floorEl.style.height = wallpaperHeight(); applyStagePos(); buildSceneFx(); return; }
-    if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else relayoutFloorIfColsChanged(); }
-    else { floorCards.forEach(clampCardEntry); if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos(); }
-  }, 180);
+  floorEl.classList.add('live-resize');
+  if (resizeEndT) clearTimeout(resizeEndT);
+  resizeEndT = setTimeout(function(){
+    resizeEndT = null;
+    floorEl.classList.remove('live-resize');
+  }, 260);
+  if (!resizeRaf) resizeRaf = requestAnimationFrame(repackForWindowSize);
 });
 function clampCardEntry(fc){ clampCard(fc.el); }
 
