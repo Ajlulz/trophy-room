@@ -11929,8 +11929,19 @@ function applyAddHighlight(){
     if (i === addHighlightIndex) items[i].classList.add('is-highlighted');
     else items[i].classList.remove('is-highlighted');
   }
-  if (addHighlightIndex >= 0 && items[addHighlightIndex] && items[addHighlightIndex].scrollIntoView){
-    items[addHighlightIndex].scrollIntoView({ block:'nearest' });
+  /* never scroll the page to the highlighted item — the menu may
+     sit off its final spot while it is being positioned, and a
+     page scroll here is what jumped the floor out from under the
+     Replace picker. Scroll only the list itself, just enough to
+     reveal the highlighted item inside it. */
+  if (addHighlightIndex >= 0 && items[addHighlightIndex]){
+    var listRect = addList.getBoundingClientRect();
+    var itemRect = items[addHighlightIndex].getBoundingClientRect();
+    if (itemRect.top < listRect.top){
+      addList.scrollTop -= (listRect.top - itemRect.top);
+    } else if (itemRect.bottom > listRect.bottom){
+      addList.scrollTop += (itemRect.bottom - listRect.bottom);
+    }
   }
 }
 function refreshAddOptions(){
@@ -11992,7 +12003,7 @@ function setAddMenu(open){
        plain + add opens it at the top as always */
     if (typeof restoreAddMenuHome === 'function') restoreAddMenuHome();
   }
-  if (open){ renderAddList(); setTimeout(function(){ addSearch.focus(); }, 0); }
+  if (open){ renderAddList(); setTimeout(function(){ try { addSearch.focus({ preventScroll:true }); } catch (err) { addSearch.focus(); } }, 0); }
 }
 if (btnAddPlus){
   btnAddPlus.addEventListener('click', function(e){ e.stopPropagation(); setAddMenu(addMenu.hidden); });
