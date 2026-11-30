@@ -14679,6 +14679,7 @@ function renderStageSets(){
       '<span class="layout-slot-meta">' + set.stages.length + ' stage' + (set.stages.length === 1 ? '' : 's') + ' \u00B7 ' + stageSetCarCount(set) + ' cars</span>' +
       '<span class="layout-row-actions">' +
         '<button type="button" class="layout-mini load" data-ss-act="load">Load</button>' +
+        '<button type="button" class="layout-mini" data-ss-act="update">Update</button>' +
         '<button type="button" class="layout-mini" data-ss-act="delete">Delete</button>' +
       '</span>';
     row.querySelector('.layout-slot-name').textContent = set.name;
@@ -14686,6 +14687,14 @@ function renderStageSets(){
       b.addEventListener('click', function(){
         var act = b.getAttribute('data-ss-act');
         if (act === 'load') loadStageSet(idx);
+        else if (act === 'update'){
+          var unm = stageSetsData[idx].name;
+          var usnap = { name: unm, stages: JSON.parse(JSON.stringify(stagesData)), stageSeq: stageSeq };
+          stageSetsData[idx] = usnap;
+          renderStageSets();
+          if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
+          stageSetSay('Updated \u201C' + unm + '\u201D — ' + usnap.stages.length + ' stage' + (usnap.stages.length === 1 ? '' : 's') + ', ' + stageSetCarCount(usnap) + ' cars.');
+        }
         else if (act === 'delete'){
           var nm = stageSetsData[idx].name;
           stageSetsData.splice(idx, 1);
