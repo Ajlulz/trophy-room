@@ -11308,6 +11308,51 @@ function resolveFloorOverlap(el){
   var free = closestFreeFloorSpot(el, r.l, r.t);
   el.style.left = free.x + 'px'; el.style.top = free.y + 'px';
 }
+/* ================= DRAG-TO-SWAP (regular floor) =================
+   Dragging a card onto another card swaps their spots: the
+   dragged card takes the target's spot and the target takes the
+   dragged card's pre-drag spot, with nothing else on the floor
+   moving. The target is worked out during the drag from the RAW
+   intended drop point — where the pointer is actually headed,
+   before closestFreeFloorSpot slides the card aside — as the
+   card whose rect holds the dragged card's centre at that
+   point. A drop on open space keeps the slide-around behaviour
+   exactly as it was. */
+/* the card whose rect contains the point (cx, cy), or null */
+function floorSwapTargetAt(el, cx, cy){
+  for (var i = 0; i < floorCards.length; i++){
+    var other = floorCards[i].el;
+    if (other === el) continue;
+    var r = floorRectOf(other);
+    if (!r.w || !r.h) continue;
+    if (cx >= r.l && cx < r.l + r.w && cy >= r.t && cy < r.t + r.h) return other;
+  }
+  return null;
+}
+/* an exchange is only a swap if the floor is still overlap-free
+   after it: both cards, each in the other's spot, must clear
+   every other card (cards can differ in size, so a wide card
+   landing in a narrow card's spot could otherwise reach a
+   neighbour) and each other, and both spots must fit inside the
+   floor's width so the clamps that follow leave the exchanged
+   spots exactly as set */
+function floorSwapFits(el, other, homeL, homeT){
+  var o = floorRectOf(other);
+  var ew = el.offsetWidth, eh = el.offsetHeight;
+  if (!o.w || !o.h || !ew || !eh) return false;
+  if (o.l + ew > floorEl.clientWidth) return false;
+  if (homeL + o.w > floorEl.clientWidth) return false;
+  var elNew = { l: o.l, t: o.t, w: ew, h: eh };
+  var otNew = { l: homeL, t: homeT, w: o.w, h: o.h };
+  if (floorRectsCollide(elNew, otNew)) return false;
+  for (var i = 0; i < floorCards.length; i++){
+    var c = floorCards[i].el;
+    if (c === el || c === other) continue;
+    var r = floorRectOf(c);
+    if (floorRectsCollide(elNew, r) || floorRectsCollide(otNew, r)) return false;
+  }
+  return true;
+}
 /* walk the floor in order and settle every overlapping card at
    its closest free spot — the earlier card of a pair keeps its
    spot, the later one moves */
@@ -11533,6 +11578,10 @@ function attachCardChrome(el){
       fw: floorEl.clientWidth, fh: floorEl.clientHeight,
       band: theaterBand(),
       shift: 0,
+      /* the card this drag would swap with if dropped right now
+         — recomputed on every move from the raw intended point,
+         null while the drop point is open floor */
+      swapTarget: null,
       undoPushed: false
     };
     el.classList.add('dragging');
@@ -11611,6 +11660,11 @@ function attachCardChrome(el){
        resyncDrag re-bases the drag on that spot, so the card
        follows the pointer back out the moment it turns */
     if (floorSeparationActive()){
+      /* the swap target comes from this raw intended point,
+         before the free-spot search slides the card aside: the
+         card whose rect holds the dragged card's centre here is
+         the one a drop right now would swap with */
+      drag.swapTarget = floorSwapTargetAt(el, x + drag.w / 2, y + drag.h / 2);
       var freeDrag = closestFreeFloorSpot(el, x, y);
       x = freeDrag.x; y = freeDrag.y;
     }
@@ -11621,6 +11675,12 @@ function attachCardChrome(el){
   function endDrag(){
     if (!drag) return;
     var fx = drag.lx, fy = drag.ty;
+    /* a drop on another card swaps the two spots (regular floor
+       only — the target is only ever set while floor separation
+       is active): capture the target and this card's pre-drag
+       spot before the drag state goes away */
+    var swapEl = (floorSeparationActive() && drag.swapTarget && drag.swapTarget !== el) ? drag.swapTarget : null;
+    var homeL = drag.baseL, homeT = drag.baseT;
     drag = null;
     /* commit the drag's final spot to left/top while the
        .dragging class still disables the .6s left/top transition,
@@ -11632,11 +11692,29 @@ function attachCardChrome(el){
     el._dragDX = 0; el._dragDY = 0;
     void el.offsetWidth;
     el.classList.remove('dragging');
+    var swapped = false;
+    if (swapEl && floorSwapFits(el, swapEl, homeL, homeT)){
+      var tL = parseFloat(swapEl.style.left) || 0;
+      var tT = parseFloat(swapEl.style.top) || 0;
+      /* the target glides to this card's pre-drag spot on its
+         normal left/top transition; this card — its .dragging
+         class now off and its drop spot committed above — then
+         glides from there to the target's spot the same way.
+         The two exchange places and nothing else moves. */
+      swapEl.style.left = homeL + 'px'; swapEl.style.top = homeT + 'px';
+      void el.offsetWidth;
+      el.style.left = tL + 'px'; el.style.top = tT + 'px';
+      swapped = true;
+    }
     clampCard(el);
     /* the drop lands at the closest non-overlapping spot too
        (the drag already kept it there — this is the guarantee
-       for any path that reached the drop unseparated) */
-    if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); }
+       for any path that reached the drop unseparated). A swap
+       skips it: the exchanged spots are already overlap-free
+       (floorSwapFits checked), and resolving here could pull a
+       card off the spot it just swapped into. */
+    if (!swapped && floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); }
+    if (swapped) clampCard(swapEl);
     /* theater: a photo dropped near the bottom of the stage
        earns the stage another band of room below it, so a deep
        manual placement never runs out of canvas — the growth
