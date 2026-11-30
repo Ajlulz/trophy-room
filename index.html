@@ -310,13 +310,50 @@
      There is no separate Edit mode. Every card's ✕ Remove pill and
      Replace pill sit in its gold handle on the regular floor as
      well as in Theater (and in full screen, where script moves the
-     picker inside the stage — see .add-wrap-fs): on the regular
-     floor both are simply there, beside each other; in Theater
-     they take the hover-reveal corner treatment instead (see the
-     theater rules further down). Only the Details pill still
-     belongs to Theater alone: outside theater it is not on the
-     page at all. */
+     picker inside the stage — see .add-wrap-fs). On the regular
+     floor they now take the same hover-reveal treatment Theater
+     uses (see the theater rules further down): Replace, the
+     fullscreen icon and the ✕ stay hidden until that card is
+     hovered or holds keyboard focus, then show together in the
+     grip's right corner. Only opacity and pointer-events change —
+     the buttons keep their boxes in the flex row at all times, so
+     the grip's height and the card's layout never shift as they
+     appear and disappear. On touch (hover:none) there is no hover
+     to reveal them with, so they simply stay visible and tappable,
+     the same fallback the colorway strip and the stage corner
+     buttons already use. Only the Details pill still belongs to
+     Theater alone: outside theater it is not on the page at all. */
   body:not(.theater) #floor .grip-details{display:none}
+  body:not(.theater) #floor .spot .grip-replace,
+  body:not(.theater) #floor .spot .grip-fullscreen,
+  body:not(.theater) #floor .spot .grip-remove{
+    opacity:0;pointer-events:none;
+    transition:opacity 0s ease,color .2s ease,border-color .2s ease,background .2s ease;
+  }
+  body:not(.theater) #floor .spot:hover .grip-replace,
+  body:not(.theater) #floor .spot:hover .grip-fullscreen,
+  body:not(.theater) #floor .spot:hover .grip-remove,
+  body:not(.theater) #floor .spot:focus-within .grip-replace,
+  body:not(.theater) #floor .spot:focus-within .grip-fullscreen,
+  body:not(.theater) #floor .spot:focus-within .grip-remove{
+    opacity:1;pointer-events:auto;
+    transition:opacity .22s ease,color .2s ease,border-color .2s ease,background .2s ease;
+  }
+  @media (hover:none){
+    body:not(.theater) #floor .spot .grip-replace,
+    body:not(.theater) #floor .spot .grip-fullscreen,
+    body:not(.theater) #floor .spot .grip-remove{opacity:1;pointer-events:auto}
+  }
+  /* the stuck-hover release (see .hover-off further down) must be
+     able to pin these back off after a layout pass leaves :hover
+     latched on a card the pointer has really left */
+  @media (hover:hover){
+    body:not(.theater) #floor .spot.hover-off .grip-replace,
+    body:not(.theater) #floor .spot.hover-off .grip-fullscreen,
+    body:not(.theater) #floor .spot.hover-off .grip-remove{
+      opacity:0 !important;pointer-events:none !important;
+    }
+  }
   /* the Gallardo's easter egg — a small dedication line on its card */
   .egg-line{
     font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;
