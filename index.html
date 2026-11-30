@@ -15704,6 +15704,18 @@ function restoreStockFloor(){
   floorUndoDepth++;
   // back to the starting lineup exactly: added cars leave the floor first
   floorCards.filter(function(fc){ return fc.added; }).forEach(removeFloorCard);
+  /* starters taken off the floor (the ✕ on a starting-lineup
+     card) come back too, rebuilt through the same spawn path a
+     layout load uses — a real starter again (added:false, its
+     own slotIndex), never an "added" card, so this restore and
+     every later one keep it. This also settles a starter that
+     was brought back through "Add a car": that copy is an added
+     card and left with the rest above, and its slot is rebuilt
+     here as a starter. */
+  SLOTS.forEach(function(s, i){
+    if (!floorCards.some(function(fc){ return fc.slotIndex === i; })) spawnStarter(i);
+  });
+  floorCards.sort(function(a, b){ return (a.slotIndex || 0) - (b.slotIndex || 0); });
   resetFns.forEach(function(fn){ fn(); });
   arranged = false;
   /* a Reset is a deliberate floor arrangement, even in theater:
@@ -15719,8 +15731,13 @@ function restoreStockFloor(){
     topZ = floorCards.length;
     layoutFloor();
   });
-  refreshBudget();
-  refreshSceneLineup();
+  /* floorChanged refreshes the budget, the scene lineup and the
+     add pool for the restored set — and, through its save hook,
+     schedules the local save. Write that save out now as well,
+     so the restored lineup (starters included) is what a reload
+     reads back, never the older snapshot that was missing one. */
+  floorChanged();
+  if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
   floorUndoDepth--;
 }
 document.getElementById('btnReset').addEventListener('click', restoreStockFloor);
