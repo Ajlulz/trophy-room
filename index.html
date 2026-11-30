@@ -15731,7 +15731,7 @@ function repackForWindowSize(){
   if (typeof theaterOn !== 'undefined' && theaterOn) fitTheaterCanvas();
   else fitFloorCanvas();
   if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){ floorEl.style.height = wallpaperHeight(); applyStagePos(); buildSceneFx(); return; }
-  if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else relayoutFloorIfColsChanged(); }
+  if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else layoutFloor(); }
   else { floorCards.forEach(clampCardEntry); if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos(); }
 }
 window.addEventListener('resize', function(){
