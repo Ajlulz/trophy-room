@@ -12374,6 +12374,10 @@ function restoreAddMenuHome(){
   addMenu.classList.remove('add-menu-inplace');
   addMenu.style.left = '';
   addMenu.style.top = '';
+  /* undo any list shrink positionAddMenuAtCard applied to fit
+     the panel inside the floor, so the + button's own menu
+     opens at its natural height again */
+  if (addList) addList.style.maxHeight = '';
   if (!addMenuHome) return;
   if (addMenuHome.next && addMenuHome.next.parentNode === addMenuHome.parent) addMenuHome.parent.insertBefore(addMenu, addMenuHome.next);
   else if (addMenuHome.parent) addMenuHome.parent.appendChild(addMenu);
@@ -12386,18 +12390,32 @@ function positionAddMenuAtCard(entry){
   var ar = anchor.getBoundingClientRect();
   var mw = addMenu.offsetWidth, mh = addMenu.offsetHeight;
   if (!mw || !mh) return;
-  /* right-aligned to the pill, clamped inside the floor; drops
-     below the pill, and flips above it when the floor's bottom
-     edge would cut the menu off (#floor clips its overflow) */
+  /* right-aligned to the pill, clamped inside the floor */
   var left = ar.right - fr.left - mw;
   var maxLeft = floorEl.clientWidth - mw - 6;
   if (left > maxLeft) left = maxLeft;
   if (left < 6) left = 6;
-  var top = ar.bottom - fr.top + 8;
-  if (top + mh > floorEl.clientHeight - 6){
-    var above = ar.top - fr.top - mh - 8;
-    top = above >= 6 ? above : Math.max(6, floorEl.clientHeight - mh - 6);
+  /* Always drops below the pill — never flips above it (the
+     flip used to park the panel at the floor's top edge, where
+     it read as cut off). If the panel is taller than the floor
+     can hold, shrink the list instead: the list scrolls
+     internally, so the panel still fits whole. The shrink is
+     undone in restoreAddMenuHome. */
+  var floorH = floorEl.clientHeight;
+  if (mh > floorH - 12 && addList){
+    var listH = addList.offsetHeight;
+    if (listH > 0){
+      addList.style.maxHeight = Math.max(48, listH - (mh - (floorH - 12))) + 'px';
+      mh = addMenu.offsetHeight;
+    }
   }
+  /* clamp the drop so the whole panel stays inside the floor:
+     bottom at least 6px off the floor's bottom edge, top never
+     above 6px from the floor's top */
+  var top = ar.bottom - fr.top + 8;
+  var maxTop = floorH - mh - 6;
+  if (top > maxTop) top = maxTop;
+  if (top < 6) top = 6;
   addMenu.style.left = left + 'px';
   addMenu.style.top = top + 'px';
 }
