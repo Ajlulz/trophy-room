@@ -941,6 +941,23 @@
   .layout-mini.load{color:var(--gold);border-color:rgba(217,164,65,.55)}
   .layout-mini.load:hover{color:var(--gold);border-color:var(--gold)}
   .layout-mini:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .layout-mini[hidden]{display:none}
+  /* a saved name is itself the rename control: click it (or
+     focus it and press Enter) and it turns into the rename box */
+  .layout-row .layout-slot-name.editable{cursor:pointer}
+  .layout-row .layout-slot-name.editable:hover{color:var(--gold)}
+  .layout-row .layout-slot-name.editable:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  /* the layouts panel's corner close — the same quiet round
+     control the stages use for their remove × */
+  .layout-close{
+    appearance:none;cursor:pointer;flex:none;margin-left:auto;align-self:center;
+    width:28px;height:28px;border-radius:999px;padding:0;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    font:600 15px/1 'Archivo',sans-serif;display:inline-flex;align-items:center;justify-content:center;
+    transition:color .2s ease,border-color .2s ease;
+  }
+  .layout-close:hover{color:var(--text);border-color:var(--faint)}
+  .layout-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .layout-rename-input{
     background:#0b0b0e;border:1px solid var(--line);border-radius:8px;color:var(--text);
     font:600 13px 'Archivo',sans-serif;padding:6px 9px;min-width:0;flex:1 1 140px;max-width:280px;
@@ -2404,7 +2421,7 @@
     <button type="button" class="shape-tab" id="shapeTab" hidden>Shapes</button>
     <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
     <div class="layout-panel" id="layoutPanel" hidden>
-      <div class="layout-head"><span class="layout-title">Floor layouts</span><span class="layout-note">Five named arrangements, saved in this browser.</span></div>
+      <div class="layout-head"><span class="layout-title">Floor layouts</span><span class="layout-note">Five named arrangements, saved in this browser.</span><button type="button" class="layout-close" id="btnLayoutClose" aria-label="Close the floor layouts panel">&times;</button></div>
       <div class="layout-row layout-stock-row">
         <span class="layout-slot-name">Stock layout</span>
         <span class="layout-slot-meta">Starting line-up · stock sizes</span>
@@ -12549,25 +12566,77 @@ function saveLayoutInto(idx, name){
   renderLayoutSlots();
   layoutSay('Saved \u201c' + name + '\u201d in slot ' + (idx + 1) + ' — ' + snapshotCount(layoutSlotsData[idx].snap) + ' cars.');
 }
+function floorRecPosSame(ra, rb){
+  return (ra.left || '') === (rb.left || '') &&
+         (ra.top || '') === (rb.top || '') &&
+         (ra.w || '') === (rb.w || '');
+}
+/* does the floor as it stands match this saved snapshot? Which
+   cars stand on it always counts; positions and widths count
+   only for a hand-arranged floor — an unarranged line-up
+   re-packs itself, so its spots are not part of what was saved */
+function floorSnapSame(a, b){
+  if (!a || !b) return false;
+  if (!!a.arranged !== !!b.arranged) return false;
+  var aKeys = Object.keys(a.starters || {}), bKeys = Object.keys(b.starters || {});
+  if (aKeys.length !== bKeys.length) return false;
+  for (var i = 0; i < aKeys.length; i++){
+    var ra = a.starters[aKeys[i]], rb = b.starters[aKeys[i]];
+    if (!rb || ra.id !== rb.id) return false;
+    if (a.arranged && !floorRecPosSame(ra, rb)) return false;
+  }
+  var aAdd = a.added || [], bAdd = b.added || [];
+  if (aAdd.length !== bAdd.length) return false;
+  for (var j = 0; j < aAdd.length; j++){
+    if (aAdd[j].id !== bAdd[j].id) return false;
+    if (a.arranged && !floorRecPosSame(aAdd[j], bAdd[j])) return false;
+  }
+  return true;
+}
+/* Load only earns its place on a saved layout whose floor is
+   not already standing — keep each row's Load button in sync
+   with the live floor by toggling it in place, never by
+   rebuilding the rows (a rebuild would throw away a rename
+   being typed into one of them) */
+function refreshLayoutLoadButtons(){
+  if (!layoutSlotsEl) return;
+  var cur = null;
+  try { cur = snapshotFloor(); } catch(e){ return; }
+  layoutSlotsEl.querySelectorAll('.layout-row').forEach(function(row){
+    var idxAttr = row.getAttribute('data-slot-idx');
+    if (idxAttr === null) return;
+    var slot = layoutSlotsData[parseInt(idxAttr, 10)];
+    var btn = row.querySelector('button[data-act="load"]');
+    if (!btn) return;
+    btn.hidden = !!slot && floorSnapSame(cur, slot.snap);
+  });
+}
 function renderLayoutSlots(){
   if (!layoutSlotsEl) return;
   layoutSlotsEl.innerHTML = '';
+  var curSnap = null;
+  try { curSnap = snapshotFloor(); } catch(e){}
   layoutSlotsData.forEach(function(slot, idx){
     var row = document.createElement('div');
     row.className = 'layout-row';
+    row.setAttribute('data-slot-idx', idx);
     if (!slot){
       row.innerHTML = '<span class="layout-slot-empty">Slot ' + (idx + 1) + ' — empty</span>' +
         '<span class="layout-row-actions"><button type="button" class="layout-mini" data-act="save">Save current floor here</button></span>';
     } else {
-      row.innerHTML = '<span class="layout-slot-name"></span>' +
+      row.innerHTML = '<span class="layout-slot-name editable" tabindex="0" role="button" title="Click to rename this layout"></span>' +
         '<span class="layout-slot-meta">' + snapshotCount(slot.snap) + ' cars' + (slot.snap.arranged ? ' · arranged' : ' · line-up order') + '</span>' +
         '<span class="layout-row-actions">' +
-          '<button type="button" class="layout-mini load" data-act="load">Load</button>' +
-          '<button type="button" class="layout-mini" data-act="overwrite">Overwrite</button>' +
-          '<button type="button" class="layout-mini" data-act="rename">Rename</button>' +
+          '<button type="button" class="layout-mini load" data-act="load"' + (curSnap && floorSnapSame(curSnap, slot.snap) ? ' hidden' : '') + '>Load</button>' +
+          '<button type="button" class="layout-mini" data-act="update">Update</button>' +
           '<button type="button" class="layout-mini" data-act="delete">Delete</button>' +
         '</span>';
-      row.querySelector('.layout-slot-name').textContent = slot.name;
+      var nameEl = row.querySelector('.layout-slot-name');
+      nameEl.textContent = slot.name;
+      nameEl.addEventListener('click', function(){ startLayoutRename(row, idx); });
+      nameEl.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); startLayoutRename(row, idx); }
+      });
     }
     row.querySelectorAll('button[data-act]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -12579,7 +12648,7 @@ function renderLayoutSlots(){
           renderLayoutSlots();
           layoutSay('Slot ' + (idx + 1) + ' cleared.');
         }
-        else if (act === 'overwrite'){
+        else if (act === 'update'){
           if (layoutSlotsData[idx]) saveLayoutInto(idx, layoutSlotsData[idx].name);
         }
         else if (act === 'save'){
@@ -12588,7 +12657,6 @@ function renderLayoutSlots(){
           layoutNameInput.value = '';
           saveLayoutInto(idx, nm);
         }
-        else if (act === 'rename') startLayoutRename(row, idx);
       });
     });
     layoutSlotsEl.appendChild(row);
@@ -12634,6 +12702,25 @@ if (btnLayouts && layoutPanel){
     if (open) renderLayoutSlots();
   });
 }
+var btnLayoutClose = document.getElementById('btnLayoutClose');
+if (btnLayoutClose && layoutPanel && btnLayouts){
+  btnLayoutClose.addEventListener('click', function(){
+    layoutPanel.hidden = true;
+    btnLayouts.setAttribute('aria-expanded', 'false');
+  });
+}
+/* keep the rows' Load buttons honest as the floor changes under
+   them — adds, swaps and removes run through floorChanged, a
+   drag's landing is caught on pointerup, and any click or
+   change the floor does not announce (a swap chip applies on
+   click, after pointerup) is caught at the document, whose
+   listeners run last in the bubble, once the gesture's own
+   handlers have already applied it */
+var floorChangedForLayoutLoads = floorChanged;
+floorChanged = function(){ floorChangedForLayoutLoads(); refreshLayoutLoadButtons(); };
+document.addEventListener('pointerup', function(){ refreshLayoutLoadButtons(); });
+document.addEventListener('click', function(){ refreshLayoutLoadButtons(); });
+document.addEventListener('change', function(){ refreshLayoutLoadButtons(); });
 var btnLayoutSave = document.getElementById('btnLayoutSave');
 if (btnLayoutSave && layoutNameInput){
   btnLayoutSave.addEventListener('click', function(){
@@ -12641,7 +12728,7 @@ if (btnLayoutSave && layoutNameInput){
     if (!nm){ layoutSay('Give the layout a name first.'); layoutNameInput.focus(); return; }
     var free = -1;
     layoutSlotsData.forEach(function(s, i){ if (!s && free < 0) free = i; });
-    if (free < 0){ layoutSay('All five slots are full — overwrite one from its row, or delete one first.'); return; }
+    if (free < 0){ layoutSay('All five slots are full — update one from its row, or delete one first.'); return; }
     layoutNameInput.value = '';
     saveLayoutInto(free, nm);
   });
@@ -14662,6 +14749,86 @@ function loadStageSet(idx){
   renderStages();
   stageSetSay('Loaded \u201C' + set.name + '\u201D — ' + stagesData.length + ' stage' + (stagesData.length === 1 ? '' : 's') + ', exactly as saved.');
 }
+/* canonical comparison for two stage lists: titles, goals,
+   manual-title flags, view modes, cars in order, and each car's
+   detailed-view state — with cardState keys compared in sorted
+   order, so a set saved before a reload still matches the
+   stages it was saved from */
+function stagesListSame(a, b){
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++){
+    var x = a[i], y = b[i];
+    if (!x || !y) return false;
+    if ((x.title || '') !== (y.title || '')) return false;
+    if ((x.goal || '') !== (y.goal || '')) return false;
+    if (!!x.titleManual !== !!y.titleManual) return false;
+    if ((x.view || 'image') !== (y.view || 'image')) return false;
+    var xc = x.cars || [], yc = y.cars || [];
+    if (xc.length !== yc.length) return false;
+    for (var j = 0; j < xc.length; j++) if (xc[j] !== yc[j]) return false;
+    var xs = x.cardState || {}, ys = y.cardState || {};
+    var xk = Object.keys(xs).sort(), yk = Object.keys(ys).sort();
+    if (xk.length !== yk.length) return false;
+    for (var k = 0; k < xk.length; k++){
+      if (xk[k] !== yk[k]) return false;
+      var xv = xs[xk[k]] || {}, yv = ys[yk[k]] || {};
+      if ((xv.spec || null) !== (yv.spec || null)) return false;
+      var xa = (typeof xv.angle === 'number' && isFinite(xv.angle)) ? xv.angle : null;
+      var ya = (typeof yv.angle === 'number' && isFinite(yv.angle)) ? yv.angle : null;
+      if (xa !== ya) return false;
+    }
+  }
+  return true;
+}
+/* same Load rule as the floor layouts: a saved set whose stages
+   are already standing does not offer Load — toggled in place,
+   never by rebuilding the rows, so a rename being typed into a
+   row is never thrown away */
+function refreshStageSetLoadButtons(){
+  if (!stageSetsList || typeof stagesData === 'undefined') return;
+  stageSetsList.querySelectorAll('.layout-row').forEach(function(row){
+    var idxAttr = row.getAttribute('data-ss-idx');
+    if (idxAttr === null) return;
+    var set = stageSetsData[parseInt(idxAttr, 10)];
+    var btn = row.querySelector('button[data-ss-act="load"]');
+    if (!btn) return;
+    btn.hidden = !!set && stagesListSame(stagesData, set.stages);
+  });
+}
+/* clicking a set's name edits it right there — the same inline
+   rename the floor layouts use, no separate Rename control */
+function startStageSetRename(row, idx){
+  var set = stageSetsData[idx];
+  if (!set) return;
+  var nameEl = row.querySelector('.layout-slot-name');
+  var actions = row.querySelector('.layout-row-actions');
+  if (!nameEl || !actions) return;
+  var input = document.createElement('input');
+  input.type = 'text'; input.maxLength = 60; input.className = 'layout-rename-input';
+  input.value = set.name;
+  input.setAttribute('aria-label', 'New name for this stage set');
+  nameEl.replaceWith(input);
+  actions.innerHTML = '';
+  var ok = document.createElement('button');
+  ok.type = 'button'; ok.className = 'layout-mini load'; ok.textContent = 'Save name';
+  var cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'layout-mini'; cancel.textContent = 'Cancel';
+  function commit(){
+    var nm = (input.value || '').trim();
+    if (nm){ set.name = nm; stageSetSay('Renamed to \u201C' + nm + '\u201D.'); }
+    renderStageSets();
+  }
+  ok.addEventListener('click', commit);
+  cancel.addEventListener('click', renderStageSets);
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); commit(); }
+    if (e.key === 'Escape'){ renderStageSets(); }
+  });
+  actions.appendChild(ok);
+  actions.appendChild(cancel);
+  input.focus();
+  input.select();
+}
 function renderStageSets(){
   if (!stageSetsList) return;
   stageSetsList.innerHTML = '';
@@ -14675,14 +14842,20 @@ function renderStageSets(){
   stageSetsData.forEach(function(set, idx){
     var row = document.createElement('div');
     row.className = 'layout-row';
-    row.innerHTML = '<span class="layout-slot-name"></span>' +
+    row.setAttribute('data-ss-idx', idx);
+    row.innerHTML = '<span class="layout-slot-name editable" tabindex="0" role="button" title="Click to rename this stage set"></span>' +
       '<span class="layout-slot-meta">' + set.stages.length + ' stage' + (set.stages.length === 1 ? '' : 's') + ' \u00B7 ' + stageSetCarCount(set) + ' cars</span>' +
       '<span class="layout-row-actions">' +
-        '<button type="button" class="layout-mini load" data-ss-act="load">Load</button>' +
+        '<button type="button" class="layout-mini load" data-ss-act="load"' + (stagesListSame(stagesData, set.stages) ? ' hidden' : '') + '>Load</button>' +
         '<button type="button" class="layout-mini" data-ss-act="update">Update</button>' +
         '<button type="button" class="layout-mini" data-ss-act="delete">Delete</button>' +
       '</span>';
-    row.querySelector('.layout-slot-name').textContent = set.name;
+    var setNameEl = row.querySelector('.layout-slot-name');
+    setNameEl.textContent = set.name;
+    setNameEl.addEventListener('click', function(){ startStageSetRename(row, idx); });
+    setNameEl.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); startStageSetRename(row, idx); }
+    });
     row.querySelectorAll('button[data-ss-act]').forEach(function(b){
       b.addEventListener('click', function(){
         var act = b.getAttribute('data-ss-act');
@@ -14730,6 +14903,16 @@ if (btnStageSetSave && stageSetNameInput){
   });
 }
 renderStageSets();
+
+/* keep the sets' Load buttons honest as the stages change under
+   them — stage edits re-render the stages, while titles and
+   goals are typed without a re-render, so typing is caught too */
+var renderStagesForSetLoads = renderStages;
+renderStages = function(){ renderStagesForSetLoads(); refreshStageSetLoadButtons(); };
+document.addEventListener('input', function(){ refreshStageSetLoadButtons(); });
+document.addEventListener('pointerup', function(){ refreshStageSetLoadButtons(); });
+document.addEventListener('click', function(){ refreshStageSetLoadButtons(); });
+document.addEventListener('change', function(){ refreshStageSetLoadButtons(); });
 
 /* ================= SEND STAGES TO THE TROPHY ROOM ==============
    Transfers COPY, never move: a stage keeps every one of its
