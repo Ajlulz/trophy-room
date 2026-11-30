@@ -2349,6 +2349,63 @@
     body.full-width:not(.theater) #floor .spot{width:100%}
   }
 
+  /* ---------- gliding highlights + click animation ----------
+     The gold highlight on every segmented control (the view tabs,
+     the "Break it down" comfort tiers, the income period, the
+     theater scenes, the configurator light toggle) is ONE pill —
+     .seg-glide, inserted by script as the container's first
+     child — that slides to whichever button is hovered, focused
+     or selected instead of each button painting its own
+     background on and off. The pill is fully rounded (999px), so
+     no rectangular outline ever appears. Buttons ride above it
+     (z-index 1) and, once a container is .glide-ready, paint no
+     background of their own; the button currently under the pill
+     (.is-gliding, kept in step by script) takes the dark ink.
+     Keyboard focus on these controls is a rounded ring drawn
+     with box-shadow, never a rectangle outline. Every other
+     selected control (chips, paint tiles, support amounts) keeps
+     its own highlight but eases it with the same curve, and all
+     tappable controls share one small press-down click
+     animation. If script never runs, nothing here applies and
+     the original per-button gold backgrounds remain. */
+  .seg,.period-seg,.light-toggle{position:relative}
+  .seg-glide{
+    position:absolute;left:0;top:0;z-index:0;pointer-events:none;
+    background:var(--gold);border-radius:999px;opacity:0;
+    transition:transform .5s var(--ease),width .5s var(--ease),height .5s var(--ease),opacity .25s var(--ease);
+    will-change:transform,width,height;
+  }
+  .seg-glide.on{opacity:1}
+  .seg button,.period-seg button,.light-toggle button{position:relative;z-index:1}
+  .seg.glide-ready button,.period-seg.glide-ready button,.light-toggle.glide-ready button{
+    background:transparent;transition:color .3s var(--ease),transform .16s var(--ease);
+  }
+  /* ink follows the pill, not the pressed state: a selected button
+     whose pill has glided away to a hover reads muted again, and
+     only the button currently under the pill takes the dark ink */
+  .seg.glide-ready button[aria-pressed="true"],.period-seg.glide-ready button[aria-pressed="true"],.light-toggle.glide-ready button[aria-pressed="true"]{color:var(--muted)}
+  .seg.glide-ready button.is-gliding,.period-seg.glide-ready button.is-gliding,.light-toggle.glide-ready button.is-gliding{color:#141005}
+  .seg button.is-gliding .tab-badge{color:#141005}
+  .seg.glide-ready #btnRoom[aria-pressed="true"]:not(.is-gliding) .tab-badge{color:var(--gold)}
+  .seg button:focus-visible,.period-seg button:focus-visible,.light-toggle button:focus-visible{
+    outline:none;box-shadow:0 0 0 2px rgba(5,5,6,.9),0 0 0 4px var(--gold);
+  }
+  .chip-btn,.ptile,.support-chip,.feed-amount,.add-plus,.shape-mini,.ghost-btn{
+    transition:transform .16s var(--ease),border-color .35s var(--ease),color .35s var(--ease),background .35s var(--ease);
+  }
+  .sw{transition:transform .16s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease)}
+  .seg button:active,.period-seg button:active,.light-toggle button:active,
+  .ghost-btn:active,.chip-btn:active,.ptile:active,.support-chip:active,
+  .feed-amount:active,.add-plus:active,.shape-mini:active,.sw:active{
+    transform:scale(.96);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .seg-glide{transition:none}
+    .seg button:active,.period-seg button:active,.light-toggle button:active,
+    .ghost-btn:active,.chip-btn:active,.ptile:active,.support-chip:active,
+    .feed-amount:active,.add-plus:active,.shape-mini:active,.sw:active{transform:none}
+  }
+
 </style>
 </head>
 <body class="full-width">
@@ -17710,6 +17767,89 @@ document.addEventListener('keydown', function(e){
   });
 
   renderQueue();
+})();
+</script>
+
+<script>
+/* Gliding highlight for every segmented control (.seg, .period-seg,
+   .light-toggle): one rounded gold pill per container that slides
+   to the hovered / focused / selected button and glides back to
+   the selected one afterwards. Selection itself is untouched —
+   the existing code still owns aria-pressed; this only follows it
+   (MutationObserver) and paints the pill. Containers built later
+   (each card's light toggle) are picked up by a document observer,
+   and hidden containers (the collapsed "Break it down" panel, the
+   theater scene bar) are placed by their ResizeObserver the moment
+   they appear. The press-down click animation is pure CSS (:active). */
+(function(){
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var containers = [];
+  function btns(c){ return Array.prototype.slice.call(c.querySelectorAll(':scope > button')); }
+  function selected(c){
+    var bs = btns(c), i;
+    for (i = 0; i < bs.length; i++){ if (bs[i].getAttribute('aria-pressed') === 'true') return bs[i]; }
+    return bs[0] || null;
+  }
+  function init(c){
+    if (c._glide) return;
+    c._glide = true;
+    containers.push(c);
+    var ind = document.createElement('span');
+    ind.className = 'seg-glide';
+    ind.setAttribute('aria-hidden', 'true');
+    c.insertBefore(ind, c.firstChild);
+    var hoverBtn = null, shown = false;
+    function mark(btn){
+      btns(c).forEach(function(b){ b.classList.toggle('is-gliding', b === btn); });
+    }
+    function place(btn, instant){
+      if (!btn || !btn.offsetWidth || !btn.offsetHeight){ ind.classList.remove('on'); shown = false; mark(null); return; }
+      if (instant || REDUCED || !shown){ ind.style.transition = 'none'; }
+      ind.style.width = btn.offsetWidth + 'px';
+      ind.style.height = btn.offsetHeight + 'px';
+      ind.style.transform = 'translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px)';
+      ind.classList.add('on');
+      if (instant || REDUCED || !shown){ void ind.offsetWidth; ind.style.transition = ''; }
+      shown = true;
+      mark(btn);
+    }
+    function toSelected(instant){ place(hoverBtn || selected(c), instant); }
+    btns(c).forEach(function(b){
+      b.addEventListener('mouseenter', function(){ hoverBtn = b; place(b, false); });
+      b.addEventListener('focus', function(){ hoverBtn = b; place(b, false); });
+      b.addEventListener('click', function(){ place(b, false); });
+    });
+    c.addEventListener('mouseleave', function(){ hoverBtn = null; toSelected(false); });
+    c.addEventListener('focusout', function(e){
+      if (!e.relatedTarget || !c.contains(e.relatedTarget)){ hoverBtn = null; toSelected(false); }
+    });
+    new MutationObserver(function(){ toSelected(false); }).observe(c, { attributes: true, attributeFilter: ['aria-pressed'], subtree: true });
+    if (window.ResizeObserver){
+      new ResizeObserver(function(){ toSelected(!shown); }).observe(c);
+    }
+    c._glideResync = toSelected;
+    c.classList.add('glide-ready');
+    requestAnimationFrame(function(){ toSelected(true); });
+  }
+  function scan(root){
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches('.seg,.period-seg,.light-toggle')) init(root);
+    root.querySelectorAll('.seg,.period-seg,.light-toggle').forEach(init);
+  }
+  scan(document);
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      m.addedNodes.forEach(function(n){ if (n.nodeType === 1) scan(n); });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', function(){
+    containers.forEach(function(c){ if (c._glideResync) c._glideResync(false); });
+  });
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){
+      containers.forEach(function(c){ if (c._glideResync) c._glideResync(true); });
+    });
+  }
 })();
 </script>
 
