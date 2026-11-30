@@ -3544,11 +3544,11 @@ var SPECS_PHOTOS = {
   ],
   'revuelto-1016-nowing': [
     { name:'Grigio — the grey car', img:'assets/005/img-1098.jpg',
-      frames:['assets/005/img-1099.jpg','assets/005/img-1098.jpg','assets/005/img-1100.jpg','assets/005/img-1101.jpg','assets/005/img-1102.jpg','assets/005/img-1103.jpg','assets/005/img-1104.jpg','assets/005/img-1105.jpg','assets/005/img-1106.jpg'],
-      angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · other side','Front · hero','Rear · daylight','Rear side · detail'] },
-    { name:'Black — As shown · No Wing variant', img:'assets/005/img-1107.jpg',
-      frames:['assets/005/img-1107.jpg','assets/005/img-1108.jpg','assets/005/img-1109.jpg','assets/005/img-1110.jpg','assets/005/img-1111.jpg','assets/005/img-1112.jpg'],
-      angles:['Front ¾','Side','Rear ¾','Rear','Front ¾ · studio','Front'] },
+      frames:['assets/005/img-1099.jpg','assets/005/img-1098.jpg','assets/005/img-1100.jpg','assets/005/img-1101.jpg','assets/005/img-1102.jpg','assets/005/img-1103.jpg','assets/005/img-1104.jpg','assets/005/img-1105.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear','Front · hero','Rear · daylight','Rear side · detail'] },
+    { name:'Dark Grey', img:'assets/005/img-1106.jpg',
+      frames:['assets/005/img-1106.jpg','assets/005/img-1107.jpg','assets/005/img-1108.jpg','assets/005/img-1109.jpg','assets/005/img-1110.jpg','assets/005/img-1111.jpg','assets/005/img-1112.jpg'],
+      angles:['Front ¾','Side','Rear ¾','Rear','Front ¾ · studio','Front','Front ¾'] },
     { name:'Rosso Efesto · Matte', img:'assets/005/img-1113.jpg',
       frames:['assets/005/img-1113.jpg','assets/005/img-1114.jpg','assets/005/img-1115.jpg','assets/005/img-1116.jpg','assets/005/img-1117.jpg','assets/005/img-1118.jpg'],
       angles:['Front ¾','Front','Rear ¾','Front ¾ · doors up','Front · overhead','Front ¾ · alt'],
@@ -4870,7 +4870,7 @@ var EXACT_SWATCH = {
   "revuelto-1016|Black — the satin black street car": {"p": "#16191c"},
   "revuelto-1016|Black — the SEMA car": {"p": "#14191e"},
   "revuelto-1016|Silver — the silver widebody car": {"p": "#b7bbc0", "a": "#1a1d22", "t": "ring"},
-  "revuelto-1016-nowing|Black — As shown · No Wing variant": {"p": "#14181a"},
+  "revuelto-1016-nowing|Dark Grey": {"p": "#4d4a46"},
   "revuelto-1016-nowing|Grigio — the grey car": {"p": "#6b7c7f"},
   "revuelto-1016-nowing|Custom light blue — the Sienna car · black wheels": {"p": "#37758c"},
   "revuelto-1016-nowing|Rosso Efesto · Matte": {"p": "#a1121f", "a": "#101013", "t": "ring"},
@@ -7480,10 +7480,10 @@ var PHOTO_POS = {
   'assets/004/img-839.jpg': 'center 57%',             /* Veneno Grigio Metalluro, Rear ¾ — TikTok video frame (@luisncars), Las Vegas Concours 2024, plate blurred */
   'assets/009/img-1929.jpg': 'center 58%',                /* Grigio Revuelto (stock car, filed under Revuelto · Stock) — portrait file, car band sits below centre */
   'assets/005/img-1098.jpg': 'center 52%',               /* Grigio 1016, Front — portrait file, car band sits just below centre */
-  'assets/005/img-1104.jpg': 'center 54%',           /* Grigio 1016, Front · hero — portrait file, car band sits below centre */
+  'assets/005/img-1103.jpg': 'center 54%',           /* Grigio 1016, Front · hero — portrait file, car band sits below centre */
   'assets/005/img-1101.jpg': 'center 66%',                 /* Grigio 1016, Rear ¾ — portrait file, the car stands in its lower half under the garage roof */
-  'assets/005/img-1105.jpg': 'center 82%',       /* Grigio 1016, Rear · daylight — portrait file, the car stands at the very bottom under the C4 arch */
-  'assets/005/img-1106.jpg': 'center 55%',    /* Grigio 1016, Rear side · detail — portrait file, car band sits below centre */
+  'assets/005/img-1104.jpg': 'center 82%',       /* Grigio 1016, Rear · daylight — portrait file, the car stands at the very bottom under the C4 arch */
+  'assets/005/img-1105.jpg': 'center 55%',    /* Grigio 1016, Rear side · detail — portrait file, car band sits below centre */
   'assets/005/img-1043.jpg': 'center 45%',    /* Tourbillon Équipe Pur Sang, Rear (kit) — md5 58665400fec39484092cc35dfa9a9ea3 — wing + "Tourbillon" script clipped at top */
   'assets/005/img-1125.jpg': 'center 45%',            /* Chiron Pur Sport Rouge / Noir (Monaco car) — md5 353e2ce01fa16b653e32d394c9b01c39 — rear wing clipped at top */
   'assets/009/img-1930.jpg': 'center 58%',          /* Chiron Pur Sport Atlantic Blue — md5 f122716c9950fc8aec95b5b2f322a6f0 — front wheel + splitter clipped at bottom */
@@ -7545,7 +7545,7 @@ var PHOTO_FIT = {
      1440×655 (2.2:1) — both wider than the 1.67:1 stage, so cover
      would cut the nose / splitter and wing tip; whole-frame contain
      keeps the whole car. */
-  'assets/005/img-1099.jpg': 'contain',
+  'assets/005/img-1106.jpg': 'contain',
   'assets/000/img-014.jpg': 'contain',
   /* X6M · Larte main turn (Nov 14 fit pass, same rule as SVJ):
      the lead x6m-Flipped.jpg (793×445, 1.78) has the car spanning
@@ -7668,7 +7668,7 @@ var PHOTO_FIT = {
      would cut the nose and tail. Whole-frame contain keeps the
      nose, tail, wing, mirrors and splitter all in frame. */
   'assets/000/img-069.jpg': 'contain',        /* Black winged Side — 1228×546, md5 a6023e9dd4f1f47a725ea0f159f13d75 */
-  'assets/005/img-1108.jpg': 'contain',  /* Black No Wing Side — 1236×552, md5 af86d8be7d0354a9494bb16091df4283 */
+  'assets/005/img-1107.jpg': 'contain',  /* Black No Wing Side — 1236×552, md5 af86d8be7d0354a9494bb16091df4283 */
   /* Revuelto · Stock Rosso Efesto Side (the Norway car): a
      1440×654, 2.2:1 band — wider than the 1.67:1 stage — so cover
      would cut the nose and tail. Whole-frame contain keeps the
@@ -8749,7 +8749,7 @@ var CAROUSEL_SLOTS = {
   'revuelto-1016|Black': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[1,0]],
   'revuelto-1016-nowing|': [[10,1],[0,1],[2,0],null,[2,1],[0,0],[10,0],[1,0]],
   'revuelto-1016-nowing|Grigio — the grey car': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[1,0]],
-  'revuelto-1016-nowing|Black — As shown · No Wing variant': [[0,1],[1,1],[2,1],[3,0],[2,0],[1,0],[0,0],[5,0]],
+  'revuelto-1016-nowing|Dark Grey': [[0,1],[1,1],[2,1],[3,0],[2,0],[1,0],[0,0],[5,0]],
   'revuelto-1016-nowing|Rosso Efesto · Matte': [[0,1],null,[2,0],null,[2,1],null,[0,0],[1,0]],
   'revuelto-1016-nowing|Rosso Efesto · Gloss': [[0,1],null,[2,0],null,[2,1],null,[0,0],[1,0]],
   'veneno-roadster|': [[0,1],[3,1],[4,1],[5,0],[4,0],[3,0],[0,0],[2,0]],
