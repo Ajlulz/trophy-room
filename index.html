@@ -1076,9 +1076,29 @@
     .spot .stage .details-btn,.gcard .stage .details-btn,
     .spot .stage .cfg-link,.gcard .stage .cfg-link{opacity:1;pointer-events:auto}
   }
-  /* theater photos stay clean: no color strip over a photo —
-     colors live on the full card there, as before */
-  body.theater #floor .spot.image-only .stage .colorway-row{display:none !important}
+  /* theater: the color strip rides the photo exactly as it does
+     on the floor — hidden until the card is hovered (or holds
+     keyboard focus), its dots pressable only while it shows, so
+     a car's colors can be seen and switched right there in
+     theater. On touch there is no hover, so the strip stays on
+     the photo and its dots stay tappable. This exemption is for
+     the colorway row only; the rest of the theater chrome stays
+     hidden (see the "photos carry almost nothing" block below). */
+  body.theater #floor .spot.image-only .stage .colorway-row{
+    opacity:0;pointer-events:none;transition:opacity 0s ease;
+  }
+  body.theater #floor .spot.image-only:hover .stage .colorway-row,
+  body.theater #floor .spot.image-only:has(:focus-visible) .stage .colorway-row{
+    opacity:1;transition:opacity .22s ease;
+  }
+  body.theater #floor .spot.image-only:hover .stage .colorway-row .sw,
+  body.theater #floor .spot.image-only:has(:focus-visible) .stage .colorway-row .sw{
+    pointer-events:auto;
+  }
+  @media (hover:none){
+    body.theater #floor .spot.image-only .stage .colorway-row{opacity:1}
+    body.theater #floor .spot.image-only .stage .colorway-row .sw{pointer-events:auto}
+  }
 
   /* ---------- configurator: the honest option note ----------
      Wheels, aero, stripes and the rest are never painted or
