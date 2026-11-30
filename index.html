@@ -10917,6 +10917,47 @@ var layoutQueued = false;
 var layoutForce = false;
 var floorPackedCols = 0;   // the column count the last full layoutFloor pack used
 var floorFitSettleT = null;
+/* ================= ARRANGED-FLOOR SNAPSHOT — TAB SNAP-BACK =====
+   A hand-arranged floor used to lose its arrangement to a window
+   resize: narrowing clamped every card inside the smaller floor,
+   and widening again had nothing to restore, so the cards stayed
+   packed against the left edge. floorArrangedSnap remembers the
+   arranged positions at the floor width they were laid out at.
+   It is refreshed ONLY by deliberate arrangement changes — a drag
+   ending, a keyboard nudge, a corner resize ending, a card added,
+   removed or swapped, a layout or undo restore, and once after a
+   saved arrangement loads — never by a window-resize clamp, so a
+   narrow window can never overwrite the wide arrangement it is
+   temporarily squeezing. While theater is up the helper no-ops:
+   the positions on screen then are stage positions, not the
+   floor's arrangement. repackForWindowSize restores the snapshot
+   when the floor is back at (or wider than) the width it was
+   taken at, then clamps as usual. */
+var floorArrangedSnap = null;   // { width, spots: [[el, left, top], ...] }
+function rememberArrangedFloor(){
+  if (typeof theaterOn !== 'undefined' && theaterOn) return;
+  if (!floorEl || !floorEl.clientWidth) return;
+  floorArrangedSnap = {
+    width: floorEl.clientWidth,
+    spots: floorCards.map(function(fc){ return [fc.el, fc.el.style.left, fc.el.style.top]; })
+  };
+}
+function restoreArrangedFloorSnap(){
+  if (!floorArrangedSnap) return;
+  var W = floorEl.clientWidth;
+  /* a few px of tolerance: the clamp that follows the restore
+     covers any small overflow at the edge */
+  if (!W || W < floorArrangedSnap.width - 4) return;
+  floorArrangedSnap.spots.forEach(function(rec){
+    for (var i = 0; i < floorCards.length; i++){
+      if (floorCards[i].el === rec[0]){
+        rec[0].style.left = rec[1];
+        rec[0].style.top = rec[2];
+        break;
+      }
+    }
+  });
+}
 function queueLayout(force){
   if (force) layoutForce = true;
   if (layoutQueued) return;
@@ -11604,6 +11645,11 @@ function attachCardChrome(el){
       var tNeed = (parseFloat(el.style.top) || 0) + el.offsetHeight + GAP + THEATER_BOTTOM_PAD;
       if (tNeed > floorEl.clientHeight + 120) floorEl.style.height = tNeed + 'px';
     }
+    /* a finished drag is a deliberate arrangement change — this
+       drop is what a later window widening snaps back to (the
+       helper itself no-ops in theater, where the drop was a
+       stage move, not a floor arrangement) */
+    rememberArrangedFloor();
   }
   function bindDragSurface(surface, gate){
     if (!surface) return;
@@ -11634,7 +11680,7 @@ function attachCardChrome(el){
     else if (e.key === 'ArrowUp') y -= step;
     else if (e.key === 'ArrowDown') y += step;
     else moved = false;
-    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; }
+    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; rememberArrangedFloor(); }
   });
   /* Corner resize: pull a corner of the card to shrink or grow
      it — the photo stage follows the width, so the car scales
@@ -11671,6 +11717,10 @@ function attachCardChrome(el){
       el.classList.remove('resizing');
       clampCard(el);
       if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); }
+      /* a finished corner resize is a deliberate arrangement
+         change — remember it for the window snap-back (no-op
+         in theater, per the helper) */
+      rememberArrangedFloor();
     }
     h.addEventListener('pointerdown', function(e){
       e.preventDefault(); e.stopPropagation();
@@ -11773,6 +11823,7 @@ function attachCardChrome(el){
         }
       }
       el.classList.remove('resizing');
+      rememberArrangedFloor();
     });
   }
   makeCorner('br'); makeCorner('bl'); makeCorner('tr'); makeCorner('tl');
@@ -11949,6 +12000,14 @@ function floorChanged(){
   /* theater scenes follow the floor: any add, swap or removal
      re-checks the scene against the current lineup */
   if (typeof refreshSceneLineup === 'function') refreshSceneLineup();
+  /* a card added, removed or swapped is a deliberate arrangement
+     change — remember the floor as it now stands for the window
+     snap-back. A batched rebuild (a layout load, an undo or
+     snapshot restore) announces its inner adds and removes
+     through here too, mid-rebuild: those are skipped, and the
+     batch refreshes the snapshot itself once it has finished
+     (see restoreLayout / applyFloorSnapshot). */
+  if (typeof floorUndoDepth === 'undefined' || !floorUndoDepth) rememberArrangedFloor();
 }
 
 /* ================= ADD A CAR — bring in the rest of the collection ====
@@ -12662,6 +12721,9 @@ function restoreLayout(idx){
   if (maxZ > topZ) topZ = maxZ;
   floorChanged();
   floorUndoDepth--;
+  /* the restored layout is the arrangement now — remember it
+     for the window snap-back */
+  rememberArrangedFloor();
   layoutSay('Loaded \u201c' + slot.name + '\u201d — ' + snapshotCount(snap) + ' cars on the floor.');
 }
 function saveLayoutInto(idx, name){
@@ -15277,6 +15339,10 @@ function applyFloorSnapshot(snap){
   if (maxZ > topZ) topZ = maxZ;
   floorChanged();
   floorUndoDepth--;
+  /* the restored snapshot is the arrangement now (an undo
+     restore lands here too) — remember it for the window
+     snap-back */
+  rememberArrangedFloor();
 }
 function restoreLocalState(){
   var raw = null;
@@ -16001,6 +16067,27 @@ function setTheater(on){
       arranged = theaterEntryArranged;
     }
     floorCards.forEach(function(fc){ clampCard(fc.el); });
+    /* the restored spots can still land cards on top of each
+       other — a card added mid-theater has no remembered spot,
+       the window may have narrowed while theater was up, and
+       the widths are still animating back from their 300px
+       theater size, so this first pass measures mid-flight.
+       Walk the floor in order and settle every overlapping
+       card at its closest free spot, keeping the order, then
+       clamp once more — and run the same pass again once the
+       .6s transitions have settled, so any overlap only visible
+       at the cards' true widths is spaced out too. The floor is
+       never re-packed on the way out: entry order and spots
+       stand, just separated. */
+    separateFloorCards();
+    floorCards.forEach(function(fc){ clampCard(fc.el); });
+    rememberArrangedFloor();
+    setTimeout(function(){
+      if (typeof theaterOn !== 'undefined' && theaterOn) return;
+      separateFloorCards();
+      floorCards.forEach(function(fc){ clampCard(fc.el); });
+      rememberArrangedFloor();
+    }, 650);
   }
   buildSceneFx();
   /* leaving theater hands the floor its exact entry spots back
@@ -16212,6 +16299,9 @@ function initFloor(){
      screen): outside theater they settle at their closest free
      spots on load */
   separateFloorCards();
+  /* the floor as loaded — a saved arrangement included — is the
+     arrangement a later window widening snaps back to */
+  rememberArrangedFloor();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (!arranged) layoutFloor(); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFloor);
@@ -16240,7 +16330,18 @@ function repackForWindowSize(){
   else fitFloorCanvas();
   if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){ floorEl.style.height = wallpaperHeight(); applyStagePos(); buildSceneFx(); return; }
   if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else layoutFloor(); }
-  else { floorCards.forEach(clampCardEntry); if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos(); }
+  else {
+    /* an arranged floor on the regular view: once the floor is
+       back at (or wider than) the width the arrangement was
+       laid out at, hand the remembered positions back before
+       clamping — narrowing only ever clamped the cards in, and
+       this restore is what snaps them back on widening. On the
+       theater canvas there is no restore: stage positions are
+       not the floor arrangement. */
+    if (!theaterCanvasActive()) restoreArrangedFloorSnap();
+    floorCards.forEach(clampCardEntry);
+    if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos();
+  }
 }
 window.addEventListener('resize', function(){
   floorEl.classList.add('live-resize');
