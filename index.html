@@ -11562,6 +11562,10 @@ function attachCardChrome(el){
        scroll-proof: the card follows the cursor exactly. */
     drag = {
       sx: e.clientX, sy: e.clientY,
+      /* ox/oy hold the original grab anchor — resyncDrag never
+         touches them, so the swap target can be computed from
+         where the pointer actually started, not a re-based spot */
+      ox: e.clientX, oy: e.clientY,
       lx: parseFloat(el.style.left) || 0,
       ty: parseFloat(el.style.top) || 0,
       /* the spot the card's left/top still hold — the drag moves
@@ -11664,7 +11668,9 @@ function attachCardChrome(el){
          before the free-spot search slides the card aside: the
          card whose rect holds the dragged card's centre here is
          the one a drop right now would swap with */
-      drag.swapTarget = floorSwapTargetAt(el, x + drag.w / 2, y + drag.h / 2);
+      var rawX = Math.max(0, Math.min(drag.baseL + (e.clientX - drag.ox), maxX));
+      var rawY = Math.max(0, drag.baseT + (e.clientY - drag.oy));
+      drag.swapTarget = floorSwapTargetAt(el, rawX + drag.w / 2, rawY + drag.h / 2);
       var freeDrag = closestFreeFloorSpot(el, x, y);
       x = freeDrag.x; y = freeDrag.y;
     }
