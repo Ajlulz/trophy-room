@@ -1722,6 +1722,10 @@
   #stagesView{display:none}
   #stagesView.show{display:block}
   .stages-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .stages-add-gap{display:flex;align-items:center;justify-content:center;height:32px;margin-top:10px}
+  .stages-add-gap + .stages-list{margin-top:10px}
+  .stages-add-gap-btn{padding:8px 14px;font-size:12.5px;white-space:nowrap;opacity:0;transform:translateY(3px);pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+  .stages-add-gap:hover .stages-add-gap-btn,.stages-add-gap:focus-within .stages-add-gap-btn{opacity:1;transform:translateY(0);pointer-events:auto}
   .stage-block{
     border:1px solid var(--line-soft);border-radius:16px;overflow:hidden;
     background:
@@ -2461,6 +2465,7 @@
         <span class="layout-msg" id="stageSetMsg" aria-live="polite"></span>
       </div>
     </div>
+    <div class="stages-add-gap" id="stagesAddGap"><button class="ghost-btn stages-add-gap-btn" id="btnAddStageGap" type="button">+ Add stage</button></div>
     <div class="stages-list" id="stagesList"></div>
     <div class="stages-foot">
       <button class="ghost-btn" id="btnAddStage" type="button">+ Add stage</button>
@@ -14471,6 +14476,12 @@ document.addEventListener('click', function(e){
 });
 var btnAddStage = document.getElementById('btnAddStage');
 if (btnAddStage) btnAddStage.addEventListener('click', function(){
+  stageSeq++;
+  stagesData.push({ title:'Stage ' + stageSeq, goal:'', cars:[], titleManual:false, view:'image', cardState:{} });
+  renderStages();
+});
+var btnAddStageGap = document.getElementById('btnAddStageGap');
+if (btnAddStageGap) btnAddStageGap.addEventListener('click', function(){
   stageSeq++;
   stagesData.push({ title:'Stage ' + stageSeq, goal:'', cars:[], titleManual:false, view:'image', cardState:{} });
   renderStages();
