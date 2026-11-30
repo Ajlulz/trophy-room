@@ -9087,6 +9087,10 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   var shownA = -1, shownB = -1;   // frame indices currently on each layer
   var wantA = '', wantB = '';     // the exact src each layer is meant to hold
   var readyA = '', readyB = '';   // the src each layer has actually finished loading
+  var frameReady = {}, frameLoading = {}, frameFailed = {};   // per-photo load state for this card's turns, keyed by clean URL (see PRELOAD THE TURN below)
+  var preloadHeld = [];        // preload Image objects, held until they settle so a request is never dropped half-way
+  var pendingPhoto = null;     // a More-angles extra still loading — the stage holds its current photo until the extra is ready (see showPhoto)
+  var preloadArmed = false;    // the pre-load preload has been scheduled (see kickPreload)
   var healA = 0, healB = 0;       // last error-state heal per layer (ms)
   /* keep the guard's idea of a layer's photo current: render() swaps
      frames as the car turns, and healGuardedImgs re-requests
@@ -9096,6 +9100,81 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      recorded. */
   function noteSrc(img, s){
     if (s && s.indexOf('data:') !== 0 && s.indexOf('blob:') !== 0) img.dataset.origSrc = cleanPhotoUrl(s);
+  }
+  /* ================= PRELOAD THE TURN — no loading flash ======
+     The turn used to ask a layer for the next angle's photo only
+     at the moment the turn stepped onto it. Even with the photo
+     already in the browser cache, the freshly-assigned layer
+     reports not-complete until its load task runs, so for a tick
+     or two the base layer counted as not ready: render() hid it
+     and updateLoading() raised the loading state — the split-
+     second flash before every photo switch. On a slower
+     connection the incoming frame might not have finished even
+     on the blend layer when the sector boundary crossed, and
+     the flash stretched while the base layer fetched it itself.
+     Now every angle of the turn this card is showing is loaded
+     AND decoded up front, off-stage, and readiness is tracked
+     per photo URL (frameReady), not only per layer: a photo
+     known ready paints the instant it is assigned. render()
+     holds the photo already on the base layer until the
+     incoming one is in frameReady (see HOLD THE SWITCH there),
+     and a preload settling re-renders, so the step happens the
+     moment the next photo is truly ready — the loading state
+     never appears between two photos of the same turn. A photo
+     that fails to load is marked frameFailed and never holds
+     the turn: the swap runs as before and the guard's retry /
+     fallback chain owns it, exactly as it did. */
+  function urlReady(src){
+    if (!src) return false;
+    if (src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) return true;
+    return !!frameReady[cleanPhotoUrl(src)];
+  }
+  function preloadSrc(src){
+    if (!src || src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) return;
+    var key = cleanPhotoUrl(src);
+    if (frameReady[key] || frameLoading[key] || frameFailed[key]) return;
+    frameLoading[key] = true;
+    var im = new Image();
+    preloadHeld.push(im);   // held until settled so the request is never dropped half-way
+    var settle = function(ok){
+      delete frameLoading[key];
+      var i = preloadHeld.indexOf(im);
+      if (i >= 0) preloadHeld.splice(i, 1);
+      if (ok) frameReady[key] = true; else frameFailed[key] = true;
+      if (pendingPhoto && cleanPhotoUrl(pendingPhoto.src) === key){
+        var p = pendingPhoto; pendingPhoto = null;
+        if (ok) applyPhoto(p);
+      }
+      render();   // a held switch steps onto the photo the moment it is ready
+    };
+    im.onerror = function(){ settle(false); };
+    im.onload = function(){
+      /* loaded is not painted: decode too, so the first paint of
+         the swapped-in photo never waits on the decoder either.
+         A decode quirk on an image that did load still counts as
+         ready — the layer can paint it, which is all the switch
+         needs. */
+      if (im.decode) im.decode().then(function(){ settle(true); }, function(){ settle(true); });
+      else settle(true);
+    };
+    im.src = src;
+  }
+  function preloadTurn(){
+    for (var i = 0; i < frames.length; i++) preloadSrc(srcFor(i));
+  }
+  /* the first preload waits for the page's own load, like the
+     room-wide sweep at the bottom of this file: firing every
+     card's whole turn during init would race the page load
+     itself. The load listener reads the frames current when it
+     fires, so a colour switch in the meantime is covered; once
+     the page is up, every setCar / setPaint / setCfg preloads
+     its new turn at once. */
+  function kickPreload(){
+    if (document.readyState === 'complete'){ preloadTurn(); return; }
+    if (preloadArmed) return;
+    preloadArmed = true;
+    window.addEventListener('load', function(){ preloadTurn(); });
+    setTimeout(function(){ preloadTurn(); }, 6000);   // fallback: never wait forever on a stalled subresource
   }
   /* ================= NO STALE PHOTOS — clear, then load =========
      An <img> whose src changes keeps painting the last photo that
@@ -9130,6 +9209,14 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     var w = cleanPhotoUrl(want);
     var cur = img.getAttribute('src');
     if (w.indexOf('data:') === 0 || w.indexOf('blob:') === 0) return cur === want;
+    /* a photo the preload has already loaded + decoded counts as
+       ready the moment it is the src on the layer — without this,
+       a freshly-assigned layer reads not-complete for a tick even
+       on a cache hit, and that tick is the loading flash */
+    if (frameReady[w] && cur && cleanPhotoUrl(cur) === w){
+      if (which === 'A') readyA = w; else readyB = w;
+      return true;
+    }
     if (cur && img.complete && img.naturalWidth > 0 && cleanPhotoUrl(cur) === w){
       if (which === 'A') readyA = w; else readyB = w;
       return true;
@@ -9153,11 +9240,11 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      card the visitor has dragged (which never ticks again) gets
      its finished photo this way too */
   la.addEventListener('load', function(){
-    if (la.naturalWidth) readyA = cleanPhotoUrl(la.getAttribute('src') || '');
+    if (la.naturalWidth){ readyA = cleanPhotoUrl(la.getAttribute('src') || ''); if (readyA) frameReady[readyA] = true; }
     render();
   });
   lb.addEventListener('load', function(){
-    if (lb.naturalWidth) readyB = cleanPhotoUrl(lb.getAttribute('src') || '');
+    if (lb.naturalWidth){ readyB = cleanPhotoUrl(lb.getAttribute('src') || ''); if (readyB) frameReady[readyB] = true; }
     render();
   });
   /* one full fresh chance for a layer in the error state: the
@@ -9267,6 +9354,24 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
       var bt = Math.min(1, Math.max(0, (fr - (0.5 - bw / 2)) / bw));
       var ease = bt * bt * (3 - 2 * bt);
       var sA = srcFor(i0), sB = srcFor(i1);
+      /* HOLD THE SWITCH: the incoming base photo is not loaded +
+         decoded yet, but the base layer is holding a ready photo
+         of this same turn — the turn does not step. The held
+         photo stays up solid (no blend toward a photo that has
+         not arrived, and wantA is untouched, so the loading state
+         stays down); the wanted frame is nudged into the preload
+         if it is not already on its way, and the preload's settle
+         re-renders the moment it lands, stepping the turn onto it
+         instantly. A photo that failed to load never holds the
+         turn — the swap runs and the guard owns it. A layer with
+         no ready photo of this turn yet (a card's first load, a
+         car switch) has nothing to hold, so the swap runs as
+         before and the loading state covers that first wait. */
+      if (!urlReady(sA) && !frameFailed[cleanPhotoUrl(sA)] && shownA >= 0 && shownA !== i0 && shownA < n && checkReady(la, wantA, 'A')){
+        preloadSrc(sA);
+        i0 = shownA; i1 = shownA; bt = 0; ease = 0;
+        sA = srcFor(i0); sB = sA;
+      }
       if (shownA !== i0 || wantA !== sA){ la.src = sA; wantA = sA; shownA = i0; noteSrc(la, sA); if (ba.getAttribute('src') !== sA) ba.src = sA; }
       else if (la.complete && la.naturalWidth === 0 && healDue(la, healA)){ healA = performance.now(); reheal(la, sA); }
       if (shownB !== i1 || wantB !== sB){ lb.src = sB; wantB = sB; shownB = i1; noteSrc(lb, sB); if (bb.getAttribute('src') !== sB) bb.src = sB; }
@@ -9392,12 +9497,22 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      the whole override and the tick can never fire into it. */
   function showPhoto(p){
     if (!p || !p.src) return;
-    if (!override) ovSnap = { theta: theta, spinning: spinning };
+    if (!override && !pendingPhoto) ovSnap = { theta: theta, spinning: spinning };
+    spinning = false;
+    /* the same no-flash rule as the turn itself: the extra takes
+       the stage only once it has loaded + decoded — until then
+       the photo already up holds, with no loading state in
+       between, and the preload's settle applies the extra the
+       moment it is ready (see preloadSrc) */
+    if (urlReady(p.src)){ pendingPhoto = null; applyPhoto(p); return; }
+    pendingPhoto = p;
+    preloadSrc(p.src);
+  }
+  function applyPhoto(p){
     var isSide = (p.label === 'Side') || /-side\./.test(p.src);
     override = { src: p.src,
                  fit: photoFitFor(p.src) || (isSide ? 'contain' : 'cover'),
                  pos: photoPosFor(p.src) };
-    spinning = false;
     render();
   }
   /* end the override: back to the snapshot angle. restoreSpin is
@@ -9406,6 +9521,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      — drag, slider, corner tap — since those have already stopped
      the spin themselves and the gesture's own angle wins. */
   function endOverride(restoreSpin){
+    pendingPhoto = null;   // any gesture / car / paint change supersedes an extra that is still loading
     if (!override) return;
     theta = ovSnap.theta;
     if (restoreSpin) spinning = ovSnap.spinning;
@@ -9514,6 +9630,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
        truly loaded, so the "?" can never paint */
     guardImg(la, { src: car.img, fallbackSrc: fallbackFrameFor(car), label: car.name });
     guardImg(lb, { src: car.img, fallbackSrc: fallbackFrameFor(car), label: car.name });
+    kickPreload();   // the whole turn loads + decodes up front, so no step of it can flash the loading state (see PRELOAD THE TURN)
   }
   function setPaint(pid){
     endOverride(true);   // same rule as setCar: a paint switch ends an override, back on the turn
@@ -9521,6 +9638,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     frameStatus = {};
     shownA = -1; shownB = -1;      // force layers to pick up the new paint
     render();
+    kickPreload();
     if (paintNameEl) paintNameEl.textContent = pid === 'stock' ? '' : paintById(pid).name;
   }
   function setCfg(c){
@@ -9529,6 +9647,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     frameStatus = {};
     shownA = -1; shownB = -1;      // force layers to pick up the new spec
     render();
+    kickPreload();
   }
   function setLight(mode){ view.dataset.light = mode; }
   var dragging = false, lastX = 0;
