@@ -1178,12 +1178,47 @@
     appearance:none;cursor:pointer;background:rgba(8,8,10,.72);color:var(--text);
     border:1px solid rgba(200,164,104,.45);border-radius:999px;padding:8px 14px;
     font:500 12px 'Archivo',sans-serif;letter-spacing:.05em;backdrop-filter:blur(6px);
-    transition:border-color .3s var(--ease),background .3s var(--ease);
+    transition:border-color .3s var(--ease),background .3s var(--ease),opacity .45s var(--ease);
   }
   body.theater .theater-fs{display:inline-flex}
   .theater-fs:hover{border-color:var(--gold);background:rgba(8,8,10,.88)}
   .theater-fs:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .theater-fs svg{width:14px;height:14px;flex:none}
+  /* in full screen — native (:fullscreen on #floor) or the
+     pseudo stage — the pill is icon-only: the word drops away
+     and the pill tightens to a round icon button. Outside full
+     screen the labelled pill stays exactly as it was. The name
+     lives on in aria-label / title (set in the markup, flipped
+     by syncTheaterFsBtn), so hiding the span costs nothing. */
+  #floor:fullscreen .theater-fs span,
+  #floor:-webkit-full-screen .theater-fs span,
+  #floor.theater-fs-pseudo .theater-fs span{display:none}
+  #floor:fullscreen .theater-fs,
+  #floor:-webkit-full-screen .theater-fs,
+  #floor.theater-fs-pseudo .theater-fs{
+    width:34px;height:34px;padding:0;justify-content:center;
+  }
+  /* full-screen idle fade: while the stage is full screen and
+     the cursor has stopped moving, script adds .fs-idle to
+     #floor (and takes it off again on the next move, tap or
+     key) — the two corner controls, this icon top-right and
+     the + wrapper top-left, fade away together. They are never
+     display:none and keep pointer-events:auto, so a tap or
+     click lands on them even while faded, and that tap wakes
+     them again. The + wrapper stays up while its picker menu
+     is open, and either control stays up while it holds
+     keyboard focus. Outside full screen .fs-idle is never
+     added, so nothing here touches the rest of Theater. */
+  #floor .add-wrap.add-wrap-fs{transition:opacity .45s var(--ease)}
+  #floor.fs-idle .theater-fs,
+  #floor.fs-idle .add-wrap.add-wrap-fs{opacity:0}
+  #floor.fs-idle .add-wrap.add-wrap-fs:has(.add-menu:not([hidden])){opacity:1}
+  #floor.fs-idle .theater-fs:focus-visible,
+  #floor.fs-idle .add-wrap.add-wrap-fs:focus-within{opacity:1}
+  @media (prefers-reduced-motion: reduce){
+    #floor .add-wrap.add-wrap-fs{transition:opacity .01s}
+    .theater-fs{transition:border-color .3s var(--ease),background .3s var(--ease),opacity .01s}
+  }
   /* full-screen fallback: where the browser refuses the stage's
      native fullscreen — an embedded frame without the fullscreen
      permission, or a phone webview with no element fullscreen at
@@ -2539,7 +2574,7 @@
         <span class="layout-msg" id="layoutMsg" aria-live="polite"></span>
       </div>
     </div>
-    <div id="floor"><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>Full screen</span></button></div>
+    <div id="floor"><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>Full screen</span></button></div>
     <div class="kicker">The Final Lineup</div>
   </main>
 
@@ -16518,9 +16553,59 @@ function syncTheaterFsBtn(){
   if (!btnTheaterFs) return;
   var fs = theaterFsActive();
   btnTheaterFs.setAttribute('aria-pressed', fs ? 'true' : 'false');
+  /* in full screen the visible word is hidden by CSS (icon
+     only), so the name rides on aria-label / title instead */
+  btnTheaterFs.setAttribute('aria-label', fs ? 'Exit full screen' : 'Full screen');
+  btnTheaterFs.setAttribute('title', fs ? 'Exit full screen' : 'Full screen');
   var lbl = btnTheaterFs.querySelector('span');
   if (lbl) lbl.textContent = fs ? 'Exit full screen' : 'Full screen';
 }
+/* Full-screen idle fade: while the stage is full screen, the
+   corner controls (the fullscreen icon top-right, the + wrapper
+   top-left) show on any cursor move, tap or key, and fade away
+   once the cursor has been still for a quiet spell — script
+   toggles .fs-idle on #floor and the CSS above does the fading.
+   The controls stay in the layout and tappable while faded;
+   the next pointer or touch activity anywhere wakes them. On
+   touch there is no cursor to move, so taps are the wake: a
+   tap shows the controls again, and a tap on a faded control
+   itself still clicks it. Leaving full screen clears the
+   state, so nothing outside full screen is ever faded. */
+var theaterFsIdleTimer = null;
+var THEATER_FS_IDLE_MS = 2500;
+function theaterFsMenuOpen(){
+  return !!(typeof addMenu !== 'undefined' && addMenu && !addMenu.hidden);
+}
+function clearTheaterFsIdle(){
+  if (theaterFsIdleTimer){ clearTimeout(theaterFsIdleTimer); theaterFsIdleTimer = null; }
+  if (floorEl) floorEl.classList.remove('fs-idle');
+}
+function armTheaterFsIdle(){
+  if (theaterFsIdleTimer) clearTimeout(theaterFsIdleTimer);
+  theaterFsIdleTimer = null;
+  if (!theaterFsActive() || !floorEl) return;
+  theaterFsIdleTimer = setTimeout(function(){
+    theaterFsIdleTimer = null;
+    if (!theaterFsActive() || !floorEl) return;
+    /* the + picker is open: keep its control up and look again
+       after another quiet spell instead of fading under it */
+    if (theaterFsMenuOpen()){ armTheaterFsIdle(); return; }
+    floorEl.classList.add('fs-idle');
+  }, THEATER_FS_IDLE_MS);
+}
+function wakeTheaterFs(){
+  if (!theaterFsActive()){ clearTheaterFsIdle(); return; }
+  if (floorEl) floorEl.classList.remove('fs-idle');
+  armTheaterFsIdle();
+}
+['mousemove','pointermove','pointerdown','touchstart','keydown'].forEach(function(evt){
+  /* capture phase, so a control whose own pointerdown stops
+     propagation (the fullscreen button does) still wakes the
+     pair before its click lands */
+  document.addEventListener(evt, function(){
+    if (theaterFsActive()) wakeTheaterFs();
+  }, { passive:true, capture:true });
+});
 /* The + / Replace picker (#addMenu, inside .add-wrap) normally
    lives in the floor head — a SIBLING of the stage. Native full
    screen renders only the stage and its descendants, and the
@@ -16559,6 +16644,7 @@ function enterTheaterFsPseudo(){
   document.body.classList.add('theater-fs-lock');
   moveAddWrapToFloor();
   syncTheaterFsBtn();
+  wakeTheaterFs();
   /* the stage just changed size and full screen lifts the middle
      band: re-clamp the photos against the stage's own edges —
      photos already inside the screen keep their exact spots */
@@ -16585,6 +16671,7 @@ function exitTheaterFs(){
      handler below runs restoreAddWrap again, harmlessly) */
   restoreAddWrap();
   syncTheaterFsBtn();
+  clearTheaterFsIdle();
 }
 if (btnTheaterFs){
   btnTheaterFs.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
@@ -16608,6 +16695,9 @@ if (btnTheaterFs){
   });
   document.addEventListener('fullscreenchange', function(){
     syncTheaterFsBtn();
+    /* native full screen starts the idle fade's clock; leaving
+       it (Esc included) clears the faded state */
+    if (theaterFsActive()) wakeTheaterFs(); else clearTheaterFsIdle();
     /* keep the picker on the same side of the stage wall as the
        user: inside the stage while native full screen holds,
        back in the floor head once it ends (Esc included) */
@@ -16621,6 +16711,7 @@ if (btnTheaterFs){
   });
   document.addEventListener('webkitfullscreenchange', function(){
     syncTheaterFsBtn();
+    if (theaterFsActive()) wakeTheaterFs(); else clearTheaterFsIdle();
     syncAddWrapFs();
   });
   document.addEventListener('keydown', function(e){
