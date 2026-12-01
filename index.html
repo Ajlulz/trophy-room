@@ -9899,28 +9899,78 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     kickPreload();
   }
   function setLight(mode){ view.dataset.light = mode; }
-  var dragging = false, lastX = 0;
+  var dragging = false, lastX = 0, dragPointerId = null;
+  /* one end for every way a spin drag can finish: the drag state
+     dies with the gesture that armed it, so a later hover over
+     the photo can never pick the turn back up mid-slide — the
+     turn only ever moves while the photo is actually held */
+  function endSpinDrag(){
+    if (!dragging) return;
+    dragging = false;
+    if (dragPointerId !== null && stageEl.releasePointerCapture){
+      try { if (stageEl.hasPointerCapture(dragPointerId)) stageEl.releasePointerCapture(dragPointerId); } catch(err){}
+    }
+    dragPointerId = null;
+    snapToSolid();   // let go mid-blend and the turn settles on one solid photo, never the ghost
+  }
   stageEl.addEventListener('pointerdown', function(e){
     /* a press in the stage's top move band is the card-move
        drag, not a spin (floor cards carry that band — see
        attachCardChrome); the band's own drag surface handles
        it, so the spin never starts from there */
     if (e.target && e.target.closest && e.target.closest('.stage-move-zone')) return;
-    dragging = true; lastX = e.clientX; spinning = false;
+    if (dragging) endSpinDrag();   // a previous drag never ended (capture lost) — close it before arming a new one
+    dragging = true; dragPointerId = e.pointerId; lastX = e.clientX; spinning = false;
     if (stageEl.setPointerCapture) { try { stageEl.setPointerCapture(e.pointerId); } catch(err){} }
   });
   stageEl.addEventListener('pointermove', function(e){
     if (!dragging) return;
+    if (dragPointerId !== null && e.pointerId !== dragPointerId) return;
+    /* a move with no button down is a hover, not a drag: if the
+       pointerup was ever missed (the pointer slid off the edge
+       of the photo, or off the window, and let go out there),
+       the drag would otherwise stay armed and hovering back over
+       the photo would keep the turn sliding as if still held.
+       End the drag instead. */
+    if (!e.buttons){ endSpinDrag(); return; }
+    /* theater: leaving the photo ends the drag too. Pointer
+       capture retargets every move to the stage even once the
+       pointer has left it, so capture alone never delivers that
+       leave — the stage's own bounds stand in for it: sliding
+       off the edge ends the drag, and coming back over the photo
+       does nothing until it is grabbed again. Outside theater
+       the captured drag keeps its existing behaviour. */
+    if (document.body && document.body.classList.contains('theater')){
+      var sr = stageEl.getBoundingClientRect();
+      if (e.clientX < sr.left || e.clientX > sr.right || e.clientY < sr.top || e.clientY > sr.bottom){ endSpinDrag(); return; }
+    }
     var dx = e.clientX - lastX; lastX = e.clientX;
     setAngleDeg(theta + dx * 0.55);
   });
   ['pointerup','pointercancel'].forEach(function(ev){
-    stageEl.addEventListener(ev, function(){
-      if (!dragging) return;
-      dragging = false;
-      snapToSolid();   // let go mid-blend and the turn settles on one solid photo, never the ghost
+    stageEl.addEventListener(ev, function(e){
+      if (dragPointerId !== null && e.pointerId !== undefined && e.pointerId !== dragPointerId) return;
+      endSpinDrag();
     });
   });
+  /* theater: the pointer leaving the stage ends the drag the
+     same way (with capture held this can only fire once capture
+     is gone, so it backstops the bounds check above rather than
+     replacing it) */
+  stageEl.addEventListener('pointerleave', function(e){
+    if (!document.body || !document.body.classList.contains('theater')) return;
+    if (dragPointerId !== null && e.pointerId !== undefined && e.pointerId !== dragPointerId) return;
+    endSpinDrag();
+  });
+  stageEl.addEventListener('lostpointercapture', endSpinDrag);
+  /* backstops: a release outside the stage — or outside the
+     window altogether — may never reach the stage even with
+     capture; the window still sees an in-window release, and
+     losing window focus ends any drag the same way, so no drag
+     state can outlive its pointer */
+  window.addEventListener('pointerup', endSpinDrag);
+  window.addEventListener('pointercancel', endSpinDrag);
+  window.addEventListener('blur', endSpinDrag);
   sliderEl.addEventListener('input', function(){
     spinning = false;
     setAngleDeg(sliderEl.value / 1000 * 360);
