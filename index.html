@@ -306,6 +306,34 @@
   }
   .card-fs-overlay[hidden]{display:none}
   .card-fs-overlay img{width:100%;height:100%;object-fit:contain;display:block}
+  /* montage: every car on the floor at once — one equal tile per
+     car, edge to edge on pure black, no margins, no scrolling.
+     Sits above the theater (4000) and the single-photo overlay
+     (5000) so it opens the same from either mode. The grid's
+     rows/columns are set by script from the car count and the
+     viewport shape; the last tile spans any leftover cell so the
+     black is fully covered. */
+  .montage-overlay{position:fixed;inset:0;z-index:6000;background:#000}
+  .montage-overlay[hidden]{display:none}
+  .montage-grid{position:absolute;inset:0;display:grid;gap:0}
+  .montage-grid img{
+    width:100%;height:100%;min-width:0;min-height:0;display:block;
+    object-fit:cover;object-position:center;
+  }
+  .montage-close{
+    appearance:none;cursor:pointer;position:absolute;top:14px;right:14px;z-index:1;
+    width:40px;height:40px;border-radius:999px;padding:0;
+    border:1px solid var(--line);background:rgba(10,10,12,.72);color:var(--muted);
+    font:500 17px/1 'Archivo',sans-serif;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:color .3s var(--ease),border-color .3s var(--ease);
+  }
+  .montage-close:hover{color:var(--text);border-color:var(--faint)}
+  .montage-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  /* the montage button in the floor-actions bar: a ghost button
+     like its neighbours, but icon-only */
+  .floor-actions .montage-btn{padding:8px 10px;display:inline-flex;align-items:center;justify-content:center}
+  .floor-actions .montage-btn svg{width:16px;height:16px;display:block}
   /* ---------- editing: remove + replace on every floor ----------
      There is no separate Edit mode. Every card's ✕ Remove pill and
      Replace pill sit in its gold handle on the regular floor as
@@ -2496,7 +2524,7 @@
       <span class="add-list cmp-pick-list shape-car-list" id="shapeCarList" role="menu" aria-label="Car photographs to place on the canvas" hidden></span>
     </div>
     <button type="button" class="shape-tab" id="shapeTab" hidden>Shapes</button>
-    <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
+    <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn montage-btn" id="btnMontage" type="button" title="Montage" aria-label="Montage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M14 3v18"/><path d="M3 10h11"/><path d="M14 15h7"/></svg></button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
     <div class="layout-panel" id="layoutPanel" hidden>
       <div class="layout-head"><span class="layout-title">Floor layouts</span><span class="layout-note">Five named arrangements, saved in this browser.</span><button type="button" class="layout-close" id="btnLayoutClose" aria-label="Close the floor layouts panel">&times;</button></div>
       <div class="layout-row layout-stock-row">
@@ -12707,6 +12735,101 @@ function closeCardFullscreen(){
 document.addEventListener('keydown', function(e){
   if (e.key === 'Escape' && cardFsOverlay && !cardFsOverlay.hidden) closeCardFullscreen();
 });
+/* ================= MONTAGE — every floor car at once ==========
+   The icon-only button beside Theater mode in the floor header
+   opens a full-screen overlay on pure black: one tile per car
+   currently on the floor, each tile showing the photo that car
+   is showing right now (cardPhotoSrc). Rows and columns are
+   computed from the car count and the viewport shape so the
+   equal tiles fill the screen as completely as possible — no
+   margins, no scrolling. The ✕ in the corner, a click on the
+   backdrop, or Escape closes it and returns to the floor exactly
+   as it was: the montage only reads the floor, it never changes
+   a card, a color, or a position. The floor header stays visible
+   in Theater mode, so the button works from there too, and the
+   overlay's z-index sits above the theater. */
+/* the overlay div sits after this script in the page (same as
+   the single-photo overlay above), so resolve it lazily on first
+   use and bind its close paths at that same moment */
+var montageOverlay = null;
+var montageGrid = null;
+var montageSrcs = [];
+function resolveMontage(){
+  if (!montageOverlay){
+    montageOverlay = document.getElementById('montageOverlay');
+    montageGrid = document.getElementById('montageGrid');
+    if (montageOverlay){
+      montageOverlay.addEventListener('click', function(e){
+        if (e.target === montageOverlay || e.target === montageGrid) closeMontage();
+      });
+      var mc = document.getElementById('montageClose');
+      if (mc) mc.addEventListener('click', function(){ closeMontage(); });
+    }
+  }
+  return !!(montageOverlay && montageGrid);
+}
+/* pick the cols×rows whose tiles come closest to the photos' own
+   wide shape, with the fewest empty cells left over */
+function montageLayout(n, w, h){
+  var best = null;
+  for (var cols = 1; cols <= n; cols++){
+    var rows = Math.ceil(n / cols);
+    var aspect = (w / cols) / (h / rows);
+    var empty = cols * rows - n;
+    /* the whisper of bias breaks exact ties toward the screen's
+       own orientation — more columns on a wide screen, more
+       rows on a tall one */
+    var score = Math.abs(Math.log(aspect / 1.6)) + empty * 0.35 - (w >= h ? cols : rows) * 0.002;
+    if (!best || score < best.score) best = { cols: cols, rows: rows, empty: empty, score: score };
+  }
+  return best;
+}
+function renderMontage(){
+  if (!montageGrid) return;
+  var n = montageSrcs.length;
+  montageGrid.innerHTML = '';
+  if (!n) return;
+  var lay = montageLayout(n, window.innerWidth, window.innerHeight);
+  montageGrid.style.gridTemplateColumns = 'repeat(' + lay.cols + ', 1fr)';
+  montageGrid.style.gridTemplateRows = 'repeat(' + lay.rows + ', 1fr)';
+  for (var i = 0; i < n; i++){
+    var img = document.createElement('img');
+    img.src = montageSrcs[i];
+    img.alt = '';
+    /* a short last row: the final tile spans the leftover cells
+       so no black gap is left uncovered */
+    if (lay.empty > 0 && i === n - 1) img.style.gridColumn = 'span ' + (lay.empty + 1);
+    montageGrid.appendChild(img);
+  }
+}
+function openMontage(){
+  if (!resolveMontage()) return;
+  montageSrcs = [];
+  if (typeof floorCards !== 'undefined'){
+    floorCards.forEach(function(fc){
+      var src = (typeof cardPhotoSrc === 'function') ? cardPhotoSrc(fc.el) : '';
+      if (src) montageSrcs.push(src);
+    });
+  }
+  if (!montageSrcs.length) return;
+  renderMontage();
+  montageOverlay.hidden = false;
+  var mc = document.getElementById('montageClose');
+  if (mc) mc.focus();
+}
+function closeMontage(){
+  if (montageOverlay) montageOverlay.hidden = true;
+  var b = document.getElementById('btnMontage');
+  if (b) b.focus();
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && montageOverlay && !montageOverlay.hidden) closeMontage();
+});
+window.addEventListener('resize', function(){
+  if (montageOverlay && !montageOverlay.hidden) renderMontage();
+});
+var btnMontage = document.getElementById('btnMontage');
+if (btnMontage) btnMontage.addEventListener('click', openMontage);
 function attachFullscreenButton(entry){
   var grip = entry.el.querySelector('.grip');
   if (!grip || grip.querySelector('.grip-fullscreen')) return;
@@ -18294,5 +18417,6 @@ document.addEventListener('keydown', function(e){
 </script>
 
   <div class="card-fs-overlay" id="cardFsOverlay" hidden role="dialog" aria-label="Car photo, full screen — tap anywhere to close"><img id="cardFsImg" alt="Car photo, full screen"></div>
+  <div class="montage-overlay" id="montageOverlay" hidden role="dialog" aria-label="Montage — every car on the floor"><div class="montage-grid" id="montageGrid"></div><button type="button" class="montage-close" id="montageClose" aria-label="Close montage">&#10005;</button></div>
 </body>
 </html>
