@@ -16365,7 +16365,68 @@ function restoreStockFloor(){
   if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
   floorUndoDepth--;
 }
-document.getElementById('btnReset').addEventListener('click', restoreStockFloor);
+/* Reset that keeps the floor as it stands — same cars, same
+   colors — and only neatens it: the cards are sorted back into
+   the order they are already in on screen (row-major: top to
+   bottom, left to right) and packed tight, exactly as
+   layoutFloor packs floorCards order. No car leaves, no starter
+   comes back, no card's color/dot is touched. The Stock layout
+   row keeps calling restoreStockFloor for the full stock
+   restore; this is only the Reset button. */
+function resetFloorKeepCars(){
+  /* a reset replaces the whole floor arrangement — snapshot it
+     first so Ctrl+Z can bring it back, and keep the batch from
+     pushing a snapshot of its own (mirrors restoreStockFloor) */
+  pushFloorUndo();
+  floorUndoDepth++;
+  /* current visual order, row-major. Same-row cards can sit a
+     few px apart in top (a drag rarely lands pixel-perfect), so
+     tops within ROW_TOL count as the same row and sort
+     left-to-right; rows are a full card height plus GAP apart,
+     far more than ROW_TOL, so no two rows can ever merge. */
+  var ROW_TOL = 40;
+  floorCards.sort(function(a, b){
+    var aTop = parseFloat(a.el.style.top) || a.el.offsetTop || 0;
+    var bTop = parseFloat(b.el.style.top) || b.el.offsetTop || 0;
+    if (Math.abs(aTop - bTop) > ROW_TOL) return aTop - bTop;
+    var aLeft = parseFloat(a.el.style.left) || a.el.offsetLeft || 0;
+    var bLeft = parseFloat(b.el.style.left) || b.el.offsetLeft || 0;
+    if (aLeft !== bLeft) return aLeft - bLeft;
+    return aTop - bTop;
+  });
+  /* a tidy pack, not a hand arrangement: like the stock reset,
+     arranged stays false, so a later resize or reload re-packs
+     in this new floorCards order instead of snapping back to
+     the old spots */
+  arranged = false;
+  /* a Reset is a deliberate floor arrangement, even in theater:
+     it replaces the spots remembered on theater entry, so leaving
+     theater keeps the reset instead of restoring over it */
+  if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
+  /* the widths clear and the floor packs with the card
+     transitions suppressed, so the pack measures the stock
+     widths the cards settle at — never the wide widths they
+     are animating away from */
+  floorPackNoAnim(function(){
+    floorCards.forEach(function(fc, i){ fc.el.style.zIndex = i + 1; fc.el.style.width = ''; });
+    topZ = floorCards.length;
+    layoutFloor();
+  });
+  /* floorChanged refreshes the budget, the scene lineup and the
+     add pool for the kept set — and, through its save hook,
+     schedules the local save. Write that save out now as well,
+     so the neatened lineup is what a reload reads back. */
+  floorChanged();
+  if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
+  floorUndoDepth--;
+  /* floorChanged skipped the arranged-floor snapshot while the
+     batch was running (floorUndoDepth was > 0) — refresh it now
+     that the neat pack stands, the way a layout/snapshot
+     restore does, so a window widening never snaps the floor
+     back to the messy pre-Reset spots */
+  rememberArrangedFloor();
+}
+document.getElementById('btnReset').addEventListener('click', resetFloorKeepCars);
 
 /* ================= FLOOR SIZING ================= */
 function initFloor(){
