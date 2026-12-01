@@ -10449,20 +10449,6 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var brandIds = (typeof ALL_IDS !== 'undefined' ? ALL_IDS : []).filter(function(oid){
         return oid !== currentId && DB[oid] && catOf(oid) === catOf(currentId);
       });
-      /* order the bubbles closest-first, with the same tiers the
-         Replace picker uses (renderAddList): same model, then
-         same family / platform, then the rest of the brand —
-         stable, keeping the current order inside each tier. The
-         set stays every other car in this brand. */
-      var sModel = modelKeyOf(currentId);
-      var sFamily = familyKeyOf(sModel);
-      brandIds = brandIds.map(function(oid, i){
-        var m = modelKeyOf(oid), tier;
-        if (m === sModel) tier = 0;
-        else if (familyKeyOf(m) === sFamily) tier = 1;
-        else tier = 2;
-        return { id: oid, tier: tier, i: i };
-      }).sort(function(a, b){ return (a.tier - b.tier) || (a.i - b.i); }).map(function(d){ return d.id; });
       swapChips.classList.toggle('swap-scroll', brandIds.length > 12);
       function swapChip(oid){
         var b = document.createElement('button');
