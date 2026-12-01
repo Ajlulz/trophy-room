@@ -9839,6 +9839,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
            setAngle:setAngleDeg,
            nextAngle:nextAngle,
            setSpinning:function(v){ spinning = !!v; },
+           isSpinning:function(){ return spinning; },
            showPhoto:showPhoto,
            /* the More-angles panel closed: if an extra is up, the
               turn comes back exactly as the snapshot left it;
@@ -10905,7 +10906,12 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
              if (sp) setSpec(sp);
            },
            getAngle: function(){ return viewer.getAngle(); },
-           setAngle: function(deg){ viewer.setSpinning(false); viewer.setAngle(deg); } };
+           setAngle: function(deg){ viewer.setSpinning(false); viewer.setAngle(deg); },
+           /* the turntable's spin state, exposed so a host can
+              pause this card's auto-rotate and later restore
+              exactly the state it found (see the Replace picker) */
+           setSpinning: function(v){ viewer.setSpinning(v); },
+           isSpinning: function(){ return viewer.isSpinning(); } };
 }
 /* ================= BUILD TROPHY ROOM — freeform floor ================= */
 var resetFns = [];
@@ -12120,6 +12126,27 @@ var addHighlightIndex = -1;
    close of the menu clears it, so a dismissed replace never
    leaks into a later plain add. */
 var replaceEntry = null;
+/* While the Replace picker is open, the card behind it must not
+   auto-rotate — its photo stays frozen on the angle it was on.
+   openReplacePicker saves that card's spin state here and stops
+   it; every close of the menu (see setAddMenu) restores exactly
+   the saved state, so a card the visitor had already stopped by
+   dragging it is never forced back into a spin. The plain +
+   menu (replaceEntry null) pauses nothing. */
+var replacePausedEntry = null;
+var replacePausedWasSpinning = false;
+function pauseReplaceTarget(entry){
+  if (!entry || !entry.setSpinning) return;
+  replacePausedEntry = entry;
+  replacePausedWasSpinning = entry.isSpinning ? !!entry.isSpinning() : false;
+  if (replacePausedWasSpinning) entry.setSpinning(false);
+}
+function resumeReplaceTarget(){
+  if (!replacePausedEntry) return;
+  if (replacePausedWasSpinning && replacePausedEntry.setSpinning) replacePausedEntry.setSpinning(true);
+  replacePausedEntry = null;
+  replacePausedWasSpinning = false;
+}
 var addMenuNote = addMenu ? addMenu.querySelector('.add-menu-note') : null;
 var addMenuNoteDefault = addMenuNote ? addMenuNote.textContent : '';
 function applyAddHighlight(){
@@ -12152,10 +12179,54 @@ function refreshAddOptions(){
   btnAddPlus.disabled = !addableIds.length;
   renderAddList();
 }
+/* ================= CLOSEST-FIRST — model keys + families ====
+   In Replace mode the picker orders its options closest car
+   first: same model, then same model family / platform, then
+   same brand, then everything else. The model key is the base
+   model shared by a car's variants — revuelto-stock,
+   revuelto-1016 and revuelto-1016-nowing are all "revuelto";
+   veneno and veneno-roadster are "veneno"; the Aventador line
+   (aventador, aventador-s / -sv / -ultimae and the plain "svj"
+   id) is "aventador"; the whole Huracán line — huracan-*,
+   tecnica, tecnica-st and supertrofeo — is "huracan"; p1 and
+   its p1-* variants are "p1"; the two 750s ids are "750s" and
+   mclaren-720s / mclaren-765lt are "720s"; agera and its agera-*
+   variants are "agera"; the jesko pair is "jesko"; the chiron
+   line is "chiron"; zr1 and zr1x are "zr1". The table is a
+   curated prefix list (an id matches a prefix when it equals it
+   or continues it past a dash); any id the table does not cover
+   is its own model. The only cross-model family link is Veneno
+   ↔ Aventador — the Veneno is built on the Aventador platform —
+   so every other car's family is just its own model and its
+   family tier stays empty. */
+var MODEL_PREFIXES = [
+  ['revuelto','revuelto'], ['veneno','veneno'], ['aventador','aventador'], ['svj','aventador'],
+  ['huracan','huracan'], ['tecnica','huracan'], ['supertrofeo','huracan'], ['urus','urus'],
+  ['diablo','diablo'],
+  ['p1','p1'], ['750s','750s'], ['mclaren-720s','720s'], ['mclaren-765lt','720s'],
+  ['agera','agera'], ['jesko','jesko'],
+  ['chiron','chiron'], ['veyron','veyron'],
+  ['zr1','zr1'], ['zr1x','zr1'],
+  ['ferrari-296','ferrari-296'], ['sf90','sf90'],
+  ['bmw-m4','bmw-m4'], ['x6m','x6m'], ['x7','x7'],
+  ['porsche-carrera','porsche-carrera'], ['porsche-gt3','porsche-gt3'],
+  ['huayra','huayra']
+];
+function modelKeyOf(id){
+  for (var i = 0; i < MODEL_PREFIXES.length; i++){
+    var p = MODEL_PREFIXES[i][0];
+    if (id === p || id.indexOf(p + '-') === 0) return MODEL_PREFIXES[i][1];
+  }
+  return id;
+}
+var MODEL_FAMILY = { 'veneno': 'aventador-platform', 'aventador': 'aventador-platform' };
+function familyKeyOf(modelKey){ return MODEL_FAMILY[modelKey] || modelKey; }
 /* The + menu lists every car not already on the floor, grouped by
    category; the search box filters the list live as you type —
    name, brand category and car type all count, so 'bmw' surfaces
-   the BMWs halfway through the word, no search button involved. */
+   the BMWs halfway through the word, no search button involved.
+   In Replace mode the same filtered cars are regrouped
+   closest-first instead (see renderAddList). */
 function renderAddList(){
   if (!addList) return;
   var q = addSearch.value || '';
@@ -12163,16 +12234,53 @@ function renderAddList(){
   addOptionIds = [];
   addHighlightIndex = -1;
   /* (re)set to the first match once the new list is in, below */
-  CAT_ORDER.forEach(function(cat){
-    var ids = searchFilterIds(addableIds.filter(function(id){ return catOf(id) === cat; }), q);
-    if (!ids.length) return;
-    html += '<span class="add-cat">' + cat + '</span>';
-    ids.forEach(function(id){
-      shown++;
-      addOptionIds.push(id);
-      html += '<button type="button" class="add-item" role="menuitem" data-add="' + id + '">' + DB[id].name + '<span class="add-type">' + typeOf(id) + '</span></button>';
+  function addItemHtml(id){
+    shown++;
+    addOptionIds.push(id);
+    return '<button type="button" class="add-item" role="menuitem" data-add="' + id + '">' + DB[id].name + '<span class="add-type">' + typeOf(id) + '</span></button>';
+  }
+  if (replaceEntry && replaceEntry.getId && DB[replaceEntry.getId()]){
+    /* Replace mode: closest cars first. The search filter runs
+       first, in the plain menu's own order (category groups,
+       search-ranked inside each); a stable sort by closeness
+       tier then regroups the survivors — same model, same
+       family / platform, same brand, everything else — keeping
+       that order inside each tier, so the first match (and the
+       keyboard highlight on it) is always the closest car. */
+    var targetId = replaceEntry.getId();
+    var tModel = modelKeyOf(targetId);
+    var tFamily = familyKeyOf(tModel);
+    var tBrand = catOf(targetId);
+    var flat = [];
+    CAT_ORDER.forEach(function(cat){
+      searchFilterIds(addableIds.filter(function(id){ return catOf(id) === cat; }), q).forEach(function(id){ flat.push(id); });
     });
-  });
+    var tiered = flat.map(function(id, i){
+      var m = modelKeyOf(id), tier;
+      if (m === tModel) tier = 0;
+      else if (familyKeyOf(m) === tFamily) tier = 1;
+      else if (catOf(id) === tBrand) tier = 2;
+      else tier = 3;
+      return { id: id, tier: tier, i: i };
+    });
+    tiered.sort(function(a, b){ return (a.tier - b.tier) || (a.i - b.i); });
+    var tierLabels = ['Same model', 'Same family', tBrand, 'Everything else'];
+    var lastTier = -1;
+    tiered.forEach(function(d){
+      if (d.tier !== lastTier){
+        lastTier = d.tier;
+        html += '<span class="add-cat">' + tierLabels[d.tier] + '</span>';
+      }
+      html += addItemHtml(d.id);
+    });
+  } else {
+    CAT_ORDER.forEach(function(cat){
+      var ids = searchFilterIds(addableIds.filter(function(id){ return catOf(id) === cat; }), q);
+      if (!ids.length) return;
+      html += '<span class="add-cat">' + cat + '</span>';
+      ids.forEach(function(id){ html += addItemHtml(id); });
+    });
+  }
   addList.innerHTML = shown ? html : '<span class="add-empty">No cars match that search.</span>';
   /* the first match is highlighted straight away, so Enter
      picks it with no arrow-down first */
@@ -12196,6 +12304,11 @@ function setAddMenu(open){
     }
   }
   if (!open){
+    /* every close path lands here (pick, Escape, click-away,
+       the + toggle): the card the Replace picker was freezing
+       gets its saved spin state back before the replace is
+       forgotten, so its auto-rotate resumes exactly as it was */
+    resumeReplaceTarget();
     replaceEntry = null;
     /* a replace opened the menu on its card, inside #floor —
        every close (pick, Escape, click-away, the + toggle) sends
@@ -12334,6 +12447,8 @@ function addCarToFloor(id){
   entry.el = c.el;
   entry.getId = c.getId;
   entry.setId = c.setId;
+  entry.setSpinning = c.setSpinning;
+  entry.isSpinning = c.isSpinning;
   entry.reset = c.reset;
   entry.refreshTwins = c.refreshTwins;
   resetFns.push(c.reset);
@@ -12632,10 +12747,17 @@ function positionAddMenuAtCard(entry){
 }
 function openReplacePicker(entry){
   if (!entry) return;
+  /* the picker may already be open on a different card: give
+     that card its rotation back before pausing this one */
+  resumeReplaceTarget();
   replaceEntry = entry;
+  /* freeze this card on the angle it is showing while its
+     picker is open; setAddMenu(false) restores the saved state
+     on every close */
+  pauseReplaceTarget(entry);
   moveAddMenuToCard();
   setAddMenu(true);
-  if (addMenu.hidden){ replaceEntry = null; restoreAddMenuHome(); return; }
+  if (addMenu.hidden){ replaceEntry = null; resumeReplaceTarget(); restoreAddMenuHome(); return; }
   positionAddMenuAtCard(entry);
 }
 function replaceFloorCard(entry, newId){
@@ -12724,6 +12846,8 @@ function spawnStarter(i){
   entry.getId = c.getId;
   entry.reset = c.reset;
   entry.setId = c.setId;
+  entry.setSpinning = c.setSpinning;
+  entry.isSpinning = c.isSpinning;
   entry.refreshTwins = c.refreshTwins;
   resetFns.push(c.reset);
   floorEl.appendChild(c.el);
