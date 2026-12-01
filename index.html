@@ -11841,6 +11841,21 @@ function attachCardChrome(el){
       var minW = Math.min(300, maxW);
       var dx = e.clientX - drag.sx;
       var w = Math.max(minW, Math.min(maxW, drag.w + (leftSide ? -dx : dx)));
+      /* the card stops AT a wall, never grows from the opposite
+         corner: apply the candidate width (the .resizing class
+         keeps the measurement exact), read the live height-vs-
+         width slope, and shrink the width to whichever wall the
+         moving edge reaches first BEFORE the final geometry is
+         set — clampCard below then has nothing to shove back
+         inside, so the fixed edges stay fixed */
+      el.style.width = w + 'px';
+      var slope = (w !== drag.w) ? (el.offsetHeight - drag.h) / (w - drag.w) : 0;
+      if (!(slope > 0)) slope = 0.6;   /* the stage is 16/9.6 */
+      if (leftSide) w = Math.min(w, drag.l + drag.w);        /* right edge fixed, left edge stops at 0 */
+      else w = Math.min(w, fw - drag.l);                     /* right edge stops at the floor's right edge */
+      if (topSide) w = Math.min(w, drag.w + drag.t / slope); /* bottom edge fixed, top stops at 0 */
+      else w = Math.min(w, drag.w + (floorEl.clientHeight - drag.t - drag.h) / slope); /* bottom stops at the floor's bottom */
+      w = Math.max(minW, w);
       el.style.width = w + 'px';
       if (leftSide) el.style.left = (drag.l + (drag.w - w)) + 'px';
       if (topSide) el.style.top = (drag.t + (drag.h - el.offsetHeight)) + 'px';
@@ -11898,6 +11913,18 @@ function attachCardChrome(el){
          the card never grows wider than the middle band */
       var maxW = theaterMaxCardW(fw);
       var w = Math.max(Math.min(300, maxW), Math.min(maxW, w0 + dw));
+      /* a step into a wall stops at the wall, the same as the
+         drag: measure the live slope off the candidate width,
+         shrink the width to the first wall the moving edge
+         reaches, then set the final geometry */
+      el.style.width = w + 'px';
+      var kslope = (w !== w0) ? (el.offsetHeight - h0) / (w - w0) : 0;
+      if (!(kslope > 0)) kslope = 0.6;   /* the stage is 16/9.6 */
+      if (leftSide) w = Math.min(w, l0 + w0);
+      else w = Math.min(w, fw - l0);
+      if (topSide) w = Math.min(w, w0 + t0 / kslope);
+      else w = Math.min(w, w0 + (floorEl.clientHeight - t0 - h0) / kslope);
+      w = Math.max(Math.min(300, maxW), w);
       el.style.width = w + 'px';
       if (leftSide) el.style.left = (l0 + (w0 - w)) + 'px';
       if (topSide) el.style.top = (t0 + (h0 - el.offsetHeight)) + 'px';
@@ -16781,8 +16808,12 @@ function wireCanvasItem(el){
            flipping the item inside out */
         if (nw < 26){ if (dir.indexOf('w') >= 0) nl = sl + (sw - 26); nw = 26; }
         if (nh < 14){ if (dir.indexOf('n') >= 0) nt = st + (sh - 14); nh = 14; }
-        if (dir.indexOf('w') >= 0) nl = Math.max(-20, nl);
-        if (dir.indexOf('n') >= 0) nt = Math.max(-10, nt);
+        /* clamping the moving edge shrinks the item to match —
+           the far edge stays where it was, so hitting the floor's
+           edge stops the resize instead of growing the item out
+           of the opposite edge */
+        if (dir.indexOf('w') >= 0){ nl = Math.max(-20, nl); nw = sl + sw - nl; }
+        if (dir.indexOf('n') >= 0){ nt = Math.max(-10, nt); nh = st + sh - nt; }
         el.style.width = nw + 'px';
         el.style.height = nh + 'px';
         if (dir.indexOf('w') >= 0) el.style.left = nl + 'px';
