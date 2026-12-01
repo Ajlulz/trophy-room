@@ -3095,6 +3095,49 @@ var META = {
 function catOf(id){ return (META[id] || ['Extra Garage','Car','Extra option'])[0]; }
 function typeOf(id){ return (META[id] || ['Extra Garage','Car','Extra option'])[1]; }
 function scopeOf(id){ return (META[id] || ['Extra Garage','Car','Extra option'])[2]; }
+/* ================= CLOSEST-FIRST — model keys + families ====
+   In Replace mode the picker orders its options closest car
+   first: same model, then same model family / platform, then
+   same brand, then everything else. The model key is the base
+   model shared by a car's variants — revuelto-stock,
+   revuelto-1016 and revuelto-1016-nowing are all "revuelto";
+   veneno and veneno-roadster are "veneno"; the Aventador line
+   (aventador, aventador-s / -sv / -ultimae and the plain "svj"
+   id) is "aventador"; the whole Huracán line — huracan-*,
+   tecnica, tecnica-st and supertrofeo — is "huracan"; p1 and
+   its p1-* variants are "p1"; the two 750s ids are "750s" and
+   mclaren-720s / mclaren-765lt are "720s"; agera and its agera-*
+   variants are "agera"; the jesko pair is "jesko"; the chiron
+   line is "chiron"; zr1 and zr1x are "zr1". The table is a
+   curated prefix list (an id matches a prefix when it equals it
+   or continues it past a dash); any id the table does not cover
+   is its own model. The only cross-model family link is Veneno
+   ↔ Aventador — the Veneno is built on the Aventador platform —
+   so every other car's family is just its own model and its
+   family tier stays empty. */
+var MODEL_PREFIXES = [
+  ['revuelto','revuelto'], ['veneno','veneno'], ['aventador','aventador'], ['svj','aventador'],
+  ['huracan','huracan'], ['tecnica','huracan'], ['supertrofeo','huracan'], ['urus','urus'],
+  ['diablo','diablo'],
+  ['p1','p1'], ['750s','750s'], ['mclaren-720s','720s'], ['mclaren-765lt','720s'],
+  ['agera','agera'], ['jesko','jesko'],
+  ['chiron','chiron'], ['veyron','veyron'],
+  ['zr1','zr1'], ['zr1x','zr1'],
+  ['ferrari-296','ferrari-296'], ['sf90','sf90'],
+  ['bmw-m4','bmw-m4'], ['x6m','x6m'], ['x7','x7'],
+  ['porsche-carrera','porsche-carrera'], ['porsche-gt3','porsche-gt3'],
+  ['huayra','huayra']
+];
+function modelKeyOf(id){
+  for (var i = 0; i < MODEL_PREFIXES.length; i++){
+    var p = MODEL_PREFIXES[i][0];
+    if (id === p || id.indexOf(p + '-') === 0) return MODEL_PREFIXES[i][1];
+  }
+  return id;
+}
+var MODEL_FAMILY = { 'veneno': 'aventador-platform', 'aventador': 'aventador-platform' };
+function familyKeyOf(modelKey){ return MODEL_FAMILY[modelKey] || modelKey; }
+
 var ALL_IDS = Object.keys(DB).sort(function(a, b){
   var d = CAT_ORDER.indexOf(catOf(a)) - CAT_ORDER.indexOf(catOf(b));
   return d !== 0 ? d : DB[a].name.localeCompare(DB[b].name);
@@ -10449,6 +10492,20 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var brandIds = (typeof ALL_IDS !== 'undefined' ? ALL_IDS : []).filter(function(oid){
         return oid !== currentId && DB[oid] && catOf(oid) === catOf(currentId);
       });
+      /* order the bubbles closest-first, with the same tiers the
+         Replace picker uses (renderAddList): same model, then
+         same family / platform, then the rest of the brand —
+         stable, keeping the current order inside each tier. The
+         set stays every other car in this brand. */
+      var sModel = modelKeyOf(currentId);
+      var sFamily = familyKeyOf(sModel);
+      brandIds = brandIds.map(function(oid, i){
+        var m = modelKeyOf(oid), tier;
+        if (m === sModel) tier = 0;
+        else if (familyKeyOf(m) === sFamily) tier = 1;
+        else tier = 2;
+        return { id: oid, tier: tier, i: i };
+      }).sort(function(a, b){ return (a.tier - b.tier) || (a.i - b.i); }).map(function(d){ return d.id; });
       swapChips.classList.toggle('swap-scroll', brandIds.length > 12);
       function swapChip(oid){
         var b = document.createElement('button');
@@ -12206,48 +12263,6 @@ function refreshAddOptions(){
   btnAddPlus.disabled = !addableIds.length;
   renderAddList();
 }
-/* ================= CLOSEST-FIRST — model keys + families ====
-   In Replace mode the picker orders its options closest car
-   first: same model, then same model family / platform, then
-   same brand, then everything else. The model key is the base
-   model shared by a car's variants — revuelto-stock,
-   revuelto-1016 and revuelto-1016-nowing are all "revuelto";
-   veneno and veneno-roadster are "veneno"; the Aventador line
-   (aventador, aventador-s / -sv / -ultimae and the plain "svj"
-   id) is "aventador"; the whole Huracán line — huracan-*,
-   tecnica, tecnica-st and supertrofeo — is "huracan"; p1 and
-   its p1-* variants are "p1"; the two 750s ids are "750s" and
-   mclaren-720s / mclaren-765lt are "720s"; agera and its agera-*
-   variants are "agera"; the jesko pair is "jesko"; the chiron
-   line is "chiron"; zr1 and zr1x are "zr1". The table is a
-   curated prefix list (an id matches a prefix when it equals it
-   or continues it past a dash); any id the table does not cover
-   is its own model. The only cross-model family link is Veneno
-   ↔ Aventador — the Veneno is built on the Aventador platform —
-   so every other car's family is just its own model and its
-   family tier stays empty. */
-var MODEL_PREFIXES = [
-  ['revuelto','revuelto'], ['veneno','veneno'], ['aventador','aventador'], ['svj','aventador'],
-  ['huracan','huracan'], ['tecnica','huracan'], ['supertrofeo','huracan'], ['urus','urus'],
-  ['diablo','diablo'],
-  ['p1','p1'], ['750s','750s'], ['mclaren-720s','720s'], ['mclaren-765lt','720s'],
-  ['agera','agera'], ['jesko','jesko'],
-  ['chiron','chiron'], ['veyron','veyron'],
-  ['zr1','zr1'], ['zr1x','zr1'],
-  ['ferrari-296','ferrari-296'], ['sf90','sf90'],
-  ['bmw-m4','bmw-m4'], ['x6m','x6m'], ['x7','x7'],
-  ['porsche-carrera','porsche-carrera'], ['porsche-gt3','porsche-gt3'],
-  ['huayra','huayra']
-];
-function modelKeyOf(id){
-  for (var i = 0; i < MODEL_PREFIXES.length; i++){
-    var p = MODEL_PREFIXES[i][0];
-    if (id === p || id.indexOf(p + '-') === 0) return MODEL_PREFIXES[i][1];
-  }
-  return id;
-}
-var MODEL_FAMILY = { 'veneno': 'aventador-platform', 'aventador': 'aventador-platform' };
-function familyKeyOf(modelKey){ return MODEL_FAMILY[modelKey] || modelKey; }
 /* The + menu lists every car not already on the floor, grouped by
    category; the search box filters the list live as you type —
    name, brand category and car type all count, so 'bmw' surfaces
