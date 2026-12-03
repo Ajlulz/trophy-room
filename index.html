@@ -16563,6 +16563,7 @@ function saveLocalStateNow(){
       stageSeq: stageSeq,
       stageSets: stageSetsData,
       layouts: layoutSlotsData,
+      compare: sanitizeCompare(cmpSel),
       garageCollapsed: (typeof garageCollapsed !== 'undefined' && garageCollapsed) ?
         Object.keys(garageCollapsed).filter(function(k){ return garageCollapsed[k]; }) : [],
       garageFiltersOpen: (typeof garageFiltersOpen !== 'undefined') ? !!garageFiltersOpen : true,
@@ -16608,6 +16609,14 @@ function sanitizeFloorSnap(snap){
     if (rec) clean.added.push(rec);
   });
   return clean;
+}
+function sanitizeCompare(list){
+  if (!Array.isArray(list)) return null;
+  var out = [], seen = {};
+  list.forEach(function(id){
+    if (isValidCarId(id) && !seen[id]){ seen[id] = true; out.push(id); }
+  });
+  return out.slice(0, CMP_MAX);
 }
 function sanitizeStages(data){
   if (!Array.isArray(data)) return null;
@@ -16848,6 +16857,12 @@ function restoreLocalState(){
     }
     var cleanFloor = sanitizeFloorSnap(data.floor);
     if (cleanFloor) applyFloorSnapshot(cleanFloor);
+    var cleanCompare = sanitizeCompare(data.compare);
+    if (cleanCompare !== null){
+      cmpSel.length = 0;
+      cleanCompare.forEach(function(id){ cmpSel.push(id); });
+      renderCompare();
+    }
     /* the garage's own saved view state: which brand sections
        were left collapsed, and whether the filter column was
        open — applied through the garage's own pass, so headings,
@@ -16891,6 +16906,8 @@ function restoreLocalState(){
   saveLayoutInto = function(idx, name){ origSaveLayoutInto(idx, name); scheduleLocalSave(); };
   var origRestoreLayout = restoreLayout;
   restoreLayout = function(idx){ origRestoreLayout(idx); scheduleLocalSave(); };
+  var origRenderCompare = renderCompare;
+  renderCompare = function(){ origRenderCompare(); scheduleLocalSave(); };
   document.addEventListener('click', function(){ saveLocalStateNow(); });
   document.addEventListener('input', function(){ scheduleLocalSave(); });
   document.addEventListener('change', function(){ saveLocalStateNow(); });
@@ -19001,6 +19018,7 @@ document.addEventListener('keydown', function(e){
       stageSeq: stageSeq,
       stageSets: JSON.parse(JSON.stringify(stageSetsData)),
       layouts: JSON.parse(JSON.stringify(layoutSlotsData)),
+      compare: (typeof sanitizeCompare === 'function' && typeof cmpSel !== 'undefined') ? sanitizeCompare(cmpSel) : null,
       updatedAt: Date.now()
     };
   }
@@ -19041,6 +19059,12 @@ document.addEventListener('keydown', function(e){
       }
       var cleanFloor = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(data.floor) : null;
       if (cleanFloor) applyFloorSnapshot(cleanFloor);
+      var cleanCompare = (typeof sanitizeCompare === 'function') ? sanitizeCompare(data.compare) : null;
+      if (cleanCompare !== null && typeof cmpSel !== 'undefined' && typeof renderCompare === 'function'){
+        cmpSel.length = 0;
+        cleanCompare.forEach(function(id){ cmpSel.push(id); });
+        renderCompare();
+      }
     } catch(e){}
     setTimeout(function(){
       cloudApplying = false;
@@ -19131,6 +19155,7 @@ document.addEventListener('keydown', function(e){
       stageSeq: (typeof local.stageSeq === 'number' ? local.stageSeq : stageSeq),
       stageSets: local.stageSets || [],
       layouts: local.layouts || [null, null, null, null, null],
+      compare: (typeof sanitizeCompare === 'function') ? sanitizeCompare(local.compare) : (Array.isArray(local.compare) ? local.compare.slice() : null),
       updatedAt: Date.now()
     };
     try { ref.set(upload).catch(function(){}); } catch(e){}
@@ -19201,6 +19226,10 @@ document.addEventListener('keydown', function(e){
     if (typeof renderStageSets === 'function'){
       var origRenderStageSets = renderStageSets;
       renderStageSets = function(){ origRenderStageSets(); scheduleCloudSave(); };
+    }
+    if (typeof renderCompare === 'function'){
+      var origRenderCompare = renderCompare;
+      renderCompare = function(){ origRenderCompare(); scheduleCloudSave(); };
     }
     /* discrete gestures save at once, synchronously, once the
        gesture's own handlers have run (document listeners run
