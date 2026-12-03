@@ -12504,6 +12504,7 @@ function attachCardChrome(el){
        drop is what a later window widening snaps back to (the
        helper itself no-ops in theater, where the drop was a
        stage move, not a floor arrangement) */
+    noteTheaterHandMove();
     rememberArrangedFloor();
   }
   function bindDragSurface(surface, gate){
@@ -12535,7 +12536,7 @@ function attachCardChrome(el){
     else if (e.key === 'ArrowUp') y -= step;
     else if (e.key === 'ArrowDown') y += step;
     else moved = false;
-    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; rememberArrangedFloor(); }
+    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; noteTheaterHandMove(); rememberArrangedFloor(); }
   });
   /* Corner resize: pull a corner of the card to shrink or grow
      it — the photo stage follows the width, so the car scales
@@ -12575,6 +12576,7 @@ function attachCardChrome(el){
       /* a finished corner resize is a deliberate arrangement
          change — remember it for the window snap-back (no-op
          in theater, per the helper) */
+      noteTheaterHandMove();
       rememberArrangedFloor();
     }
     h.addEventListener('pointerdown', function(e){
@@ -17193,6 +17195,20 @@ var theaterEntryHeight = null;
    theater is up (Reset) drops the snapshot and wins instead. */
 var theaterSavedPos = null;
 var theaterEntryArranged = false;
+/* set true only by a genuine hand move made while theater is up
+   (a grip / stage-move-zone drag end, a keyboard nudge, a corner
+   resize end — see noteTheaterHandMove's call sites); when it is
+   set, leaving theater keeps the stage arrangement as the
+   floor's own instead of handing the entry spots back.
+   theaterEntryMinW remembers the width every card was forced to
+   on entry, so on exit a card still at exactly that width gets
+   its pre-theater width back while a card the user resized by
+   hand in theater keeps the width it was given there. */
+var theaterHandArranged = false;
+var theaterEntryMinW = null;
+function noteTheaterHandMove(){
+  if (typeof theaterOn !== 'undefined' && theaterOn) theaterHandArranged = true;
+}
 /* ============ THEATER OPENS CENTERED — AS A WHOLE ==============
    On entry the photos keep the arrangement they had before
    theater — the floor's own format inside the middle band: an
@@ -17407,6 +17423,7 @@ function setTheater(on){
     theaterEntryHeight = floorEl.style.height;
     theaterSavedPos = floorCards.map(function(fc){ return [fc.el, fc.el.style.left, fc.el.style.top]; });
     theaterEntryArranged = arranged;
+    theaterHandArranged = false;
   }
   theaterOn = on;
   theaterWallpaper = false;
@@ -17466,6 +17483,7 @@ function setTheater(on){
        height. No centering shift. The floor's saved positions
        are never written back to. */
     var minW = Math.min(300, theaterMaxCardW(floorEl.clientWidth));
+    theaterEntryMinW = minW;
     floorCards.forEach(function(fc){
       theaterSavedWidths.push([fc.el, fc.el.style.width]);
       fc.el.style.width = minW + 'px';
@@ -17482,13 +17500,28 @@ function setTheater(on){
        cars (measured now that they hold their theater spots) */
     if (typeof placeShapeBarDefault === 'function') placeShapeBarDefault();
   } else if (theaterSavedWidths){
-    theaterSavedWidths.forEach(function(pair){ pair[0].style.width = pair[1]; });
+    /* widths: a card still at the forced entry width gets its
+       pre-theater width back; a card the user resized by hand
+       in theater keeps the width it was given there (only when
+       a hand arrangement is being kept — otherwise every width
+       restores exactly as before) */
+    theaterSavedWidths.forEach(function(pair){
+      if (theaterHandArranged && theaterEntryMinW !== null && pair[0].style.width !== theaterEntryMinW + 'px') return;
+      pair[0].style.width = pair[1];
+    });
     theaterSavedWidths = null;
     /* hand the floor its own arrangement back exactly: the spots
        remembered on entry, before any theater move touched them.
        A car added while theater was up has no remembered spot —
-       it keeps the place it landed, clamped like any floor card. */
-    if (theaterSavedPos){
+       it keeps the place it landed, clamped like any floor card.
+       Exception: if the user arranged cards by hand in theater
+       (theaterHandArranged), the stage spots stand as the
+       floor's own arrangement instead — the entry spots are
+       dropped, not restored. */
+    if (theaterHandArranged){
+      theaterSavedPos = null;
+      arranged = true;
+    } else if (theaterSavedPos){
       theaterSavedPos.forEach(function(rec){ rec[0].style.left = rec[1]; rec[0].style.top = rec[2]; });
       theaterSavedPos = null;
       arranged = theaterEntryArranged;
@@ -17509,6 +17542,14 @@ function setTheater(on){
     separateFloorCards();
     floorCards.forEach(function(fc){ clampCard(fc.el); });
     rememberArrangedFloor();
+    /* a kept hand arrangement is the floor's new state: push it
+       through the normal change path so it is saved like any
+       other floor edit (rememberArrangedFloor above already
+       recorded the spots for the window snap-back) */
+    if (theaterHandArranged){
+      theaterHandArranged = false;
+      floorChanged();
+    }
     setTimeout(function(){
       if (typeof theaterOn !== 'undefined' && theaterOn) return;
       separateFloorCards();
@@ -17746,6 +17787,7 @@ function restoreStockFloor(){
      it replaces the spots remembered on theater entry, so leaving
      theater keeps the reset instead of restoring over it */
   if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
+  if (typeof theaterHandArranged !== 'undefined') theaterHandArranged = false;
   /* the widths clear and the floor packs with the card
      transitions suppressed, so the pack measures the stock
      widths the cards settle at — never the wide widths they
@@ -17802,6 +17844,7 @@ function resetFloorKeepCars(){
      it replaces the spots remembered on theater entry, so leaving
      theater keeps the reset instead of restoring over it */
   if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
+  if (typeof theaterHandArranged !== 'undefined') theaterHandArranged = false;
   /* the widths clear and the floor packs with the card
      transitions suppressed, so the pack measures the stock
      widths the cards settle at — never the wide widths they
