@@ -279,16 +279,31 @@
   .grip-fullscreen svg{width:13px;height:13px;flex:none}
   .grip-fullscreen:hover{color:var(--text);border-color:var(--faint)}
   .grip-fullscreen:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .grip-autorotate{
+    appearance:none;cursor:pointer;background:transparent;border:1px solid var(--line);
+    color:var(--muted);border-radius:999px;width:30px;height:30px;padding:0;margin-left:8px;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+  }
+  .grip-autorotate svg{width:14px;height:14px;flex:none}
+  .grip-autorotate:hover{color:var(--text);border-color:var(--faint)}
+  .grip-autorotate:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  /* while a card's auto-rotate is stopped this is the button
+     that restarts it, so it wears the gold fill the other grip
+     buttons only get on hover — dark icon on gold, held on for
+     as long as the card stays stopped, on the floor and in
+     theater alike */
+  .grip-autorotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* grip order: the drag dots stay at the left and the button
      cluster sits in the grip's right corner — Replace pill,
-     fullscreen icon, round \u2715 in the far-right corner \u2014 held by
-     flex order so it is the same whatever order the buttons
-     were appended in, and the auto left margin on Replace —
-     the first button of the cluster — pushes the whole
-     cluster to the right end of the bar */
+     auto-rotate icon, fullscreen icon, round \u2715 in the
+     far-right corner \u2014 held by flex order so it is the same
+     whatever order the buttons were appended in, and the auto
+     left margin on Replace — the first button of the cluster
+     — pushes the whole cluster to the right end of the bar */
   .grip .grip-replace{order:1;margin-left:auto}
-  .grip .grip-fullscreen{order:2}
-  .grip .grip-remove{order:3}
+  .grip .grip-autorotate{order:2}
+  .grip .grip-fullscreen{order:3}
+  .grip .grip-remove{order:4}
   /* on the regular floor Remove is just a round \u2715 in the corner,
      the same treatment theater already uses */
   #floor .spot .grip-remove{
@@ -343,7 +358,17 @@
      uses (see the theater rules further down): Replace, the
      fullscreen icon and the ✕ stay hidden until that card is
      hovered or holds keyboard focus, then show together in the
-     grip's right corner. Only opacity and pointer-events change —
+     grip's right corner. The auto-rotate icon is the one
+     exception: it stays visible and clickable at all times (see
+     the always-on rule after this block), because it is both a
+     toggle and the stopped-state indicator — a card whose
+     rotation was stopped by a drag must show its gold Resume
+     button without anyone hovering it first, and a click on it
+     must land even when the pointer arrives without a hover
+     dwell (the hidden-until-hover state left it
+     pointer-events:none, so a direct click fell through to the
+     grip and started a card drag instead of toggling).
+     Only opacity and pointer-events change —
      the buttons keep their boxes in the flex row at all times, so
      the grip's height and the card's layout never shift as they
      appear and disappear. On touch (hover:none) there is no hover
@@ -382,6 +407,13 @@
       opacity:0 !important;pointer-events:none !important;
     }
   }
+  /* the auto-rotate toggle is always on: visible and clickable
+     whether or not its card is hovered, focused, or pinned by
+     the stuck-hover release — while the card is turning it sits
+     quiet like the rest of the grip, and while it is stopped
+     the .is-stopped gold fill (above) stays on show, so the
+     Resume button can always be found and pressed */
+  body:not(.theater) #floor .spot .grip-autorotate{opacity:1;pointer-events:auto}
   /* the Gallardo's easter egg — a small dedication line on its card */
   .egg-line{
     font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;
@@ -1746,13 +1778,14 @@
   @media (hover:hover){
     body.theater #floor .spot.image-only.hover-off .grip{opacity:1 !important}
   }
-  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen){opacity:0 !important}
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen):not(.grip-autorotate){opacity:0 !important}
   /* merged editing in theater: each photo's ✕ remove control sits
      in the far-right corner of its top-right cluster, with the
-     fullscreen icon immediately to its left and the Replace
-     button further left again, all fully hidden until that photo
-     is hovered or holds keyboard focus — hover shows Replace
-     and the ✕ and nothing else on the photo */
+     fullscreen icon immediately to its left, the auto-rotate
+     icon left of that and the Replace button further left
+     again, all fully hidden until that photo is hovered or
+     holds keyboard focus — hover shows Replace and the ✕ and
+     nothing else on the photo */
   body.theater #floor .spot .grip-remove{
     position:absolute;top:7px;right:8px;z-index:30;margin:0;flex:none;
     width:32px;height:32px;padding:0;border-radius:50%;
@@ -1767,12 +1800,12 @@
   body.theater #floor .spot:focus-within .grip-remove{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-remove:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the Replace button: a labelled pill sitting immediately left
-     of the fullscreen icon in the same top-right corner, under
+     of the auto-rotate icon in the same top-right corner, under
      the exact same visibility rule — hidden until that photo is
      hovered or holds keyboard focus, then shown together with
      the ✕ */
   body.theater #floor .spot .grip-replace{
-    position:absolute;top:7px;right:88px;z-index:30;margin:0;flex:none;
+    position:absolute;top:7px;right:128px;z-index:30;margin:0;flex:none;
     height:32px;padding:0 13px;border-radius:999px;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
@@ -1783,6 +1816,47 @@
   body.theater #floor .spot:hover .grip-replace,
   body.theater #floor .spot:focus-within .grip-replace{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
+  /* the auto-rotate icon: a round button between Replace and
+     the fullscreen icon in the same top-right cluster — but
+     unlike Replace and the fullscreen icon it is NOT under
+     their hidden-until-hovered rule: it stays visible and
+     clickable at all times, on the floor and in theater alike,
+     because it is both the pause/resume toggle and the
+     stopped-state indicator (a click that arrives without a
+     hover dwell must land on it, not fall through to the grip,
+     and a stopped card's gold Resume button must stay on show
+     after the pointer leaves). Tapping it flips this card's
+     auto-rotate: pausing holds the card on its current angle,
+     resuming restarts it on the shared 360 clock, so the card
+     rejoins the floor's angles in step with every other card;
+     while the card is stopped the .is-stopped rule (with the
+     floor rules above) fills it gold, so the restart button is
+     the one control that stands out. Its <svg> glyph needs the same blanket-rule exemption
+     the fullscreen glyph gets below: the blanket rule above
+     matches the svg child even though the button itself is
+     excluded, so without this the glyph would be pinned
+     invisible and only the dark circle would show. */
+  body.theater #floor .spot .grip-autorotate{
+    position:absolute;top:7px;right:88px;z-index:30;margin:0;flex:none;
+    width:32px;height:32px;padding:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
+    color:var(--text);
+    opacity:1;pointer-events:auto;
+    transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
+  }
+  body.theater #floor .spot:hover .grip-autorotate,
+  body.theater #floor .spot:focus-within .grip-autorotate{opacity:1;pointer-events:auto}
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-autorotate svg,
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-autorotate svg *{
+    width:16px;height:16px;opacity:1 !important;stroke-width:2.5;
+  }
+  body.theater #floor .spot .grip-autorotate:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
+  /* the stopped state must beat the dark cluster base above
+     (it carries an ID, the plain .is-stopped rule does not),
+     so theater repeats it at cluster specificity: gold fill,
+     dark icon, for as long as the card stays stopped */
+  body.theater #floor .spot .grip-autorotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the fullscreen icon: a round button immediately to the left
      of the \u2715 in the same top-right cluster, the \u2715 in the
      far-right corner — under the exact same visibility rule as
@@ -1833,7 +1907,7 @@
      Configure, Under the hood); while the card is showing it
      reads Hide details and switches back to the photo alone. */
   body.theater #floor .spot .grip-details{
-    position:absolute;top:7px;right:176px;z-index:30;margin:0;flex:none;
+    position:absolute;top:7px;right:216px;z-index:30;margin:0;flex:none;
     height:32px;padding:0 13px;border-radius:999px;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
@@ -1855,7 +1929,7 @@
   body.theater #floor .spot:not(.image-only) .grip{
     background:rgba(217,164,65,.08);border-bottom-color:var(--line-soft);height:auto;
   }
-  body.theater #floor .spot:not(.image-only) .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen){
+  body.theater #floor .spot:not(.image-only) .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen):not(.grip-autorotate){
     opacity:1 !important;
   }
   /* theater corners keep the floor's thin 20px grip — the old
@@ -2311,12 +2385,14 @@
   #floor .spot.resizing{transition:none;border-color:var(--gold);box-shadow:0 26px 54px rgba(0,0,0,.6)}
   /* on the regular floor the grip buttons are plain flex items
      with no stacking of their own, so lift them above the corner
-     handles (z-index 8): the ✕, Replace and fullscreen stay
-     clickable where a top corner grip overlaps the end of the
-     bar. Theater positions its own buttons at z-index 30 under
-     more specific rules and is untouched by this. */
+     handles (z-index 8): the ✕, Replace, auto-rotate and
+     fullscreen stay clickable where a top corner grip overlaps
+     the end of the bar. Theater positions its own buttons at
+     z-index 30 under more specific rules and is untouched by
+     this. */
   #floor .spot .grip-remove,#floor .spot .grip-replace,
-  #floor .spot .grip-details,#floor .spot .grip-fullscreen{position:relative;z-index:9}
+  #floor .spot .grip-details,#floor .spot .grip-autorotate,
+  #floor .spot .grip-fullscreen{position:relative;z-index:9}
   /* the other three corners: fully functional 20x20 resize
      handles (same hit area, drag and cursor as bottom-right),
      but with no visible gold mark — only the bottom-right
@@ -11378,6 +11454,8 @@ SLOTS.forEach(function(s, i){
   entry.getId = c.getId;
   entry.reset = c.reset;
   entry.setId = c.setId;
+  entry.setSpinning = c.setSpinning;
+  entry.isSpinning = c.isSpinning;
   entry.refreshTwins = c.refreshTwins;
   resetFns.push(c.reset);
   c.el.style.zIndex = i + 1;
@@ -12816,6 +12894,7 @@ function addCarToFloor(id){
   rm.addEventListener('click', function(e){ e.stopPropagation(); removeFloorCard(entry); });
   grip.appendChild(rm);
   attachReplaceButton(entry);
+  attachAutorotateButton(entry);
   attachFullscreenButton(entry);
   attachTheaterDetails(entry);
   /* a car added while theater is on joins theater like the rest —
@@ -12897,6 +12976,7 @@ function attachStarterRemove(entry){
   rm.addEventListener('click', function(e){ e.stopPropagation(); removeFloorCard(entry); });
   grip.appendChild(rm);
   attachReplaceButton(entry);
+  attachAutorotateButton(entry);
   attachFullscreenButton(entry);
   attachTheaterDetails(entry);
 }
@@ -13096,6 +13176,62 @@ function attachFullscreenButton(entry){
   fs.addEventListener('click', function(e){ e.stopPropagation(); openCardFullscreen(entry.el); });
   grip.appendChild(fs);
 }
+/* ================= AUTO-ROTATE — resume on the shared clock ==
+   Between Replace and the fullscreen icon sits a circular-arrows
+   button. Once a visitor takes a card over by hand — dragging
+   the photo, the Rotate slider, a corner tap, a More-angles
+   photo — that card's auto-rotate stops and stays stopped, and
+   this button is the way back. Tapping it only flips the card's
+   own spinning flag: the shared rAF loop reads syncAngle() from
+   the one 360 clock on every tick, so a resumed card rejoins
+   the floor's current angle and turns in step with every other
+   card — there is no second timer here to drift out of sync.
+   While the card is stopped the button wears a gold fill
+   (.is-stopped) so it is the one control that stands out;
+   while the card is turning it sits quiet like the rest.
+   Spinning also flips off through paths that never touch
+   entry.setSpinning — the stage drag, the slider and the
+   corner-tap handlers write the viewer's flag directly — so a
+   short interval re-reads every floor card's flag and keeps
+   each button's shown state true. That sync is a READ-ONLY
+   mirror: syncAutorotateBtn only reads entry.isSpinning() and
+   writes the button's own class / label — it never calls
+   entry.setSpinning, so the periodic pass can never overwrite
+   a toggle the click handler just made (nor resurrect a spin
+   a drag just stopped). The button itself is always visible
+   and clickable (see the CSS above): hidden-until-hover left
+   it pointer-events:none, so a click arriving without a hover
+   dwell fell through to the grip and never toggled at all. */
+function syncAutorotateBtn(entry){
+  if (!entry || !entry.el) return;
+  var b = entry.el.querySelector('.grip-autorotate');
+  if (!b) return;
+  var stopped = entry.isSpinning ? !entry.isSpinning() : false;
+  b.classList.toggle('is-stopped', stopped);
+  b.setAttribute('aria-pressed', stopped ? 'false' : 'true');
+  var label = stopped ? 'Resume this car\u2019s auto-rotate' : 'Pause this car\u2019s auto-rotate';
+  b.setAttribute('aria-label', label);
+  b.setAttribute('title', label);
+}
+function attachAutorotateButton(entry){
+  var grip = entry.el.querySelector('.grip');
+  if (!grip || grip.querySelector('.grip-autorotate')) return;
+  var ar = document.createElement('button');
+  ar.type = 'button'; ar.className = 'grip-autorotate';
+  ar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+  ar.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  ar.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (entry.setSpinning && entry.isSpinning) entry.setSpinning(!entry.isSpinning());
+    syncAutorotateBtn(entry);
+  });
+  grip.appendChild(ar);
+  syncAutorotateBtn(entry);
+}
+setInterval(function(){
+  if (typeof floorCards === 'undefined') return;
+  floorCards.forEach(function(fc){ syncAutorotateBtn(fc); });
+}, 500);
 function attachTheaterDetails(entry){
   var grip = entry.el.querySelector('.grip');
   if (!grip || grip.querySelector('.grip-details')) return;
