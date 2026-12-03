@@ -2069,6 +2069,26 @@
   }
   /* whole-stage view toggle: pressed = detailed cards */
   .stage-view-toggle[aria-pressed="true"]{background:var(--gold);color:#141005;border-color:var(--gold)}
+  /* per-stage controls (Detailed view, Send to Trophy Room, the
+     remove ×) stay out of sight until their own stage is hovered
+     or holds keyboard focus — the stage total stays visible at
+     all times. Same hover-reveal pattern as the add-stage gap
+     button above. */
+  .stage-controls .stage-btn,.stage-controls .stage-remove-x{
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .stage-controls .stage-remove-x{transition:opacity .2s ease,color .2s ease,border-color .2s ease}
+  .stage-block:hover .stage-controls .stage-btn,
+  .stage-block:focus-within .stage-controls .stage-btn,
+  .stage-block:hover .stage-controls .stage-remove-x,
+  .stage-block:focus-within .stage-controls .stage-remove-x{
+    opacity:1;pointer-events:auto;
+  }
+  /* touch has no hover to reveal the controls with, so on a
+     coarse pointer they simply stay visible */
+  @media (hover:none){
+    .stage-controls .stage-btn,.stage-controls .stage-remove-x{opacity:1;pointer-events:auto}
+  }
   /* detailed mode: the strip lets the full garage cards stand at
      their natural height and scrolls sideways when they overflow */
   .stage-strip.detailed{height:auto;align-items:flex-start}
@@ -2871,8 +2891,8 @@
 
   <!-- ============ STAGES ============ -->
   <main id="stagesView">
-    <div class="layout-panel stage-sets-panel" id="stageSetsPanel">
-      <div class="layout-head"><span class="layout-title">Stage sets</span><span class="layout-note">Named arrangements of all your stages at once — titles, goals, cars and order. Saved sets stay saved when you close and reopen the site, and follow your account while you're signed in.</span></div>
+    <div class="layout-panel stage-sets-panel" id="stageSetsPanel" hidden>
+      <div class="layout-head"><span class="layout-title">Stage sets</span><span class="layout-note">Named arrangements of all your stages at once — titles, goals, cars and order. Saved sets stay saved when you close and reopen the site, and follow your account while you're signed in.</span><button type="button" class="layout-close" id="btnStageSetClose" aria-label="Close the stage sets panel">&times;</button></div>
       <div class="layout-slots" id="stageSetsList"></div>
       <div class="layout-save-row">
         <input class="layout-name-input" id="stageSetName" type="text" maxlength="60" placeholder="Name this set of stages — e.g. Dream lineup" aria-label="Name for the current set of stages" autocomplete="off">
@@ -2885,6 +2905,7 @@
     <div class="stages-list" id="stagesList"></div>
     <div class="stages-foot">
       <button class="ghost-btn" id="btnAddStage" type="button">+ Add stage</button>
+      <button class="ghost-btn" id="btnStageSets" aria-expanded="false" aria-controls="stageSetsPanel">Stage sets</button>
       <span class="layout-msg" id="stagesTransferMsg" aria-live="polite"></span>
       <span class="stages-foot-note">Stages save automatically — restored on reload.</span>
     </div>
@@ -15710,7 +15731,14 @@ function captureStageDetailExit(si){
   if (!st || !block) return;
   var wraps = block.querySelectorAll('.stage-car-detailed');
   for (var i = 0; i < wraps.length; i++){
-    if (wraps[i]._cardApi) captureStageCardState(st, wraps[i].getAttribute('data-car-id'), wraps[i]._cardApi, true);
+    /* withAngle stays false here on purpose: the live angle at
+       exit is wherever the shared auto-rotate clock happens to
+       sit, not an angle the user chose, so saving it would swap
+       the face photo on its own. Angles the user actually picks
+       are already saved live by the detailed card wrap's own
+       input/change/pointerup listeners (withAngle=true); spec
+       and extra picks are still captured here on exit. */
+    if (wraps[i]._cardApi) captureStageCardState(st, wraps[i].getAttribute('data-car-id'), wraps[i]._cardApi, false);
   }
 }
 /* the photo a stage's image-mode row shows for a car: its saved
@@ -16452,6 +16480,23 @@ function renderStageSets(){
       });
     });
     stageSetsList.appendChild(row);
+  });
+}
+var stageSetsPanel = document.getElementById('stageSetsPanel');
+var btnStageSets = document.getElementById('btnStageSets');
+if (btnStageSets && stageSetsPanel){
+  btnStageSets.addEventListener('click', function(){
+    var open = stageSetsPanel.hidden;
+    stageSetsPanel.hidden = !open;
+    btnStageSets.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) renderStageSets();
+  });
+}
+var btnStageSetClose = document.getElementById('btnStageSetClose');
+if (btnStageSetClose && stageSetsPanel && btnStageSets){
+  btnStageSetClose.addEventListener('click', function(){
+    stageSetsPanel.hidden = true;
+    btnStageSets.setAttribute('aria-expanded', 'false');
   });
 }
 var btnStageSetSave = document.getElementById('btnStageSetSave');
