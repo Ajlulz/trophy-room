@@ -2588,6 +2588,22 @@
   .feed-donate-pick{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:.03em;margin-top:10px;line-height:1.5}
   .feed-donate-pick:empty{display:none}
   .feed-donate-note{font-size:11.5px;color:var(--faint);line-height:1.5;margin-top:9px}
+  /* ---------- share my floor, inside the suggest-a-car panel ----------
+     A code for the floor as it stands — cars, colors, positions
+     and sizes, the same snapshot the room saves with — generated
+     on tap, copied out, and loaded back through the room's own
+     snapshot restore, so a loaded floor saves like any other. */
+  .feed-share{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px}
+  .feed-share h3{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .feed-share-sub{font-size:13px;color:var(--muted);line-height:1.55;margin-top:7px}
+  .feed-share-out{margin-top:11px}
+  .feed-share-out[hidden]{display:none}
+  textarea.feed-share-code{resize:vertical;min-height:64px;line-height:1.45;font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all}
+  .feed-share-row{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;align-items:center}
+  .feed-share-load{margin-top:14px}
+  .feed-share-msg{font-size:12.5px;line-height:1.5;margin-top:10px;color:var(--gold)}
+  .feed-share-msg:empty{display:none}
+  .feed-share-msg.is-error{color:var(--low)}
   /* ---------- general comment box, beside Suggest a car ----------
      Same panel, same tab-only review queue below: a comment lands
      in the queue as a pending entry, exactly like a car suggestion,
@@ -11777,6 +11793,8 @@ SLOTS.forEach(function(s, i){
   entry.getId = c.getId;
   entry.reset = c.reset;
   entry.setId = c.setId;
+  entry.getSpecName = c.getSpecName;
+  entry.setSpecName = c.setSpecName;
   entry.setSpinning = c.setSpinning;
   entry.isSpinning = c.isSpinning;
   entry.refreshTwins = c.refreshTwins;
@@ -13199,6 +13217,8 @@ function addCarToFloor(id){
   entry.el = c.el;
   entry.getId = c.getId;
   entry.setId = c.setId;
+  entry.getSpecName = c.getSpecName;
+  entry.setSpecName = c.setSpecName;
   entry.setSpinning = c.setSpinning;
   entry.isSpinning = c.isSpinning;
   entry.reset = c.reset;
@@ -13275,6 +13295,7 @@ function addCarToFloor(id){
     if (need > floorEl.clientHeight) floorEl.style.height = need + 'px';
   }
   floorChanged();
+  return entry;
 }
 floorChanged();
 
@@ -13729,7 +13750,8 @@ function snapshotFloor(){
     var wr = savedFor(thW, fc.el);
     if (wr) w = wr[1];
     var rec = { id: fc.getId(), left: left, top: top,
-                w: w, z: parseInt(fc.el.style.zIndex, 10) || 0 };
+                w: w, z: parseInt(fc.el.style.zIndex, 10) || 0,
+                spec: (fc.getSpecName ? fc.getSpecName() : null) || null };
     if (fc.added) snap.added.push(rec);
     else if (typeof fc.slotIndex === 'number') snap.starters[fc.slotIndex] = rec;
   });
@@ -13751,6 +13773,8 @@ function spawnStarter(i){
   entry.getId = c.getId;
   entry.reset = c.reset;
   entry.setId = c.setId;
+  entry.getSpecName = c.getSpecName;
+  entry.setSpecName = c.setSpecName;
   entry.setSpinning = c.setSpinning;
   entry.isSpinning = c.isSpinning;
   entry.refreshTwins = c.refreshTwins;
@@ -13799,10 +13823,14 @@ function restoreLayout(idx){
     floorCards.forEach(function(fc){ if (fc.slotIndex === i) entry = fc; });
     if (!entry) return;
     if (entry.setId) entry.setId(rec.id);
+    /* the saved color goes back on after the car: setId resets
+       the card to its own color, so the pick lands second */
+    if (rec.spec && entry.setSpecName) entry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
   snap.added.forEach(function(rec){
-    addCarToFloor(rec.id);
+    var addedEntry = addCarToFloor(rec.id);
+    if (rec.spec && addedEntry && addedEntry.setSpecName) addedEntry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
   /* positions last, once every card exists again */
@@ -13864,12 +13892,14 @@ function floorSnapSame(a, b){
   for (var i = 0; i < aKeys.length; i++){
     var ra = a.starters[aKeys[i]], rb = b.starters[aKeys[i]];
     if (!rb || ra.id !== rb.id) return false;
+    if ((ra.spec || null) !== (rb.spec || null)) return false;
     if (a.arranged && !floorRecPosSame(ra, rb)) return false;
   }
   var aAdd = a.added || [], bAdd = b.added || [];
   if (aAdd.length !== bAdd.length) return false;
   for (var j = 0; j < aAdd.length; j++){
     if (aAdd[j].id !== bAdd[j].id) return false;
+    if ((aAdd[j].spec || null) !== (bAdd[j].spec || null)) return false;
     if (a.arranged && !floorRecPosSame(aAdd[j], bAdd[j])) return false;
   }
   return true;
@@ -16544,12 +16574,23 @@ function saveLocalStateNow(){
 function isValidCarId(id){ return typeof id === 'string' && !!DB[id]; }
 function sanitizeFloorRec(rec){
   if (!rec || !isValidCarId(rec.id)) return null;
+  /* the card's picked color rides with the record: a real
+     SPECS_PHOTOS color for this car, or null for its own color.
+     A color the room no longer holds for this car is dropped to
+     null — the car itself still loads (the same rule the stage
+     cardState sanitizer applies). Saves written before colors
+     rode along simply have no spec, which reads as null. */
+  var spec = null;
+  if (typeof rec.spec === 'string' && rec.spec){
+    (SPECS_PHOTOS[rec.id] || []).forEach(function(s){ if (s.name === rec.spec) spec = rec.spec; });
+  }
   return {
     id: rec.id,
     left: typeof rec.left === 'string' ? rec.left : '',
     top: typeof rec.top === 'string' ? rec.top : '',
     w: typeof rec.w === 'string' ? rec.w : '',
-    z: (typeof rec.z === 'number' && isFinite(rec.z)) ? rec.z : (parseInt(rec.z, 10) || 0)
+    z: (typeof rec.z === 'number' && isFinite(rec.z)) ? rec.z : (parseInt(rec.z, 10) || 0),
+    spec: spec
   };
 }
 function sanitizeFloorSnap(snap){
@@ -16719,10 +16760,14 @@ function applyFloorSnapshot(snap){
     floorCards.forEach(function(fc){ if (fc.slotIndex === i) entry = fc; });
     if (!entry) return;
     if (entry.setId) entry.setId(rec.id);
+    /* the saved color goes back on after the car: setId resets
+       the card to its own color, so the pick lands second */
+    if (rec.spec && entry.setSpecName) entry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
   snap.added.forEach(function(rec){
-    addCarToFloor(rec.id);
+    var addedEntry = addCarToFloor(rec.id);
+    if (rec.spec && addedEntry && addedEntry.setSpecName) addedEntry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
   arranged = !!snap.arranged;
@@ -19277,6 +19322,29 @@ document.addEventListener('keydown', function(e){
       <p class="feed-note" id="feedNoteSuggest">Suggestions are held in this tab's review queue for this visit. Use Download on a request below if you need to keep or share it beyond this tab.</p>
     </form>
 
+    <section class="feed-share" aria-label="Share my floor">
+      <h3>Share my floor</h3>
+      <p class="feed-share-sub">Turn the floor as it stands — the cars, their colors, and where each card sits — into a short code. Anyone with the code can load this exact floor; loading a code replaces the floor you have now.</p>
+      <div class="feed-share-row">
+        <button type="button" class="feed-submit" id="feedShareGen" style="width:auto;padding:10px 16px">Generate share code</button>
+      </div>
+      <div class="feed-share-out" id="feedShareOut" hidden>
+        <label class="feed-label" for="feedShareCode" style="margin-top:11px">Your floor code</label>
+        <textarea class="feed-input feed-share-code" id="feedShareCode" readonly rows="3"></textarea>
+        <div class="feed-share-row">
+          <button type="button" class="feed-mini" id="feedShareCopy">Copy code</button>
+        </div>
+      </div>
+      <div class="feed-share-load">
+        <label class="feed-label" for="feedShareInput">Have a code? Paste it here</label>
+        <textarea class="feed-input feed-share-code" id="feedShareInput" rows="3" placeholder="Paste a floor code — TRF1-…" autocomplete="off" spellcheck="false"></textarea>
+        <div class="feed-share-row">
+          <button type="button" class="feed-submit" id="feedShareLoad" style="width:auto;padding:10px 16px">Load this floor</button>
+        </div>
+      </div>
+      <p class="feed-share-msg" id="feedShareMsg" aria-live="polite"></p>
+    </section>
+
     <section class="feed-comment" aria-label="Leave a comment">
       <h3>Leave a comment</h3>
       <p class="feed-comment-sub">See something that doesn&rsquo;t look right — colors, pricing, facts, pictures — or anything else you&rsquo;d like to see on this platform? Let me know!</p>
@@ -19592,6 +19660,143 @@ document.addEventListener('keydown', function(e){
     renderQueue();
     finishComment('Thanks — that comment is in the review queue just below, in this tab only.');
   });
+
+  /* ---------- Share my floor ----------
+     The code is the room's own floor snapshot (snapshotFloor —
+     which cars, their colors, and each card's position and
+     size), packed compactly and base64url-encoded behind a
+     TRF1- prefix. Loading runs the decoded snapshot back
+     through the room's own sanitize + applyFloorSnapshot +
+     local save — the same path a saved layout load takes — so
+     a shared floor is saved like any other arrangement and
+     survives reload, and Ctrl+Z can undo the load. Entries
+     naming a car the room no longer holds are skipped by the
+     sanitizer and the rest still loads; a color it no longer
+     holds drops to that car's own color, counted below. */
+  var shareGenBtn = document.getElementById('feedShareGen');
+  var shareOut = document.getElementById('feedShareOut');
+  var shareCodeEl = document.getElementById('feedShareCode');
+  var shareCopyBtn = document.getElementById('feedShareCopy');
+  var shareInput = document.getElementById('feedShareInput');
+  var shareLoadBtn = document.getElementById('feedShareLoad');
+  var shareMsg = document.getElementById('feedShareMsg');
+  function shareSay(msg, isErr){
+    if (!shareMsg) return;
+    shareMsg.textContent = msg || '';
+    shareMsg.classList.toggle('is-error', !!isErr);
+  }
+  function shareNum(v){
+    var n = parseFloat(v);
+    return isFinite(n) ? Math.round(n) : null;
+  }
+  function sharePx(n){ return (typeof n === 'number' && isFinite(n)) ? Math.round(n) + 'px' : ''; }
+  function shareRecOut(rec){
+    return [rec.id, rec.spec || '', shareNum(rec.left), shareNum(rec.top), shareNum(rec.w), rec.z || 0];
+  }
+  function shareEncodeSnap(snap){
+    var s = {};
+    Object.keys(snap.starters || {}).forEach(function(k){ s[k] = shareRecOut(snap.starters[k]); });
+    var packed = { v: 1, a: snap.arranged ? 1 : 0, s: s, d: (snap.added || []).map(shareRecOut) };
+    var bytes = new TextEncoder().encode(JSON.stringify(packed));
+    var bin = '';
+    bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+    return 'TRF1-' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function shareRecIn(arr){
+    if (!Array.isArray(arr) || typeof arr[0] !== 'string' || !arr[0]) return null;
+    return { id: arr[0], spec: (typeof arr[1] === 'string' && arr[1]) ? arr[1] : null,
+             left: sharePx(arr[2]), top: sharePx(arr[3]), w: sharePx(arr[4]),
+             z: (typeof arr[5] === 'number' && isFinite(arr[5])) ? arr[5] : 0 };
+  }
+  /* Returns { snap, total, badColors } or null when the text is
+     not a floor code at all. total counts every entry the code
+     names (including malformed ones); badColors counts entries
+     whose color the room no longer holds for that car — those
+     cars load in their own color instead. */
+  function shareDecode(text){
+    if (typeof text !== 'string') return null;
+    var t = text.trim().replace(/^TRF1[-.]/i, '').replace(/\s+/g, '');
+    if (!t) return null;
+    var obj = null;
+    try {
+      var b64 = t.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      obj = JSON.parse(new TextDecoder().decode(bytes));
+    } catch(e){ return null; }
+    if (!obj || typeof obj !== 'object') return null;
+    var snap = { arranged: !!obj.a, starters: {}, added: [] };
+    var total = 0, badColors = 0;
+    function noteSpec(rec){
+      total++;
+      if (rec && rec.spec && typeof DB !== 'undefined' && DB[rec.id]){
+        var ok = false;
+        (SPECS_PHOTOS[rec.id] || []).forEach(function(sp){ if (sp.name === rec.spec) ok = true; });
+        if (!ok) badColors++;
+      }
+    }
+    if (obj.s && typeof obj.s === 'object'){
+      Object.keys(obj.s).forEach(function(k){
+        var rec = shareRecIn(obj.s[k]);
+        if (rec){ snap.starters[k] = rec; noteSpec(rec); }
+        else total++;
+      });
+    }
+    if (Array.isArray(obj.d)){
+      obj.d.forEach(function(a){
+        var rec = shareRecIn(a);
+        if (rec){ snap.added.push(rec); noteSpec(rec); }
+        else total++;
+      });
+    }
+    if (!total) return null;
+    return { snap: snap, total: total, badColors: badColors };
+  }
+  if (shareGenBtn) shareGenBtn.addEventListener('click', function(){
+    try {
+      var snap = snapshotFloor();
+      shareCodeEl.value = shareEncodeSnap(snap);
+      shareOut.hidden = false;
+      var n = (typeof snapshotCount === 'function') ? snapshotCount(snap) : 0;
+      shareSay('Code ready — ' + n + ' car' + (n === 1 ? '' : 's') + ' on this floor. Copy it and send it to whoever should load this floor.');
+    } catch(e){ shareSay('Could not make a code for this floor.', true); }
+  });
+  if (shareCopyBtn) shareCopyBtn.addEventListener('click', function(){
+    var code = shareCodeEl.value;
+    if (!code) return;
+    function fallback(){
+      shareCodeEl.focus();
+      shareCodeEl.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e){}
+      shareSay(ok ? 'Copied — the code is on your clipboard.' : 'Select the code above and copy it by hand.', !ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(function(){ shareSay('Copied — the code is on your clipboard.'); }, fallback);
+    } else fallback();
+  });
+  if (shareLoadBtn) shareLoadBtn.addEventListener('click', function(){
+    var decoded = shareDecode(shareInput.value);
+    if (!decoded){ shareSay('That does not look like a floor code — paste the whole code and try again.', true); return; }
+    var clean = null;
+    try { clean = sanitizeFloorSnap(decoded.snap); } catch(e){}
+    if (!clean){ shareSay('That code could not be read as a floor.', true); return; }
+    var n = (typeof snapshotCount === 'function') ? snapshotCount(clean) : 0;
+    if (!n){ shareSay('None of the cars in that code are in the room any more — nothing was loaded, and your floor is unchanged.', true); return; }
+    try {
+      if (typeof pushFloorUndo === 'function') pushFloorUndo();
+      applyFloorSnapshot(clean);
+      if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
+    } catch(e){ shareSay('Loading that floor ran into a problem — try again.', true); return; }
+    var skipped = decoded.total - n;
+    var msg = 'Loaded ' + n + ' car' + (n === 1 ? '' : 's') + ' — this is your floor now, saved like any other arrangement.';
+    if (skipped > 0) msg += ' ' + skipped + ' entr' + (skipped === 1 ? 'y' : 'ies') + ' named cars no longer in the room and were skipped.';
+    if (decoded.badColors > 0) msg += ' ' + decoded.badColors + ' color' + (decoded.badColors === 1 ? '' : 's') + ' the room no longer holds loaded in the car\u2019s own color.';
+    shareSay(msg);
+  });
+  window.TrophyShare = { encode: shareEncodeSnap, decode: shareDecode };
 
   renderQueue();
 })();
