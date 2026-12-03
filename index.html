@@ -682,10 +682,21 @@
   }
   .cfg-toggle:hover{border-color:var(--gold)}
   .cfg-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .more-angles-btn{margin-top:8px;padding:7px 13px;font-size:12px}
-  .more-angles-btn[aria-expanded="true"]{color:var(--gold);border-color:var(--gold)}
-  .more-angles-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .more-angles-block{display:grid;gap:8px}
+  .more-angles-block[hidden]{display:none}
+  .more-angles-btn{
+    appearance:none;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;font:500 13px 'Archivo',sans-serif;letter-spacing:.06em;text-align:left;
+    transition:border-color .45s var(--ease),background .45s var(--ease);
+  }
+  .more-angles-btn:hover{border-color:var(--gold)}
+  .more-angles-btn .more-angles-sub{display:flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .more-angles-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .more-angles-btn[hidden]{display:none}
+  .more-angles-panel{display:grid;gap:8px;padding-top:2px;animation:room-fade .5s var(--ease) both}
   .more-angles-panel[hidden]{display:none}
+  .more-angles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .more-angles-item{margin:0}
   .more-angles-item img{width:100%;aspect-ratio:4/3;border-radius:8px;background:#141419;object-fit:cover;display:block;cursor:pointer}
   .more-angles-item img.extra-on{outline:2px solid var(--gold);outline-offset:2px}
@@ -10569,7 +10580,10 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       (compact ? colorwayHtml : '') +
       '<div class="controls">' +
         '<div class="rot-row"><span class="rot-label">Rotate</span><input type="range" min="0" max="1000" value="200" aria-label="Rotate car view"><span class="deg">72&deg;</span></div>' +
-        '<button type="button" class="more-angles-btn ghost-btn" hidden>More angles</button><div class="more-angles-panel" hidden></div>' +
+        '<div class="more-angles-block" hidden>' +
+          '<button type="button" class="more-angles-btn" hidden aria-expanded="false"><span>More angles</span><span class="more-angles-sub"><span class="more-angles-count"></span> <span class="more-angles-chev">&#9662;</span></span></button>' +
+          '<div class="more-angles-panel" hidden><div class="more-angles-grid"></div></div>' +
+        '</div>' +
         '<div class="var-block">' +
           /* Swap car is a collapsible block in the controls,
              closed by default like Under the hood: a toggle carrying
@@ -10702,6 +10716,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
   var badge  = card.querySelector('.badge');
   var cfgPanel = card.querySelector('.cfg-panel');
   var cfgToggle = card.querySelector('.cfg-toggle');
+  var moreAnglesBlock = card.querySelector('.more-angles-block');
   var moreAnglesBtn = card.querySelector('.more-angles-btn');
   var moreAnglesPanel = card.querySelector('.more-angles-panel');
   var activeExtraImg = null;   // the thumbnail whose photo is up on the main stage, if any
@@ -10710,10 +10725,17 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     extras = extras || [];
     moreAnglesPanel.hidden = true;
     moreAnglesBtn.setAttribute('aria-expanded', 'false');
-    moreAnglesPanel.innerHTML = '';
+    var chev0 = moreAnglesBtn.querySelector('.more-angles-chev');
+    if (chev0) chev0.innerHTML = '&#9662;';
+    var grid = moreAnglesPanel.querySelector('.more-angles-grid');
+    if (grid) grid.innerHTML = '';
+    else moreAnglesPanel.innerHTML = '';
     activeExtraImg = null;   // the panel is rebuilt — no thumbnail carries the selected state into it
-    if (!extras.length){ moreAnglesBtn.hidden = true; return; }
+    if (!extras.length){ moreAnglesBtn.hidden = true; if (moreAnglesBlock) moreAnglesBlock.hidden = true; return; }
     moreAnglesBtn.hidden = false;
+    if (moreAnglesBlock) moreAnglesBlock.hidden = false;
+    var countEl = moreAnglesBtn.querySelector('.more-angles-count');
+    if (countEl) countEl.textContent = extras.length + (extras.length === 1 ? ' angle' : ' angles');
     extras.forEach(function(ex){
       var fig = document.createElement('figure');
       fig.className = 'more-angles-item';
@@ -10742,7 +10764,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
         img.classList.add('extra-on');
         viewer.showPhoto({ src: ex.src, label: ex.label || '' });
       });
-      moreAnglesPanel.appendChild(fig);
+      (grid || moreAnglesPanel).appendChild(fig);
     });
   }
   if (moreAnglesBtn && moreAnglesPanel){
@@ -10751,6 +10773,8 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var open = moreAnglesPanel.hidden;
       moreAnglesPanel.hidden = !open;
       moreAnglesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var chev = moreAnglesBtn.querySelector('.more-angles-chev');
+      if (chev) chev.innerHTML = open ? '&#9652;' : '&#9662;';
       /* closing the panel takes any extra off the main stage and
          restores the exact frame the visitor was on before the
          first thumbnail click; with no extra up, clearPhoto is a
