@@ -2108,6 +2108,41 @@
   .stage-car:hover .stage-car-remove,.stage-car:focus-within .stage-car-remove{opacity:1}
   .stage-car-remove:hover{color:var(--text);border-color:var(--faint)}
   .stage-car-remove:focus-visible{opacity:1;outline:2px solid var(--gold);outline-offset:1px}
+  /* image-mode color strip: the floor cards' colorway strip,
+     riding over the bottom of the stage photo — hidden until
+     the figure is hovered (or holds keyboard focus), and only
+     then do its dots take the pointer; the strip itself never
+     does, so a press anywhere off a dot falls through to the
+     photo's rotate drag underneath. While both show, the name
+     caption's text lifts clear of the strip. */
+  .stage-car-colors{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;
+    display:flex;align-items:center;gap:7px;flex-wrap:nowrap;
+    padding:8px 10px 9px;
+    background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.85) 42%);
+    opacity:0;pointer-events:none;transition:opacity 0s ease;
+  }
+  .stage-car:hover .stage-car-colors,
+  .stage-car:focus-within .stage-car-colors{opacity:1;transition:opacity .22s ease}
+  .stage-car:hover .stage-car-colors .sw,
+  .stage-car:focus-within .stage-car-colors .sw,
+  .stage-car:hover .stage-car-colors .colorway-dots,
+  .stage-car:focus-within .stage-car-colors .colorway-dots,
+  .stage-car:hover .stage-car-colors .dots-arrow,
+  .stage-car:focus-within .stage-car-colors .dots-arrow{pointer-events:auto}
+  .stage-car-colors .colorway-dots .sw{width:20px;height:20px}
+  .stage-car:has(.stage-car-colors) .stage-car-name{padding-bottom:44px}
+  /* touch has no hover to reveal the strip with, so on a coarse
+     pointer the colors simply stay on the photo */
+  @media (hover:none){
+    .stage-car-colors{opacity:1}
+    .stage-car-colors .sw,.stage-car-colors .colorway-dots,.stage-car-colors .dots-arrow{pointer-events:auto}
+  }
+  /* the photo takes the rotate drag: like a floor card's stage,
+     a horizontal drag turns the car while vertical touch pans
+     still scroll the page */
+  .stage-car-photo{touch-action:pan-y;cursor:grab}
+  .stage-car-photo:active{cursor:grabbing}
   /* stage card drag: a card in a stage row can be dragged along
      its own row to reorder, or into another stage's row to move
      there. Horizontal touch pans keep scrolling the row (the
@@ -9721,7 +9756,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      ovSnap is taken on the FIRST click of a session only, so
      closing the panel returns to exactly the frame (angle +
      spinning) the visitor was looking at before clicking. ---- */
-  var override = null;      // { src, fit, pos } while an extra is up
+  var override = null;      // { src, label, fit, pos } while an extra is up
   var ovSnap = null;        // { theta, spinning } from that first click
   function isSideFrame(idx){
     if (!frames.length) return false;
@@ -9962,7 +9997,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   }
   function applyPhoto(p){
     var isSide = (p.label === 'Side') || /-side\./.test(p.src);
-    override = { src: p.src,
+    override = { src: p.src, label: p.label || '',
                  fit: photoFitFor(p.src) || (isSide ? 'contain' : 'cover'),
                  pos: photoPosFor(p.src) };
     render();
@@ -10227,7 +10262,23 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
            /* the More-angles panel closed: if an extra is up, the
               turn comes back exactly as the snapshot left it;
               with no extra up this changes nothing */
-           clearPhoto:function(){ if (override){ endOverride(true); render(); } } };
+           clearPhoto:function(){ if (override){ endOverride(true); render(); } },
+           /* the extra currently on the stage — or still loading
+              toward it — as { src, label }, or null when the turn
+              itself is up: a host (the Stages detailed view) reads
+              this to save the pick, so the picked photo can be
+              restored as the card's face photo later */
+           getExtra:function(){
+             if (pendingPhoto) return { src: pendingPhoto.src, label: pendingPhoto.label || '' };
+             if (override) return { src: override.src, label: override.label || '' };
+             return null;
+           },
+           /* put a saved extra back on the stage (or, with null,
+              take one off): the restore path for getExtra's pick */
+           setExtra:function(ex){
+             if (!ex || !ex.src){ if (override || pendingPhoto){ endOverride(true); render(); } return; }
+             showPhoto({ src: ex.src, label: ex.label || '' });
+           } };
 }
 var SPINNERS = [];
 (function(){
@@ -11565,6 +11616,27 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
            },
            getAngle: function(){ return viewer.getAngle(); },
            setAngle: function(deg){ viewer.setSpinning(false); viewer.setAngle(deg); },
+           /* the More-angles pick currently on this card's stage,
+              readable and restorable like the color and the angle
+              above, so a host (the Stages detailed view) can keep
+              a picked extra as the card's face photo instead of
+              losing it when the card is rebuilt */
+           getExtra: function(){ return viewer.getExtra(); },
+           setExtra: function(ex){
+             if (activeExtraImg){ activeExtraImg.classList.remove('extra-on'); activeExtraImg = null; }
+             viewer.setExtra(ex || null);
+             if (!ex || !ex.src || !moreAnglesPanel) return;
+             /* mark the matching thumbnail gold, the way a click
+                on that thumbnail itself marks it */
+             var imgs = moreAnglesPanel.querySelectorAll('.more-angles-item img');
+             for (var i = 0; i < imgs.length; i++){
+               if (cleanPhotoUrl(imgs[i].getAttribute('src') || '') === cleanPhotoUrl(ex.src)){
+                 imgs[i].classList.add('extra-on');
+                 activeExtraImg = imgs[i];
+                 break;
+               }
+             }
+           },
            /* the turntable's spin state, exposed so a host can
               pause this card's auto-rotate and later restore
               exactly the state it found (see the Replace picker) */
@@ -15333,8 +15405,17 @@ function beginStageCardDrag(e, si, ci, el){
   var t = e.target;
   if (t && t.closest && t.closest('button, a, input, select, textarea, [contenteditable="true"]')) return;
   /* in detailed mode the photo keeps its drag-to-rotate: a card
-     drag starts from the rest of the card, never the photo */
-  if (el.classList.contains('stage-car-detailed') && t && t.closest && t.closest('.stage')) return;
+     drag starts from the rest of the card, never the photo. The
+     More-angles thumbnails are off-limits for the same reason:
+     arming the drag sets pointer capture on the wrapper, which
+     retargets the press's own click to the wrapper and the
+     thumbnail's click would never land */
+  if (el.classList.contains('stage-car-detailed') && t && t.closest && t.closest('.stage, .more-angles-panel')) return;
+  /* the same exclusion for the image-mode photo and its color
+     strip: dragging there rotates through the angles (or picks
+     a color), never reorders — reordering starts from the rest
+     of the figure, the name caption included */
+  if (el.classList.contains('stage-car') && t && t.closest && t.closest('.stage-car-photo, .stage-car-colors')) return;
   stageCardDrag = {
     stageIdx: si, carIdx: ci, el: el,
     pointerId: (e.pointerId != null ? e.pointerId : null),
@@ -15535,14 +15616,19 @@ function buildStagePicker(st, si){
   return wrap;
 }
 /* ---------- detailed-view state: the color dot + the frame ----
-   Reads a live detailed card's chosen color (its Colors dot) and,
-   when withAngle is set, where its turn sits, and writes them
-   into the stage's cardState for that car. Clicks inside the card
+   Reads a live detailed card's chosen color (its Colors dot),
+   when withAngle is set where its turn sits, and which
+   More-angles extra is up on its stage, and writes them into
+   the stage's cardState for that car. Clicks inside the card
    capture the color only — the turn's angle is captured from the
    Rotate slider, from a drag across the photo, and once more on
    the way out of detailed view — so an untouched card never has
-   a stray angle frozen onto it. A car no longer in the stage
-   captures nothing. */
+   a stray angle frozen onto it. The extra is read on every
+   capture: a thumbnail click lands it, and anything that ends
+   the override in the viewer (a color-dot pick, a photo drag,
+   the panel closing) reads back null here, because the wrap's
+   capture runs after the card's own handlers. A car no longer
+   in the stage captures nothing. */
 function captureStageCardState(st, id, api, withAngle){
   if (!st || !api || st.cars.indexOf(id) < 0) return;
   if (!st.cardState) st.cardState = {};
@@ -15553,7 +15639,12 @@ function captureStageCardState(st, id, api, withAngle){
     var a = api.getAngle();
     if (typeof a === 'number' && isFinite(a)) angle = Math.round(a * 10) / 10;
   }
-  st.cardState[id] = { spec: spec || null, angle: angle };
+  var extra = null;
+  if (api.getExtra){
+    var ex = api.getExtra();
+    if (ex && ex.src) extra = { src: ex.src, label: ex.label || '' };
+  }
+  st.cardState[id] = { spec: spec || null, angle: angle, extra: extra };
 }
 /* capture every detailed card standing in a stage — the save
    that runs when detailed view is exited */
@@ -15567,14 +15658,16 @@ function captureStageDetailExit(si){
   }
 }
 /* the photo a stage's image-mode row shows for a car: its saved
-   detailed-view state — the picked color's real photo, at the
-   frame its turn was left on — or the car's own photo when no
-   state was ever saved for it */
+   detailed-view state — a picked More-angles extra stands as the
+   face photo while one is saved; otherwise the picked color's
+   real photo, at the frame its turn was left on — or the car's
+   own photo when no state was ever saved for it */
 function stageDisplaySrc(st, id){
   var car = DB[id];
   if (!car) return '';
   var state = (st.cardState && st.cardState[id]) || null;
   if (!state) return car.img;
+  if (state.extra && state.extra.src) return state.extra.src;
   var base = car;
   if (state.spec){
     var sp = null;
@@ -15588,6 +15681,232 @@ function stageDisplaySrc(st, id){
     return frames[idx];
   }
   return base.img || car.img;
+}
+/* the frame sequence an image-mode figure turns through for a
+   car: the saved color's frames, or the car's own — the same
+   sequence, in the same order, that stageDisplaySrc indexes */
+function stageFramesFor(st, id){
+  var car = DB[id];
+  if (!car) return [];
+  var state = (st.cardState && st.cardState[id]) || null;
+  var base = car;
+  if (state && state.spec){
+    var sp = null;
+    (SPECS_PHOTOS[id] || []).forEach(function(s){ if (s.name === state.spec) sp = s; });
+    if (sp) base = sp;
+  }
+  return (base.frames && base.frames.length) ? base.frames : [base.img];
+}
+/* ---------- image-mode color dots: the floor card's strip ----
+   The same dots a floor card shows on hover — the car's own
+   color first, then the SPECS_PHOTOS colors, skipping the
+   hero-photo duplicate — with the same sampled-swatch styling
+   (see renderSwatches). The pressed dot is the stage's saved
+   color. Picking one writes the pick to cardState, ends any
+   saved More-angles face photo (a color switch ends the
+   override, mirroring the detailed card), and swaps the
+   figure's photo to the new color at the same angle. The strip
+   is rebuilt from cardState on every renderStages, so the pick
+   survives re-renders and rides the stage's own save paths. */
+function buildStageCarDots(st, id, img){
+  var colors = [{ name: OWN_COLORS[id] || 'Its own color', spec: null }];
+  (SPECS_PHOTOS[id] || []).forEach(function(sp){
+    if (sp.img === DB[id].img && !sp.frames) return;
+    colors.push({ name: sp.name, spec: sp.name });
+  });
+  var wrap = document.createElement('div');
+  wrap.className = 'stage-car-colors';
+  var label = document.createElement('span');
+  label.className = 'colorway-label';
+  label.textContent = 'Colors';
+  var dots = document.createElement('span');
+  dots.className = 'swatches colorway-dots';
+  var arrow = document.createElement('button');
+  arrow.type = 'button';
+  arrow.className = 'dots-arrow';
+  arrow.hidden = true;
+  arrow.innerHTML = '&#8250;';
+  arrow.setAttribute('aria-label', 'More colors');
+  var nameEl = document.createElement('span');
+  nameEl.className = 'colorway-name';
+  var state = (st.cardState && st.cardState[id]) || null;
+  var curSpec = state ? (state.spec || null) : null;
+  function curName(){
+    var n = OWN_COLORS[id] || 'Its own color';
+    colors.forEach(function(c){ if (c.spec && c.spec === curSpec) n = c.name; });
+    return n;
+  }
+  nameEl.textContent = curName();
+  colors.forEach(function(c){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sw';
+    var ex = (typeof EXACT_SWATCH !== 'undefined') ? EXACT_SWATCH[id + '|' + c.name] : null;
+    if (ex){
+      b.style.background = exactCss(ex);
+      if (ex.t === 'ring' && ex.a){ b.style.borderColor = muteHex(ex.a); b.style.borderWidth = '1.5px'; }
+      b.title = c.name + ' \u00b7 swatch sampled from its photo: ' + ex.p.toUpperCase() +
+        (ex.s ? ' / ' + ex.s.toUpperCase() : (ex.a ? ' \u00b7 accent ' + ex.a.toUpperCase() : ''));
+    } else {
+      b.style.background = dotCss(c.name);
+      b.title = c.name;
+    }
+    b.setAttribute('aria-label', 'Show this car in ' + c.name + ' \u2014 real photo');
+    b.setAttribute('aria-pressed', curSpec === c.spec ? 'true' : 'false');
+    b.addEventListener('click', function(){
+      if (!st.cardState) st.cardState = {};
+      var prev = st.cardState[id] || {};
+      st.cardState[id] = { spec: c.spec, angle: (typeof prev.angle === 'number') ? prev.angle : null, extra: null };
+      curSpec = c.spec;
+      var src = stageDisplaySrc(st, id);
+      img.src = src;
+      img.dataset.origSrc = cleanPhotoUrl(src);
+      var btns = dots.querySelectorAll('.sw');
+      for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', btns[i] === b ? 'true' : 'false');
+      nameEl.textContent = c.name;
+    });
+    /* hovering or focusing a dot reads that color's name at
+       once; leaving it restores the color on the photo */
+    b.addEventListener('mouseenter', function(){ nameEl.textContent = c.name; });
+    b.addEventListener('focus', function(){ nameEl.textContent = c.name; });
+    b.addEventListener('mouseleave', function(){ nameEl.textContent = curName(); });
+    b.addEventListener('blur', function(){ nameEl.textContent = curName(); });
+    dots.appendChild(b);
+  });
+  /* a press on the strip never starts the figure's reorder drag
+     underneath it — the same rule the floor cards' row follows */
+  wrap.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  /* the overflow arrow and the strip's own scrolling, mirroring
+     the floor cards: the arrow exists only while dots are hidden
+     off the end, points back once the end is reached, and the
+     strip itself takes the wheel and a mouse drag */
+  function updateArrow(){
+    var room = arrow.hidden ? 0 : 31;
+    var over = dots.scrollWidth - (dots.clientWidth + room) > 2;
+    arrow.hidden = !over;
+    if (!over) return;
+    var max = dots.scrollWidth - dots.clientWidth;
+    var atEnd = dots.scrollLeft >= max - 2;
+    arrow.innerHTML = atEnd ? '&#8249;' : '&#8250;';
+    arrow.setAttribute('aria-label', atEnd ? 'Back to the first colors' : 'More colors');
+  }
+  arrow.addEventListener('click', function(){
+    var max = dots.scrollWidth - dots.clientWidth;
+    if (dots.scrollLeft >= max - 2) dots.scrollTo({ left: 0, behavior: 'smooth' });
+    else dots.scrollBy({ left: Math.max(72, dots.clientWidth * 0.8), behavior: 'smooth' });
+  });
+  dots.addEventListener('scroll', updateArrow, { passive: true });
+  dots.addEventListener('wheel', function(e){
+    if (dots.scrollWidth <= dots.clientWidth) return;
+    var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d) return;
+    var max = dots.scrollWidth - dots.clientWidth;
+    var next = Math.min(max, Math.max(0, dots.scrollLeft + d));
+    if (next === dots.scrollLeft) return;
+    e.preventDefault();
+    dots.scrollLeft = next;
+  }, { passive: false });
+  var dotsDragX = null, dotsDragFrom = 0, dotsDragged = false;
+  dots.addEventListener('pointerdown', function(e){
+    if (e.pointerType !== 'mouse') return;
+    dotsDragX = e.clientX; dotsDragFrom = dots.scrollLeft; dotsDragged = false;
+  });
+  dots.addEventListener('pointermove', function(e){
+    if (dotsDragX === null) return;
+    var dx = e.clientX - dotsDragX;
+    if (Math.abs(dx) > 4) dotsDragged = true;
+    if (dotsDragged) dots.scrollLeft = dotsDragFrom - dx;
+  });
+  dots.addEventListener('pointerup', function(){ dotsDragX = null; });
+  dots.addEventListener('pointercancel', function(){ dotsDragX = null; });
+  dots.addEventListener('click', function(e){
+    if (dotsDragged){ e.stopPropagation(); e.preventDefault(); dotsDragged = false; }
+  }, true);
+  wrap.appendChild(label);
+  wrap.appendChild(dots);
+  wrap.appendChild(arrow);
+  wrap.appendChild(nameEl);
+  /* the arrow decision is taken once the strip is laid out, and
+     again when the webfont lands, like the floor cards */
+  requestAnimationFrame(updateArrow);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateArrow);
+  if (window.ResizeObserver) new ResizeObserver(updateArrow).observe(dots);
+  return wrap;
+}
+/* ---------- image-mode drag-to-rotate -------------------------
+   Dragging across an image-mode figure's photo turns it through
+   its angles, like a floor card: the same 0.55 px-to-degree
+   factor as the viewer's drag, theta starting from the saved
+   angle (40 by default, like the viewer), the photo swapping
+   through the same frames stageDisplaySrc indexes. The img's
+   src is updated directly during the drag — renderStages never
+   runs mid-drag — and on release the angle settles on the
+   nearest solid frame and is saved to cardState. Grabbing the
+   photo ends any saved More-angles face photo, the way a drag
+   ends the override on a detailed card. A one-frame car does
+   not rotate. */
+function attachStageCarRotate(img, st, id){
+  var drag = null;
+  function frameAt(frames, theta){
+    var deg = ((theta % 360) + 360) % 360;
+    var idx = Math.round(deg / 360 * frames.length) % frames.length;
+    return frames[idx];
+  }
+  function showSrc(src){
+    if (img.getAttribute('src') !== src){
+      img.src = src;
+      img.dataset.origSrc = cleanPhotoUrl(src);
+    }
+  }
+  function endDrag(commit){
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    if (d.pointerId != null && img.releasePointerCapture){
+      try { if (img.hasPointerCapture(d.pointerId)) img.releasePointerCapture(d.pointerId); } catch(err){}
+    }
+    if (!commit){ showSrc(stageDisplaySrc(st, id)); return; }
+    var theta = (typeof d.liveTheta === 'number') ? d.liveTheta : d.theta;
+    var n = d.frames.length;
+    var step = 360 / n;
+    var idx = ((Math.round(theta / step) % n) + n) % n;
+    if (!st.cardState) st.cardState = {};
+    var prev = st.cardState[id] || {};
+    st.cardState[id] = { spec: prev.spec || null, angle: idx * step, extra: null };
+    showSrc(d.frames[idx]);
+  }
+  img.addEventListener('pointerdown', function(e){
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    var frames = stageFramesFor(st, id);
+    if (frames.length <= 1) return;
+    var state = (st.cardState && st.cardState[id]) || null;
+    drag = {
+      pointerId: (e.pointerId != null ? e.pointerId : null),
+      startX: e.clientX,
+      theta: (state && typeof state.angle === 'number') ? state.angle : 40,
+      liveTheta: null,
+      frames: frames
+    };
+    if (state && state.extra) state.extra = null;
+    if (img.setPointerCapture && e.pointerId != null){
+      try { img.setPointerCapture(e.pointerId); } catch(err){}
+    }
+  });
+  img.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    if (drag.pointerId != null && e.pointerId != null && e.pointerId !== drag.pointerId) return;
+    if (!e.buttons){ endDrag(true); return; }
+    var theta = drag.theta + (e.clientX - drag.startX) * 0.55;
+    drag.liveTheta = theta;
+    showSrc(frameAt(drag.frames, theta));
+  });
+  img.addEventListener('pointerup', function(e){
+    if (drag && drag.pointerId != null && e.pointerId != null && e.pointerId !== drag.pointerId) return;
+    endDrag(true);
+  });
+  img.addEventListener('pointercancel', function(){ endDrag(false); });
+  img.addEventListener('lostpointercapture', function(){ endDrag(true); });
+  window.addEventListener('blur', function(){ endDrag(false); });
 }
 function renderStages(){
   stagesList.innerHTML = '';
@@ -15724,7 +16043,10 @@ function renderStages(){
           var wrap = document.createElement('div');
           wrap.className = 'stage-car-detailed';
           wrap.setAttribute('data-car-id', id);
-          var full = buildCard(null, ALL_IDS, id, true);
+          /* twins, like the garage cards: the turn expansion is
+             what gives the card its More-angles extras — without
+             it the detailed card here never offered them */
+          var full = buildCard(null, ALL_IDS, id, true, { twins: true });
           wrap.appendChild(full.el);
           wrap._cardApi = full;
           /* restore this car's saved detailed-view state — the
@@ -15734,6 +16056,10 @@ function renderStages(){
           if (savedState){
             if (savedState.spec) full.setSpecName(savedState.spec);
             if (typeof savedState.angle === 'number') full.setAngle(savedState.angle);
+            /* a saved More-angles pick goes back up as the face
+               photo, after the color and the angle (either would
+               end the override if it landed later) */
+            if (savedState.extra && savedState.extra.src) full.setExtra(savedState.extra);
           }
           /* and keep it saved as it changes: a dot pick lands on
              click, the slider's frame on its input events, and a
@@ -15768,6 +16094,7 @@ function renderStages(){
         var fig = document.createElement('figure');
         fig.className = 'stage-car';
         var img = document.createElement('img');
+        img.className = 'stage-car-photo';
         img.src = stageDisplaySrc(st, id);
         img.alt = car.name;
         img.loading = 'lazy';
@@ -15788,6 +16115,12 @@ function renderStages(){
         });
         fig.appendChild(img);
         fig.appendChild(cap);
+        /* the photo works like a floor card's: its color dots
+           ride a hover strip over the photo, and dragging across
+           it turns through the car's angles (the reorder drag
+           yields the photo to both — see beginStageCardDrag) */
+        fig.appendChild(buildStageCarDots(st, id, img));
+        attachStageCarRotate(img, st, id);
         fig.appendChild(rm);
         attachStageCardDrag(fig, si, ci);
         strip.appendChild(fig);
@@ -15959,6 +16292,9 @@ function stagesListSame(a, b){
       var xa = (typeof xv.angle === 'number' && isFinite(xv.angle)) ? xv.angle : null;
       var ya = (typeof yv.angle === 'number' && isFinite(yv.angle)) ? yv.angle : null;
       if (xa !== ya) return false;
+      var xe = (xv.extra && xv.extra.src) || null;
+      var ye = (yv.extra && yv.extra.src) || null;
+      if (xe !== ye) return false;
     }
   }
   return true;
@@ -16217,9 +16553,12 @@ function sanitizeStages(data){
     });
     /* the detailed-view state rides with the stage: per car, the
        color dot picked (a real SPECS_PHOTOS color for that car,
-       or null for its own color) and the frame its turn was left
-       on (degrees, 0–360). State for a car not in the stage, or
-       naming a color the room doesn't hold, is dropped. */
+       or null for its own color), the frame its turn was left
+       on (degrees, 0–360), and a picked More-angles extra
+       standing as the face photo. State for a car not in the
+       stage, or naming a color the room doesn't hold, is
+       dropped; state saved before extras existed simply has
+       none, which reads as no extra everywhere. */
     var cardState = {};
     if (st.cardState && typeof st.cardState === 'object'){
       Object.keys(st.cardState).forEach(function(cid){
@@ -16231,7 +16570,11 @@ function sanitizeStages(data){
           (SPECS_PHOTOS[cid] || []).forEach(function(s){ if (s.name === cs.spec) spec = cs.spec; });
         }
         var ang = (typeof cs.angle === 'number' && isFinite(cs.angle)) ? ((cs.angle % 360) + 360) % 360 : null;
-        if (spec || ang !== null) cardState[cid] = { spec: spec, angle: ang };
+        var extra = null;
+        if (cs.extra && typeof cs.extra === 'object' && typeof cs.extra.src === 'string' && cs.extra.src){
+          extra = { src: cs.extra.src, label: typeof cs.extra.label === 'string' ? cs.extra.label : '' };
+        }
+        if (spec || ang !== null || extra) cardState[cid] = { spec: spec, angle: ang, extra: extra };
       });
     }
     out.push({
