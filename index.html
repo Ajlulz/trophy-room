@@ -440,6 +440,7 @@
   .stage{
     position:relative;aspect-ratio:16/9.6;background:#000;overflow:hidden;
     cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+    container-type:inline-size;
   }
   .stage:active{cursor:grabbing}
   .stage .frame{
@@ -1555,7 +1556,7 @@
 
   /* ---------- factory configurator link on the photo ---------- */
   .cfg-link{
-    position:absolute;top:12px;right:12px;z-index:6;
+    position:absolute;top:12px;right:12px;z-index:6;white-space:nowrap;
     font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);color:var(--gold);
     padding:6px 10px;border-radius:999px;text-decoration:none;backdrop-filter:blur(4px);
@@ -1575,6 +1576,30 @@
   }
   .details-btn:hover{background:var(--gold);color:#141005}
   .details-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* on a narrow card the two top pills shrink to fit instead of
+     running into each other — the stage is the container, so the
+     tiers follow the card's own width, not the viewport */
+  @container (max-width:420px){
+    .cfg-link,.details-btn{font-size:9px;letter-spacing:.08em}
+    .cfg-link{padding:5px 8px}
+    .details-btn{padding:5px 10px}
+  }
+  @container (max-width:340px){
+    .cfg-link,.details-btn{font-size:8px;letter-spacing:.05em}
+    .cfg-link{padding:4px 7px}
+    .details-btn{padding:4px 8px}
+  }
+  @container (max-width:280px){
+    .cfg-link,.details-btn{font-size:7.5px;letter-spacing:.02em}
+    .cfg-link{padding:3px 6px}
+    .details-btn{padding:3px 6px}
+  }
+  @container (max-width:240px){
+    .cfg-link,.details-btn{font-size:7px;letter-spacing:0}
+    .cfg-link{padding:3px 5px}
+    .details-btn{padding:3px 5px}
+  }
   .spot.image-only .spot-meta,.gcard.image-only .spot-meta{display:none}
   .fsheet .f-photo .details-btn{top:10px;left:10px}
   .fsheet.image-only .f-body{display:none}
@@ -2450,8 +2475,17 @@
      single-column phone layout is unchanged. */
   body.full-width .wrap{max-width:none;margin:0}
   body.full-width:not(.theater) #floor .spot{width:calc(25% - 17px)}
+  @media (min-width:1800px){
+    body.full-width:not(.theater) #floor .spot{width:calc(20% - 18px)}
+  }
+  @media (max-width:1200px){
+    body.full-width:not(.theater) #floor .spot{width:calc(33.333% - 15px)}
+  }
   @media (max-width:900px){
-    body.full-width:not(.theater) #floor .spot{width:100%}
+    body.full-width:not(.theater) #floor .spot{width:calc(50% - 12px)}
+  }
+  @media (max-width:760px){
+    body.full-width:not(.theater) #floor .spot{width:min(560px,100%)}
   }
 
   /* ---------- gliding highlights + click animation ----------
@@ -11531,7 +11565,16 @@ function fitFloorCanvas(){
 function floorColumnCount(){
   var W = floorEl.clientWidth;
   if (!W) return 0;
-  var stockW = W * 0.25 - 17;
+  /* the stock card width follows the graduated full-width rules
+     in the stylesheet, keyed on the viewport width (the media
+     queries are viewport-based, not floor-based) */
+  var vw = window.innerWidth;
+  var stockW;
+  if (vw >= 1800) stockW = W * 0.20 - 18;
+  else if (vw > 1200) stockW = W * 0.25 - 17;
+  else if (vw > 900) stockW = W * 0.33333 - 15;
+  else if (vw > 760) stockW = W * 0.50 - 12;
+  else stockW = Math.min(560, W);
   if (stockW <= 0) return 1;
   var n = 0, used = 0;
   while (used + (n ? GAP : 0) + stockW <= W){ used += (n ? GAP : 0) + stockW; n++; }
