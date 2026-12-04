@@ -356,22 +356,22 @@
      picker inside the stage — see .add-wrap-fs). On the regular
      floor they now take the same hover-reveal treatment Theater
      uses (see the theater rules further down): Replace, the
-     fullscreen icon and the ✕ stay hidden until that card is
-     hovered or holds keyboard focus, then show together in the
-     grip's right corner. The auto-rotate icon is the one
-     exception: it stays visible and clickable at all times (see
-     the always-on rule after this block), because it is both a
-     toggle and the stopped-state indicator — a card whose
-     rotation was stopped by a drag must show its gold Resume
-     button without anyone hovering it first, and a click on it
-     must land even when the pointer arrives without a hover
-     dwell (the hidden-until-hover state left it
-     pointer-events:none, so a direct click fell through to the
-     grip and started a card drag instead of toggling).
-     Only opacity and pointer-events change —
-     the buttons keep their boxes in the flex row at all times, so
-     the grip's height and the card's layout never shift as they
-     appear and disappear. On touch (hover:none) there is no hover
+     fullscreen icon, the ✕ and the auto-rotate icon stay hidden
+     until that card is hovered or holds keyboard focus, then show
+     together in the grip's right corner. The auto-rotate icon
+     joins that reveal — but only its OPACITY is hover-gated.
+     Its pointer-events stay auto at all times, and that split is
+     what keeps cold clicks working: the first hover-reveal
+     attempt gated pointer-events too, so a click arriving without
+     a hover dwell fell through to the grip and started a card
+     drag instead of toggling. With hit-testing always live, a
+     click lands even mid-fade, and the button can never vanish
+     from under a pointer that is on it — the button is a child
+     of the card, so hovering the button is hovering the card.
+     Only opacity changes (and, for the other buttons,
+     pointer-events) — the buttons keep their boxes in the flex
+     row at all times, so the grip's height and the card's layout
+     never shift as they appear and disappear. On touch (hover:none) there is no hover
      to reveal them with, so they simply stay visible and tappable,
      the same fallback the colorway strip and the stage corner
      buttons already use. Only the Details pill still belongs to
@@ -395,6 +395,7 @@
   @media (hover:none){
     body:not(.theater) #floor .spot .grip-replace,
     body:not(.theater) #floor .spot .grip-fullscreen,
+    body:not(.theater) #floor .spot .grip-autorotate,
     body:not(.theater) #floor .spot .grip-remove{opacity:1;pointer-events:auto}
   }
   /* the stuck-hover release (see .hover-off further down) must be
@@ -406,14 +407,50 @@
     body:not(.theater) #floor .spot.hover-off .grip-remove{
       opacity:0 !important;pointer-events:none !important;
     }
+    /* the auto-rotate icon pins back off with the rest, but only
+       its opacity: its pointer-events stay auto (see the rule
+       below), so a click still lands even if the pin is set
+       while the pointer is over the button */
+    body:not(.theater) #floor .spot.hover-off .grip-autorotate{
+      opacity:0 !important;
+    }
   }
-  /* the auto-rotate toggle is always on: visible and clickable
-     whether or not its card is hovered, focused, or pinned by
-     the stuck-hover release — while the card is turning it sits
-     quiet like the rest of the grip, and while it is stopped
-     the .is-stopped gold fill (above) stays on show, so the
-     Resume button can always be found and pressed */
-  body:not(.theater) #floor .spot .grip-autorotate{opacity:1;pointer-events:auto}
+  /* the auto-rotate toggle joins the hover reveal above — hidden
+     until its card is hovered or holds keyboard focus, shown
+     together with Replace, fullscreen and the ✕ — but ONLY its
+     opacity is hover-gated. Its pointer-events stay auto at all
+     times, so a click that arrives the instant the pointer
+     reaches the button, mid-fade or with no hover dwell at all,
+     lands on the button instead of falling through to the grip
+     and starting a card drag (the failure that forced the old
+     always-visible rule). The button is a child of the card, so
+     a pointer over the button is a pointer over the card: :hover
+     is already true and the button is already fading in, so it
+     can never vanish from under a pointer that is on it. While
+     the card is stopped the .is-stopped gold fill (above) stays
+     on show whenever the button is revealed, so the Resume
+     button is still the one control that stands out. */
+  body:not(.theater) #floor .spot .grip-autorotate{
+    opacity:0;pointer-events:auto;
+    transition:opacity 0s ease,color .2s ease,border-color .2s ease,background .2s ease;
+  }
+  body:not(.theater) #floor .spot:hover .grip-autorotate,
+  body:not(.theater) #floor .spot:focus-within .grip-autorotate{
+    opacity:1;pointer-events:auto;
+    transition:opacity .22s ease,color .2s ease,border-color .2s ease,background .2s ease;
+  }
+  /* touch fallback for the auto-rotate toggle, repeated down
+     here on purpose: the shared hover:none block further up
+     names this button too, but the base rule above sits below
+     that block in the file at the same specificity, so on touch
+     the block's opacity:1 lost on source order alone and the
+     button stayed invisible — this later copy is what actually
+     keeps it visible and tappable where there is no hover to
+     reveal it, the same fallback the other grip buttons get
+     from the block above */
+  @media (hover:none){
+    body:not(.theater) #floor .spot .grip-autorotate{opacity:1;pointer-events:auto}
+  }
   /* the Gallardo's easter egg — a small dedication line on its card */
   .egg-line{
     font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;
@@ -1894,21 +1931,24 @@
   body.theater #floor .spot:focus-within .grip-replace{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the auto-rotate icon: a round button between Replace and
-     the fullscreen icon in the same top-right cluster — but
-     unlike Replace and the fullscreen icon it is NOT under
-     their hidden-until-hovered rule: it stays visible and
-     clickable at all times, on the floor and in theater alike,
-     because it is both the pause/resume toggle and the
-     stopped-state indicator (a click that arrives without a
-     hover dwell must land on it, not fall through to the grip,
-     and a stopped card's gold Resume button must stay on show
-     after the pointer leaves). Tapping it flips this card's
+     the fullscreen icon in the same top-right cluster, under the
+     exact same hover reveal as Replace, the fullscreen icon, the
+     ✕ and Details — hidden until that photo is hovered or holds
+     keyboard focus, then shown together with them. Only its
+     opacity is hover-gated: its pointer-events stay auto at all
+     times, the same split the floor uses, so a click arriving
+     without a hover dwell lands on the button instead of falling
+     through to the grip and starting a drag (the failure that
+     forced the old always-visible rule), and it can never vanish
+     from under a pointer that is on it — hovering the button is
+     hovering the photo. Tapping it flips this card's
      auto-rotate: pausing holds the card on its current angle,
      resuming restarts it on the shared 360 clock, so the card
      rejoins the floor's angles in step with every other card;
      while the card is stopped the .is-stopped rule (with the
      floor rules above) fills it gold, so the restart button is
-     the one control that stands out. Its <svg> glyph needs the same blanket-rule exemption
+     the one control that stands out whenever it is revealed.
+     Its <svg> glyph needs the same blanket-rule exemption
      the fullscreen glyph gets below: the blanket rule above
      matches the svg child even though the button itself is
      excluded, so without this the glyph would be pinned
@@ -1919,7 +1959,7 @@
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);
-    opacity:1;pointer-events:auto;
+    opacity:0;pointer-events:auto;
     transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
   }
   body.theater #floor .spot:hover .grip-autorotate,
@@ -13790,10 +13830,11 @@ function attachFullscreenButton(entry){
    writes the button's own class / label — it never calls
    entry.setSpinning, so the periodic pass can never overwrite
    a toggle the click handler just made (nor resurrect a spin
-   a drag just stopped). The button itself is always visible
-   and clickable (see the CSS above): hidden-until-hover left
-   it pointer-events:none, so a click arriving without a hover
-   dwell fell through to the grip and never toggled at all. */
+   a drag just stopped). The button joins the grip's hover
+   reveal (see the CSS above) — but only its opacity is
+   hover-gated: its pointer-events stay auto at all times, so a
+   click arriving without a hover dwell lands on the button
+   instead of falling through to the grip and starting a drag. */
 function syncAutorotateBtn(entry){
   if (!entry || !entry.el) return;
   var b = entry.el.querySelector('.grip-autorotate');
