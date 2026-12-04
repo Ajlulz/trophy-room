@@ -12109,6 +12109,82 @@ function closestFreeFloorSpot(el, wantX, wantY){
   /* below everything is always free */
   return { x: wantX, y: lowest + FLOOR_SEP };
 }
+/* ================= CARD NUDGE (regular floor) =================
+   Dragging toward open space is not a swap: the dragged card
+   jumps in and fills the space it was headed for. When the raw
+   drop point only just misses fitting — a neighbour sits a
+   little in the way — that neighbour nudges slightly aside
+   (down, or left/right, whichever clears with the smallest
+   push) so the dragged card can take the point exactly. The
+   nudge is capped at NUDGE_MAX and never chains: a nudged card
+   pushes nothing further. When any blocker would have to move
+   more than that, or has nowhere clear to go, this returns null
+   and the caller keeps the slide-around free-spot behaviour. */
+var NUDGE_MAX = 120;
+/* the nudges that let a card of (w, h) take the raw point
+   (x, y): a list of { el, l, t } spots for the cards in the
+   way, [] when the point is already free, or null when some
+   blocker cannot be cleared with a slight nudge. Nothing is
+   applied here — the caller moves the cards, so a null leaves
+   the floor exactly as it was. */
+function floorNudgeForInsert(el, x, y, w, h, maxBottom){
+  var probe = { l: x, t: y, w: w, h: h };
+  var blockers = [];
+  floorCards.forEach(function(fc){
+    if (fc.el === el) return;
+    var r = floorRectOf(fc.el);
+    if (!r.w || !r.h) return;
+    if (floorRectsCollide(probe, r)) blockers.push({ el: fc.el, r: r });
+  });
+  if (!blockers.length) return [];
+  var planned = [];
+  function plannedRectOf(cardEl){
+    for (var i = 0; i < planned.length; i++){
+      if (planned[i].el === cardEl) return planned[i].rect;
+    }
+    return null;
+  }
+  /* a candidate spot for one blocker is clear when it hits no
+     other card — a blocker already nudged in this same pass is
+     checked at its planned spot, every other card at the spot
+     it sits in now; the dragged card itself is never checked */
+  function spotClear(mover, cand){
+    for (var i = 0; i < floorCards.length; i++){
+      var other = floorCards[i].el;
+      if (other === el || other === mover) continue;
+      var r = plannedRectOf(other) || floorRectOf(other);
+      if (!r.w || !r.h) continue;
+      if (floorRectsCollide(cand, r)) return false;
+    }
+    return true;
+  }
+  for (var b = 0; b < blockers.length; b++){
+    var blk = blockers[b], r = blk.r;
+    /* the four minimal pushes that separate this blocker from
+       the probe, each leaving FLOOR_SEP of breathing room */
+    var cands = [
+      { l: r.l, t: r.t - ((r.t + r.h - y) + FLOOR_SEP), d: (r.t + r.h - y) + FLOOR_SEP },
+      { l: r.l, t: r.t + ((y + h - r.t) + FLOOR_SEP), d: (y + h - r.t) + FLOOR_SEP },
+      { l: r.l - ((r.l + r.w - x) + FLOOR_SEP), t: r.t, d: (r.l + r.w - x) + FLOOR_SEP },
+      { l: r.l + ((x + w - r.l) + FLOOR_SEP), t: r.t, d: (x + w - r.l) + FLOOR_SEP }
+    ];
+    cands.sort(function(p, q){ return p.d - q.d; });
+    var chosen = null;
+    for (var c = 0; c < cands.length; c++){
+      var cand = cands[c];
+      if (cand.d > NUDGE_MAX) continue;
+      if (cand.l < 0 || cand.t < 0) continue;
+      if (cand.l + r.w > floorEl.clientWidth) continue;
+      if (cand.t + r.h > maxBottom) continue;
+      if (!spotClear(blk.el, { l: cand.l, t: cand.t, w: r.w, h: r.h })) continue;
+      chosen = cand;
+      break;
+    }
+    if (!chosen) return null;
+    planned.push({ el: blk.el, rect: { l: chosen.l, t: chosen.t, w: r.w, h: r.h } });
+  }
+  return planned.map(function(p){ return { el: p.el, l: p.rect.l, t: p.rect.t }; });
+}
 /* move one card to its closest free spot if it overlaps now */
 function resolveFloorOverlap(el){
   if (!floorSeparationActive()) return;
@@ -12589,8 +12665,24 @@ function attachCardChrome(el){
       var rawX = Math.max(0, Math.min(drag.baseL + (e.clientX - drag.ox), maxX));
       var rawY = Math.max(0, drag.baseT + (e.clientY - drag.oy));
       drag.swapTarget = floorSwapTargetAt(el, rawX + drag.w / 2, rawY + drag.h / 2);
-      var freeDrag = closestFreeFloorSpot(el, x, y);
-      x = freeDrag.x; y = freeDrag.y;
+      /* on open floor (no swap target) the card takes the raw
+         point itself: any card slightly in the way nudges aside
+         to make room, gliding on its normal left/top transition.
+         Only when the overlap is too big for a slight nudge does
+         the card fall back to sliding around to the closest
+         free spot, exactly as before. */
+      var nudges = (!drag.swapTarget)
+        ? floorNudgeForInsert(el, rawX, rawY, drag.w, drag.h, drag.fh)
+        : null;
+      if (nudges){
+        nudges.forEach(function(n){
+          n.el.style.left = n.l + 'px'; n.el.style.top = n.t + 'px';
+        });
+        x = rawX; y = rawY;
+      } else {
+        var freeDrag = closestFreeFloorSpot(el, x, y);
+        x = freeDrag.x; y = freeDrag.y;
+      }
     }
     resyncDrag(e, x, y);
     var need = y + drag.h + GAP;
