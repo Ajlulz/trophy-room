@@ -17012,8 +17012,15 @@ function restoreLocalState(){
       cleanStageSets.forEach(function(s){ stageSetsData.push(s); });
       renderStageSets();
     }
-    var cleanFloor = sanitizeFloorSnap(data.floor);
-    if (cleanFloor) applyFloorSnapshot(cleanFloor);
+    /* the floor snapshot in the browser save is deliberately NOT
+       applied here: the floor's saved arrangement is a signed-in
+       thing now. A signed-out (or pre-auth) load shows the stock
+       arrangement the starters were spawned with, and a signed-in
+       user's saved arrangement arrives later through the cloud
+       payload (or the local migration in loadRoomForUser) once
+       auth resolves. Everything else in the save — layouts,
+       stages, stage sets, compare, garage state — still restores
+       here exactly as before. */
     var cleanCompare = sanitizeCompare(data.compare);
     if (cleanCompare !== null){
       cmpSel.length = 0;
@@ -18092,11 +18099,15 @@ document.getElementById('btnReset').addEventListener('click', resetFloorKeepCars
 /* ================= FLOOR SIZING ================= */
 function initFloor(){
   fitFloorCanvas();
-  /* a floor restored from the local save is already arranged —
-     laying it out again here would wipe the restored positions
-     back to the grid, so only an unarranged floor is laid out.
-     A restored card can still sit partly past this screen's edge
-     (the arrangement was saved on a wider one) — clamp every card
+  /* the floor always starts stock at load now — the browser
+     save's arrangement is never applied at load, only later by
+     the cloud payload or the local migration once auth resolves
+     — so this pack is what a fresh load shows. The guard stays:
+     if a floor is somehow already arranged by the time this runs,
+     laying it out again here would wipe those positions back to
+     the grid, so only an unarranged floor is laid out. A restored
+     card can still sit partly past this screen's edge (the
+     arrangement was saved on a wider one) — clamp every card
      fully inside the floor, arranged or not */
   if (!arranged) layoutFloor();
   floorCards.forEach(function(fc){ clampCard(fc.el); });
@@ -19242,15 +19253,6 @@ document.addEventListener('keydown', function(e){
     stageSetsData.length = 0;
     if (typeof renderStageSets === 'function') renderStageSets();
   }
-  function applyBlankRoom(){
-    cloudApplying = true;
-    try {
-      resetStagesAndLayouts();
-      var cleanBlank = sanitizeFloorSnap({ arranged:false, starters:{}, added:[] });
-      if (cleanBlank) applyFloorSnapshot(cleanBlank);
-    } catch(e){}
-    setTimeout(function(){ cloudApplying = false; }, 60);
-  }
   function resetToDefaultRoom(){
     cloudApplying = true;
     try {
@@ -19335,28 +19337,46 @@ document.addEventListener('keydown', function(e){
            the cloud write was still in flight. When the local
            save actually holds stage work and is newer — or
            holds stage work the cloud record lacks at all — it
-           wins and is uploaded; the room on screen already
-           reflects it from the restore at page load. A local
-           save with no stage work in it never outranks the
-           cloud record. Otherwise the cloud applies as before. */
+           wins and is uploaded. The screen, though, shows the
+           stock floor at load now (the signed-out restore no
+           longer applies the browser save's floor), so the
+           migrated arrangement is put on screen below as part
+           of the upload. A local save with no stage work in it
+           never outranks the cloud record. Otherwise the cloud
+           applies as before. */
         var localStageWork = Object.keys(payloadStageSignatures(local)).length > 0;
         if (localHas && localStageWork && (localTs > cloudTs || hasContentOtherLacks(local, data))){
           uploadLocalPayload(ref, local);
+          /* put the migrated floor arrangement on screen: the
+             load showed the stock floor, not this save. Applied
+             while cloudApplying is still true, so the cloud-save
+             hook does not re-fire during the apply. */
+          var cleanLocalFloor = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(local.floor) : null;
+          if (cleanLocalFloor) applyFloorSnapshot(cleanLocalFloor);
           cloudApplying = false;
         } else {
           applyRoomPayload(data);
         }
       } else if (localHas){
-        /* no cloud record yet: migrate this browser's save —
-           the floor on screen already reflects it from the
-           signed-out restore at page load — instead of blanking
-           stages the visitor already saved in this browser */
+        /* no cloud record yet: migrate this browser's save
+           instead of blanking stages the visitor already saved
+           in this browser — and put its floor arrangement on
+           screen, since the load showed the stock floor, not
+           this save */
         uploadLocalPayload(ref, local);
+        /* same as the branch above: applied while cloudApplying
+           is still true, so the cloud-save hook does not re-fire
+           during the apply */
+        var cleanLocalFloor = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(local.floor) : null;
+        if (cleanLocalFloor) applyFloorSnapshot(cleanLocalFloor);
         cloudApplying = false;
       } else if (adminFlag){
         cloudApplying = false;
       } else {
-        applyBlankRoom();
+        /* no saved layout anywhere: the room already on screen
+           simply stands — the stock floor and the default
+           stages — rather than being emptied */
+        cloudApplying = false;
       }
     }).catch(function(){
       /* offline or unreadable cloud record: keep the room
@@ -19428,8 +19448,10 @@ document.addEventListener('keydown', function(e){
            writes) to the browser save once more. Local writes
            stay on while signed in, so the save should already
            hold this state — this is a belt-and-braces flush so a
-           reload while signed out loads exactly what is on
-           screen, stages and named sets included. */
+           reload while signed out restores the stages, named
+           sets and layouts from the save, while the floor itself
+           shows the stock arrangement (a signed-out load never
+           applies the save's floor snapshot). */
         try {
           try { localRestoring = false; } catch(e){}
           if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
