@@ -900,50 +900,6 @@
   .swap-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .swap-panel{display:grid;gap:8px;padding-top:2px;animation:room-fade .5s var(--ease) both}
   .swap-panel.hide{display:none}
-  /* Comments collapse the same way again: a quiet dropdown in the
-     controls, closed by default, carrying the count of approved
-     comments on its toggle. The panel shows the car's top 5
-     approved photo comments (public, likes visible to everyone)
-     and a held-for-review form — nothing a visitor posts appears
-     here until it is approved in the review queue. */
-  .cm-toggle{
-    appearance:none;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
-    background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;
-    padding:11px 13px;font:500 13px 'Archivo',sans-serif;letter-spacing:.06em;text-align:left;
-    transition:border-color .45s var(--ease),background .45s var(--ease);
-  }
-  .cm-toggle:hover{border-color:var(--gold)}
-  .cm-toggle .cm-toggle-sub{display:flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-  .cm-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .cm-count{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#141005;background:var(--gold);border-radius:999px;padding:2px 7px;font-weight:700}
-  .cm-count[hidden]{display:none}
-  .cm-panel{display:grid;gap:9px;padding-top:2px;animation:room-fade .5s var(--ease) both}
-  .cm-panel.hide{display:none}
-  .cm-list{display:grid;gap:8px}
-  .cm-list:empty{display:none}
-  .cm-item{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:rgba(255,255,255,.02)}
-  .cm-item-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-  .cm-author{font-weight:700;font-size:12.5px;color:var(--text);overflow-wrap:anywhere}
-  .cm-body{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
-  .cm-like{
-    appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-top:7px;
-    background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 10px;
-    color:var(--muted);font:600 11.5px 'Archivo',sans-serif;transition:border-color .3s,color .3s;
-  }
-  .cm-like svg{width:12px;height:12px;flex:none}
-  .cm-like:hover{border-color:var(--gold);color:var(--gold)}
-  .cm-like.liked{border-color:var(--gold);color:var(--gold)}
-  .cm-like:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .cm-empty{font-size:12.5px;color:var(--muted);line-height:1.5}
-  .cm-held{display:grid;gap:8px}
-  .cm-held[hidden]{display:none}
-  .cm-held-title{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-  .cm-item-held{border-style:dashed}
-  .cm-held-tag{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(217,164,65,.55);border-radius:4px;padding:2px 6px}
-  .cm-form{display:grid;gap:8px;border-top:1px solid var(--line-soft);padding-top:10px}
-  .cm-form .feed-input{font-size:13px;padding:9px 11px}
-  .cm-form textarea.feed-input{min-height:58px}
-  .cm-form .feed-submit{padding:10px 12px;font-size:13px}
 
   /* ---------- theater shapes: docked board + canvas items ----------
      Only in the Photos (black) theater scene. Tapping a shape drops
@@ -2692,10 +2648,6 @@
      Same panel, same tab-only review queue below: a comment lands
      in the queue as a pending entry, exactly like a car suggestion,
      and nothing is sent anywhere. */
-  .feed-comment{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px}
-  .feed-comment h3{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-  .feed-comment-sub{font-size:13px;color:var(--muted);line-height:1.55;margin-top:7px}
-  .feed-comment-form{margin-top:11px}
   textarea.feed-input{resize:vertical;min-height:76px;line-height:1.5}
 
   footer{
@@ -10604,50 +10556,6 @@ document.addEventListener('pointerdown', function(){ lastInputModality = 'pointe
 var lastPointerX = -1, lastPointerY = -1;
 document.addEventListener('pointermove', function(e){ lastPointerX = e.clientX; lastPointerY = e.clientY; }, true);
 document.addEventListener('pointerdown', function(e){ lastPointerX = e.clientX; lastPointerY = e.clientY; }, true);
-/* ---------- photo-comment counts, shared by every card ----------
-   One subscription for the whole room tallies approved photo
-   comments per car, so each card's Comments toggle carries its
-   car's true approved total from the moment the card renders —
-   no panel needs opening, and the number is the full count, not
-   the length of the top-5 list. TrophyCloud is defined by a later
-   script, so the start retries briefly until it appears; if the
-   cloud never comes up, badges simply stay hidden. */
-var cmCountBadges = [];
-var cmCountsMap = null;
-var cmCountsStarted = false;
-var cmCountsTries = 0;
-var cmCountsTimer = null;
-function applyCmCountBadge(el, id){
-  if (!el) return;
-  var n = (cmCountsMap && id && cmCountsMap[id]) || 0;
-  el.hidden = !n;
-  el.textContent = n;
-}
-function refreshAllCmCountBadges(){
-  cmCountBadges.forEach(function(b){ applyCmCountBadge(b.el, b.getId()); });
-}
-function startCmCounts(){
-  if (cmCountsStarted) return;
-  if (window.TrophyCloud && window.TrophyCloud.subscribePhotoCommentCounts){
-    cmCountsStarted = true;
-    var unsub = window.TrophyCloud.subscribePhotoCommentCounts(function(map){
-      cmCountsMap = map || {};
-      refreshAllCmCountBadges();
-    });
-    if (!unsub) cmCountsStarted = false;
-    return;
-  }
-  /* TrophyCloud not up yet: one retry chain, not one per card */
-  if (cmCountsTimer || ++cmCountsTries > 24) return;
-  cmCountsTimer = setTimeout(function(){ cmCountsTimer = null; startCmCounts(); }, 250);
-}
-function registerCmCountBadge(getId, el){
-  if (!el) return;
-  cmCountBadges.push({ getId: getId, el: el });
-  applyCmCountBadge(el, getId());
-  startCmCounts();
-}
-
 function buildCard(slotLabel, optionIds, defId, compact, hooks){
   var card = document.createElement('article');
   card.className = compact ? 'gcard' : 'spot';
@@ -10708,27 +10616,6 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
             '<div class="var-head"><span class="var-label">Under the hood</span><span class="var-pick skin-pick"></span></div>' +
             '<div class="skin-tabs" role="tablist" aria-label="Under the hood — pick a system"></div>' +
             '<ul class="skin-facts"></ul>' +
-          '</div>' +
-        '</div>' +
-        /* Comments live with the card, on floor cards and Full
-           Garage cards alike: the same collapsible format as Swap
-           car / Under the hood. The panel shows this car's top 5
-           approved photo comments and a held-for-review form —
-           a posted comment never appears publicly until it is
-           approved in the review queue. */
-        '<div class="cm-block">' +
-          '<button type="button" class="cm-toggle" aria-expanded="false"><span>Comments</span><span class="cm-toggle-sub"><span class="cm-count" hidden>0</span><span class="cm-chev">&#9662;</span></span></button>' +
-          '<div class="cm-panel hide">' +
-            '<div class="cm-list"></div>' +
-            '<p class="cm-empty">No comments yet — be the first.</p>' +
-            '<div class="cm-held" hidden></div>' +
-            '<form class="cm-form">' +
-              '<input class="feed-input cm-name" type="text" maxlength="60" placeholder="Name (optional)" autocomplete="off" aria-label="Your name (optional)">' +
-              '<textarea class="feed-input cm-text" required maxlength="600" rows="3" placeholder="Say something about this car&hellip;" autocomplete="off" aria-label="Your comment"></textarea>' +
-              '<div class="feed-done cm-done" role="status"></div>' +
-              '<button type="submit" class="feed-submit cm-submit">Post comment</button>' +
-              '<p class="feed-note cm-note">Comments are held for review — nothing goes public until it&rsquo;s approved.</p>' +
-            '</form>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -10993,121 +10880,6 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var open = skinPanel.classList.toggle('hide') === false;
       skinToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (hooks && hooks.onToggle) hooks.onToggle();
-    });
-  }
-  /* ---------- Comments: this car's top 5 approved photo comments
-     plus a held-for-review form. The approved list is subscribed
-     only while the panel is open (and re-subscribed when the card
-     swaps to another car), so a closed card holds no listener.
-     Signed in, a post writes to the review queue as a pending
-     photo-comment; signed out, it is held in this tab only —
-     shown back to its author below, marked held, sent nowhere and
-     never shown as public. All visitor text is escaped before it
-     reaches the panel. */
-  var cmToggle = card.querySelector('.cm-toggle');
-  var cmPanel = card.querySelector('.cm-panel');
-  var cmList = card.querySelector('.cm-list');
-  var cmEmpty = card.querySelector('.cm-empty');
-  var cmCount = card.querySelector('.cm-count');
-  var cmHeld = card.querySelector('.cm-held');
-  var cmForm = card.querySelector('.cm-form');
-  var cmNameEl = card.querySelector('.cm-name');
-  var cmTextEl = card.querySelector('.cm-text');
-  var cmDone = card.querySelector('.cm-done');
-  var cmUnsub = null;
-  var cmHeldLocal = [];
-  /* the toggle's count badge is fed by the room-wide approved
-     counts (see registerCmCountBadge above), refreshed whenever
-     this card swaps to another car */
-  registerCmCountBadge(function(){ return currentId; }, cmCount);
-  function refreshCmBadge(){ applyCmCountBadge(cmCount, currentId); }
-  function cmEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  var CM_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
-  function renderCmList(list){
-    list = list || [];
-    if (cmEmpty) cmEmpty.style.display = list.length ? 'none' : '';
-    if (!cmList) return;
-    cmList.innerHTML = list.map(function(c){
-      var liked = !!(window.TrophyCloud && window.TrophyCloud.hasLikedComment && window.TrophyCloud.hasLikedComment(c.uid));
-      return '<div class="cm-item">' +
-        '<div class="cm-item-head"><span class="cm-author">' + cmEsc(c.name || 'Visitor') + '</span></div>' +
-        '<p class="cm-body">' + cmEsc(c.note) + '</p>' +
-        '<button type="button" class="cm-like' + (liked ? ' liked' : '') + '" data-like="' + cmEsc(c.uid) + '" aria-label="Like this comment">' + CM_HEART + '<span class="cm-like-n">' + (c.likes || 0) + '</span></button>' +
-      '</div>';
-    }).join('');
-  }
-  function renderCmHeld(){
-    if (!cmHeld) return;
-    if (!cmHeldLocal.length){ cmHeld.hidden = true; cmHeld.innerHTML = ''; return; }
-    cmHeld.hidden = false;
-    cmHeld.innerHTML = '<p class="cm-held-title">Held in this tab — not public, not sent anywhere</p>' + cmHeldLocal.map(function(c){
-      return '<div class="cm-item cm-item-held">' +
-        '<div class="cm-item-head"><span class="cm-author">' + cmEsc(c.name) + '</span><span class="cm-held-tag">Held</span></div>' +
-        '<p class="cm-body">' + cmEsc(c.note) + '</p>' +
-      '</div>';
-    }).join('');
-  }
-  function stopCmSub(){
-    if (cmUnsub){ try { cmUnsub(); } catch(e){} cmUnsub = null; }
-  }
-  function startCmSub(){
-    stopCmSub();
-    if (!window.TrophyCloud || !window.TrophyCloud.subscribePhotoComments){ renderCmList([]); return; }
-    cmUnsub = window.TrophyCloud.subscribePhotoComments(currentId, function(list){ renderCmList(list); });
-    if (!cmUnsub) renderCmList([]);
-  }
-  function syncCommentsForCar(){
-    if (cmPanel && !cmPanel.classList.contains('hide')) startCmSub();
-  }
-  if (cmToggle && cmPanel){
-    cmToggle.addEventListener('click', function(){
-      var open = cmPanel.classList.toggle('hide') === false;
-      cmToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      var chev = cmToggle.querySelector('.cm-chev');
-      if (chev) chev.innerHTML = open ? '&#9652;' : '&#9662;';
-      if (open) startCmSub(); else stopCmSub();
-      if (hooks && hooks.onToggle) hooks.onToggle();
-    });
-  }
-  if (cmList){
-    cmList.addEventListener('click', function(e){
-      var b = e.target && e.target.closest ? e.target.closest('[data-like]') : null;
-      if (!b) return;
-      if (!window.TrophyCloud || !window.TrophyCloud.likePhotoComment) return;
-      var id = b.getAttribute('data-like');
-      window.TrophyCloud.likePhotoComment(id).then(function(){
-        var n = b.querySelector('.cm-like-n');
-        if (n) n.textContent = (parseInt(n.textContent, 10) || 0) + 1;
-        b.classList.add('liked');
-      }).catch(function(){ /* already liked here, or the write was refused — the live count stays as it was */ });
-    });
-  }
-  if (cmForm){
-    cmForm.addEventListener('submit', function(e){
-      e.preventDefault();
-      var text = cmTextEl.value.trim();
-      if (!text){ cmTextEl.focus(); return; }
-      var author = cmNameEl.value.trim() || 'Visitor';
-      function finishCm(msg){
-        cmDone.textContent = msg;
-        cmDone.classList.add('on');
-        cmForm.reset();
-        cmTextEl.focus();
-      }
-      var signedIn = !!(window.TrophyCloud && window.TrophyCloud.currentUser && window.TrophyCloud.currentUser());
-      if (signedIn && window.TrophyCloud.submitFeedback){
-        window.TrophyCloud.submitFeedback({ kind:'photo-comment', name: author, note: text, cardId: currentId }).then(function(){
-          finishCm('Thanks — your comment is held for review. It appears here once it\u2019s approved.');
-        }).catch(function(){
-          cmHeldLocal.unshift({ name: author, note: text });
-          renderCmHeld();
-          finishCm('Held in this tab only — the cloud save did not go through, so it was not sent anywhere.');
-        });
-        return;
-      }
-      cmHeldLocal.unshift({ name: author, note: text });
-      renderCmHeld();
-      finishCm('Held for review in this tab only — sign in to send it to the review queue. Nothing here is public.');
     });
   }
   var skinTabs = card.querySelector('.skin-tabs');
@@ -11711,8 +11483,6 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     renderCfg();
     renderSwapSpec();
     renderSkin();
-    syncCommentsForCar();
-    refreshCmBadge();
     var stagedApply = expandTurn(car);
     viewer.setCar(stagedApply);
     renderMoreAngles(stagedApply.extras || []);
@@ -19317,131 +19087,6 @@ document.addEventListener('keydown', function(e){
         }, function(){ cb([]); });
       } catch(e){ return null; }
     },
-    /* Which photo-comment read path is live: 'direct' once the
-       combined query below delivers, 'fallback' once it has errored
-       and the cardId-only query took over. Readable from the console
-       for diagnosis; starts null. */
-    photoCommentsMode: null,
-    /* The public top 5 for one card: approved photo comments for
-       that cardId, most-liked first. The combined where + orderBy
-       needs a composite index in Firestore; if that query errors
-       (missing index, or rules that refuse it), fall back to a
-       cardId + status query — status still filtered on the server,
-       so held comments are never delivered here — and sort/limit
-       in the browser instead, so the panel still works.
-       TrophyCloud.photoCommentsMode says which path served the
-       data. */
-    subscribePhotoComments: function(cardId, cb){
-      if (!db || !cardId) return null;
-      var self = this;
-      var unsubs = [];
-      var dead = false;
-      function track(u){
-        if (typeof u !== 'function') return;
-        if (dead){ try { u(); } catch(e){} } else unsubs.push(u);
-      }
-      function toComment(doc){
-        var d = doc.data() || {};
-        var ts = d.ts;
-        if (ts && typeof ts.toMillis === 'function') ts = ts.toMillis();
-        if (typeof ts !== 'number' || !isFinite(ts)) ts = 0;
-        return { uid: doc.id, name: d.name || 'Visitor', note: d.note || '',
-                 likes: (typeof d.likes === 'number' && isFinite(d.likes)) ? d.likes : 0, ts: ts };
-      }
-      function startFallback(){
-        self.photoCommentsMode = 'fallback';
-        try {
-          /* the fallback still filters status on the server
-             (equality filters only, so no composite index is
-             needed): pending and denied comments are held for
-             review and must never be delivered to a visitor's
-             browser — only the kind check and the sort/limit
-             happen here, over approved docs alone */
-          track(db.collection('feedback').where('cardId', '==', cardId).where('status', '==', 'approved').onSnapshot(function(snap){
-            var out = [];
-            snap.forEach(function(doc){
-              var d = doc.data() || {};
-              if (d.kind === 'photo-comment' && d.status === 'approved') out.push(toComment(doc));
-            });
-            out.sort(function(a, b){ return (b.likes - a.likes) || (b.ts - a.ts); });
-            cb(out.slice(0, 5));
-          }, function(){ cb([]); }));
-        } catch(e){ cb([]); }
-      }
-      try {
-        track(db.collection('feedback')
-          .where('kind', '==', 'photo-comment')
-          .where('cardId', '==', cardId)
-          .where('status', '==', 'approved')
-          .orderBy('likes', 'desc')
-          .limit(5)
-          .onSnapshot(function(snap){
-            self.photoCommentsMode = 'direct';
-            var out = [];
-            snap.forEach(function(doc){ out.push(toComment(doc)); });
-            cb(out);
-          }, function(){ startFallback(); }));
-      } catch(e){ startFallback(); }
-      return function(){
-        dead = true;
-        unsubs.forEach(function(u){ try { u(); } catch(e){} });
-        unsubs = [];
-      };
-    },
-    /* Approved-comment counts for every card at once: kind and
-       status are both filtered on the server (equality filters
-       only, so no composite index is needed) — pending and denied
-       comments are held for review and are never delivered to a
-       visitor's browser; only approved docs arrive here, tallied
-       per cardId. The room keeps ONE subscription to this for all
-       its cards, so each card's Comments toggle can carry its
-       car's true approved total — not just the length of its
-       top-5 list. */
-    subscribePhotoCommentCounts: function(cb){
-      if (!db) return null;
-      try {
-        return db.collection('feedback').where('kind', '==', 'photo-comment').where('status', '==', 'approved').onSnapshot(function(snap){
-          var counts = {};
-          snap.forEach(function(doc){
-            var d = doc.data() || {};
-            if (d.status === 'approved' && d.cardId) counts[d.cardId] = (counts[d.cardId] || 0) + 1;
-          });
-          cb(counts);
-        }, function(){ cb({}); });
-      } catch(e){ return null; }
-    },
-    /* One like per browser per comment: the liked ids live in this
-       browser's local storage, and the count itself is a server-side
-       increment so totals stay true across visitors. If the write
-       is refused, the local guard rolls back so the visitor is not
-       locked out of a like that never landed. */
-    hasLikedComment: function(id){
-      try {
-        var liked = JSON.parse(window.localStorage.getItem('tr-liked-comments') || '[]');
-        return Array.isArray(liked) && liked.indexOf(id) !== -1;
-      } catch(e){ return false; }
-    },
-    likePhotoComment: function(id){
-      if (!db || !id) return Promise.reject(new Error('likes unavailable'));
-      var KEY = 'tr-liked-comments';
-      var liked = [];
-      try { liked = JSON.parse(window.localStorage.getItem(KEY) || '[]'); if (!Array.isArray(liked)) liked = []; } catch(e){ liked = []; }
-      if (liked.indexOf(id) !== -1) return Promise.reject(new Error('already liked'));
-      liked.push(id);
-      try { window.localStorage.setItem(KEY, JSON.stringify(liked)); } catch(e){}
-      return db.collection('feedback').doc(id).update({
-        likes: firebase.firestore.FieldValue.increment(1)
-      }).catch(function(err){
-        try {
-          var cur = JSON.parse(window.localStorage.getItem(KEY) || '[]');
-          if (Array.isArray(cur)){
-            var ix = cur.indexOf(id);
-            if (ix !== -1){ cur.splice(ix, 1); window.localStorage.setItem(KEY, JSON.stringify(cur)); }
-          }
-        } catch(e){}
-        throw err;
-      });
-    },
     updateFeedbackStatus: function(id, status){
       if (!db || !currentUser) return Promise.reject(new Error('not signed in'));
       return db.collection('feedback').doc(id).update({ status: status });
@@ -19913,15 +19558,15 @@ document.addEventListener('keydown', function(e){
       <div>
         <div class="feed-kicker">Suggest a car</div>
         <h2 class="feed-title" id="feedTitle">Want to see a car here?</h2>
-        <p class="feed-sub">Add a photo and the car's name. It lands in the review queue below — nothing becomes a card until it&rsquo;s approved.</p>
+        <p class="feed-sub">Photo, car name, and comment all go in one spot below — send any one of them, or all three together. Everything lands in the review queue together, and nothing becomes a card or goes public until it&rsquo;s approved.</p>
       </div>
       <button type="button" class="feed-close" id="feedClose" aria-label="Close suggestions">×</button>
     </div>
 
     <form class="feed-form" id="feedForm">
       <div>
-        <label class="feed-label" for="feedName">Car name *</label>
-        <input class="feed-input" id="feedName" type="text" required maxlength="90" placeholder="e.g. Ferrari F40" autocomplete="off">
+        <label class="feed-label" for="feedName">Car name (optional)</label>
+        <input class="feed-input" id="feedName" type="text" maxlength="90" placeholder="e.g. Ferrari F40" autocomplete="off">
       </div>
       <div>
         <label class="feed-label" for="feedNote">Spec, trim or why it belongs (optional)</label>
@@ -19940,9 +19585,13 @@ document.addEventListener('keydown', function(e){
           </span>
         </label>
       </div>
+      <div>
+        <label class="feed-label" for="feedCommentBody">Comment (optional)</label>
+        <textarea class="feed-input" id="feedCommentBody" maxlength="600" rows="3" placeholder="See something that doesn&rsquo;t look right — colors, pricing, facts, pictures — or anything else?" autocomplete="off"></textarea>
+      </div>
       <div class="feed-done" id="feedDone" role="status"></div>
       <button type="submit" class="feed-submit">Send for approval</button>
-      <p class="feed-note" id="feedNoteSuggest">Suggestions are held in this tab's review queue for this visit. Use Download on a request below if you need to keep or share it beyond this tab.</p>
+      <p class="feed-note" id="feedNoteSuggest">Suggestions and comments are held in this tab's review queue for this visit. Use Download on a request below if you need to keep or share it beyond this tab.</p>
     </form>
 
     <section class="feed-share" aria-label="Share my floor">
@@ -19966,20 +19615,6 @@ document.addEventListener('keydown', function(e){
         </div>
       </div>
       <p class="feed-share-msg" id="feedShareMsg" aria-live="polite"></p>
-    </section>
-
-    <section class="feed-comment" aria-label="Leave a comment">
-      <h3>Leave a comment</h3>
-      <p class="feed-comment-sub">See something that doesn&rsquo;t look right — colors, pricing, facts, pictures — or anything else you&rsquo;d like to see on this platform? Let me know!</p>
-      <form class="feed-form feed-comment-form" id="feedCommentForm">
-        <div>
-          <label class="feed-label" for="feedCommentText">Comment</label>
-          <textarea class="feed-input" id="feedCommentText" required maxlength="600" rows="3" placeholder="Type a comment&hellip;" autocomplete="off"></textarea>
-        </div>
-        <div class="feed-done" id="feedCommentDone" role="status"></div>
-        <button type="submit" class="feed-submit">Add to the review queue</button>
-        <p class="feed-note" id="feedNoteComment">Comments are held in this tab's review queue for this visit, alongside car suggestions.</p>
-      </form>
     </section>
 
     <section class="feed-donate" aria-label="Donate">
@@ -20015,9 +19650,7 @@ document.addEventListener('keydown', function(e){
   var dropTitle = document.getElementById('feedDropTitle');
   var dropSub = document.getElementById('feedDropSub');
   var doneEl = document.getElementById('feedDone');
-  var commentForm = document.getElementById('feedCommentForm');
-  var commentEl = document.getElementById('feedCommentText');
-  var commentDoneEl = document.getElementById('feedCommentDone');
+  var commentFieldEl = document.getElementById('feedCommentBody');
   var queueEl = document.getElementById('feedQueue');
   var emptyEl = document.getElementById('feedEmpty');
   var countEl = document.getElementById('feedQueueCount');
@@ -20039,9 +19672,7 @@ document.addEventListener('keydown', function(e){
     var signed = !!cloudUser();
     var admin = cloudIsAdmin();
     var n1 = document.getElementById('feedNoteSuggest');
-    var n2 = document.getElementById('feedNoteComment');
-    if (n1) n1.textContent = signed ? 'Suggestions go to the review queue when sent.' : 'Suggestions are held in this tab\'s review queue for this visit. Use Download on a request below if you need to keep or share it beyond this tab.';
-    if (n2) n2.textContent = signed ? 'Comments go to the review queue when sent.' : 'Comments are held in this tab\'s review queue for this visit, alongside car suggestions.';
+    if (n1) n1.textContent = signed ? 'Suggestions and comments go to the review queue when sent.' : 'Suggestions and comments are held in this tab\'s review queue for this visit. Use Download on a request below if you need to keep or share it beyond this tab.';
     if (emptyEl) emptyEl.textContent = admin ? feedEmptyDefault : (signed ? 'Submissions go to the review queue.' : feedEmptyDefault);
   }
   function startCloudQueue(){
@@ -20220,14 +19851,29 @@ document.addEventListener('keydown', function(e){
     });
   });
 
+  /* One merged submit for the whole panel: photo, car name, and
+     comment all live in this one form. A car name or a photo makes
+     a 'car' suggestion entry; a comment makes a 'comment' entry —
+     one submit can create both, and each goes through the same
+     path as before (signed in: TrophyCloud.submitFeedback;
+     signed out: a pending entry in this tab's queue below).
+     Nothing goes public until it is approved in the queue. */
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var name = nameEl.value.trim();
-    if (!name) { nameEl.focus(); return; }
     var noteVal = noteEl.value.trim();
+    var commentText = commentFieldEl.value.trim();
     var savedPhoto = photoData;
-    function finishSubmit(msg){
-      doneEl.textContent = msg;
+    var wantCar = !!(name || savedPhoto);
+    var wantComment = !!commentText;
+    if (!wantCar && !wantComment){ nameEl.focus(); return; }
+    var carName = name || 'Photo suggestion';
+    function finishSubmit(cloudMissed){
+      var parts = [];
+      if (wantCar) parts.push('“' + carName + '”');
+      if (wantComment) parts.push('your comment');
+      doneEl.textContent = 'Sent for approval — ' + parts.join(' and ') + ' in the review queue' +
+        (cloudMissed ? ' in this tab — the cloud save did not go through.' : '. Nothing goes public until it\u2019s approved.');
       doneEl.classList.add('on');
       form.reset();
       thumb.classList.remove('on'); thumb.removeAttribute('src');
@@ -20236,52 +19882,33 @@ document.addEventListener('keydown', function(e){
       photoData = null;
       nameEl.focus();
     }
-    if (cloudUser() && window.TrophyCloud && window.TrophyCloud.submitFeedback){
-      window.TrophyCloud.submitFeedback({ kind:'car', name: name, note: noteVal, img: savedPhoto }).then(function(){
-        finishSubmit('“' + name + '” is in the review queue.');
-      }).catch(function(){
-        var fallbackReq = { uid: Date.now() + '-' + (++seq), name: name, note: noteVal, img: savedPhoto, status: 'pending', ts: Date.now(), cardId: null };
-        requests.unshift(fallbackReq);
-        renderQueue();
-        finishSubmit('“' + name + '” is in the queue in this tab — the cloud save did not go through.');
-      });
-      return;
-    }
-    var req = { uid: Date.now() + '-' + (++seq), name: name, note: noteVal, img: savedPhoto, status: 'pending', ts: Date.now(), cardId: null };
-    requests.unshift(req);
-    renderQueue();
-    finishSubmit('“' + name + '” is in the queue — it can be approved or denied just below. Approving creates its card in the Full Garage.');
-  });
-
-  /* General comments join the same tab-only review queue as car
-     suggestions: pending on arrival, counted on the same badge,
-     reviewed or denied in the same list — and, like suggestions,
-     they stay in this tab and are not sent anywhere. */
-  commentForm.addEventListener('submit', function(e){
-    e.preventDefault();
-    var text = commentEl.value.trim();
-    if (!text) { commentEl.focus(); return; }
-    function finishComment(msg){
-      commentDoneEl.textContent = msg;
-      commentDoneEl.classList.add('on');
-      commentForm.reset();
-      commentEl.focus();
+    function pushLocal(entry){
+      requests.unshift(entry);
+      renderQueue();
     }
     if (cloudUser() && window.TrophyCloud && window.TrophyCloud.submitFeedback){
-      window.TrophyCloud.submitFeedback({ kind:'comment', name:'Comment', note: text, img: null }).then(function(){
-        finishComment('Thanks — that comment is in the review queue.');
-      }).catch(function(){
-        var fallbackReq = { uid: Date.now() + '-' + (++seq), kind: 'comment', name: 'Comment', note: text, img: null, status: 'pending', ts: Date.now(), cardId: null };
-        requests.unshift(fallbackReq);
-        renderQueue();
-        finishComment('Thanks — that comment is in the review queue in this tab only — the cloud save did not go through.');
-      });
+      var pending = (wantCar ? 1 : 0) + (wantComment ? 1 : 0);
+      var missed = false;
+      function step(){ if (--pending <= 0) finishSubmit(missed); }
+      if (wantCar){
+        window.TrophyCloud.submitFeedback({ kind:'car', name: carName, note: noteVal, img: savedPhoto }).then(step).catch(function(){
+          missed = true;
+          pushLocal({ uid: Date.now() + '-' + (++seq), kind: 'car', name: carName, note: noteVal, img: savedPhoto, status: 'pending', ts: Date.now(), cardId: null });
+          step();
+        });
+      }
+      if (wantComment){
+        window.TrophyCloud.submitFeedback({ kind:'comment', name: 'Comment', note: commentText, img: null }).then(step).catch(function(){
+          missed = true;
+          pushLocal({ uid: Date.now() + '-' + (++seq), kind: 'comment', name: 'Comment', note: commentText, img: null, status: 'pending', ts: Date.now(), cardId: null });
+          step();
+        });
+      }
       return;
     }
-    var req = { uid: Date.now() + '-' + (++seq), kind: 'comment', name: 'Comment', note: text, img: null, status: 'pending', ts: Date.now(), cardId: null };
-    requests.unshift(req);
-    renderQueue();
-    finishComment('Thanks — that comment is in the review queue just below, in this tab only.');
+    if (wantCar) pushLocal({ uid: Date.now() + '-' + (++seq), kind: 'car', name: carName, note: noteVal, img: savedPhoto, status: 'pending', ts: Date.now(), cardId: null });
+    if (wantComment) pushLocal({ uid: Date.now() + '-' + (++seq), kind: 'comment', name: 'Comment', note: commentText, img: null, status: 'pending', ts: Date.now(), cardId: null });
+    finishSubmit(false);
   });
 
   /* ---------- Share my floor ----------
