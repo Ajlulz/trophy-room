@@ -8,6 +8,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://mediapool.bmwgroup.com https://spots.ag https://www.westcoastexoticcars.com; media-src 'self'; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://trophy-room-7a84e.firebaseapp.com; frame-src https://trophy-room-7a84e.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.paypal.com https://www.paypal.me; form-action 'none'; base-uri 'self'; object-src 'none'; worker-src 'none'">
 <link rel="icon" href="data:,">
 <title>Trophy Room</title>
+<script>
+  /* Reload hold: the room stays hidden (body.tr-resolving) until
+     the signed-in configuration is resolved and applied, so no
+     intermediate lineup is ever painted on a reload. __trReveal
+     lifts the hold; the timer is the fallback — signed-out
+     visitors, and slow or failed auth / cloud reads, get the
+     stock room promptly regardless. */
+  window.__trReveal = function(){
+    window.__trRevealed = true;
+    if (document.body) document.body.classList.remove('tr-resolving');
+  };
+  document.addEventListener('DOMContentLoaded', function(){ if (window.__trRevealed) window.__trReveal(); });
+  setTimeout(function(){ window.__trReveal(); }, 4000);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700&family=Marcellus&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -160,6 +174,17 @@
   .toolbar:not(.auth-in) .support-wrap{margin-left:auto}
   .toolbar.auth-in .auth-control{margin-left:auto}
   .auth-status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:.06em}
+  /* reload hold: until the signed-in configuration is resolved
+     and applied, the floor, the comparison, the stages and the
+     value bar stay invisible — the first paint of the room is
+     already the resolved room, never an intermediate lineup.
+     The head script's timed fallback lifts the hold for
+     signed-out visitors and slow or failed auth / cloud reads,
+     so nobody stares at a hidden floor. */
+  body.tr-resolving #floor,
+  body.tr-resolving #cmpSheets,
+  body.tr-resolving #stagesList,
+  body.tr-resolving #budgetBar{visibility:hidden}
   .auth-control .ghost-btn{padding:9px 15px;font-size:12.5px;white-space:nowrap;background:var(--panel)}
   .support-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--gold);border-color:rgba(200,164,104,.45);padding:9px 15px;font-size:12.5px;white-space:nowrap;background:var(--panel)}
   .support-link:hover{color:var(--gold);border-color:var(--gold);background:rgba(200,164,104,.08)}
@@ -2795,7 +2820,7 @@
 
 </style>
 </head>
-<body class="full-width">
+<body class="full-width tr-resolving">
 <div class="wrap">
 
   <header>
@@ -9681,6 +9706,8 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   var shownA = -1, shownB = -1;   // frame indices currently on each layer
   var wantA = '', wantB = '';     // the exact src each layer is meant to hold
   var readyA = '', readyB = '';   // the src each layer has actually finished loading
+  var presentedA = '';       // the src the base layer's own load event last confirmed — the only proof the layer is actually PRESENTING that photo (see SWAP HOLD in render)
+  var swapHoldSince = 0;     // when the current swap hold began (ms), 0 = no hold running
   var frameReady = {}, frameLoading = {}, frameFailed = {};   // per-photo load state for this card's turns, keyed by clean URL (see PRELOAD THE TURN below)
   var preloadHeld = [];        // preload Image objects, held until they settle so a request is never dropped half-way
   var pendingPhoto = null;     // a More-angles extra still loading — the stage holds its current photo until the extra is ready (see showPhoto)
@@ -9834,7 +9861,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      card the visitor has dragged (which never ticks again) gets
      its finished photo this way too */
   la.addEventListener('load', function(){
-    if (la.naturalWidth){ readyA = cleanPhotoUrl(la.getAttribute('src') || ''); if (readyA) frameReady[readyA] = true; }
+    if (la.naturalWidth){ readyA = cleanPhotoUrl(la.getAttribute('src') || ''); presentedA = readyA; if (readyA) frameReady[readyA] = true; }
     render();
   });
   lb.addEventListener('load', function(){
@@ -9932,6 +9959,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     var rad = theta * Math.PI / 180;
     var domIdx = 0, tintKeys = [];
     var fitA = '', fitB = '';
+    var swapHold = false;
     if (n > 1){
       var step = 360 / n;
       var ft = deg / step;
@@ -9966,9 +9994,39 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
         i0 = shownA; i1 = shownA; bt = 0; ease = 0;
         sA = srcFor(i0); sB = sA;
       }
+      /* SWAP HOLD — the previous-image flash, measured Dec 13:
+         sampling every floor card's layers at ~10 ms across the
+         shared clock's rollovers showed the base layer sitting at
+         full opacity PRESENTING the previous photo for 5–180 ms
+         after each sector rollover (all six cards; worst when the
+         whole floor rolls over together). The mechanism: at the
+         rollover the base layer is assigned the photo the blend
+         layer has just finished fading in, and the blend layer is
+         reassigned and faded out in the same render — but an
+         <img> keeps presenting its previous bitmap until the new
+         src has loaded and painted ON THAT ELEMENT, and checkReady
+         cannot see the gap (the photo is in the preload cache, so
+         the layer reads "ready" the instant it is assigned). With
+         the blend layer gone, that gap paints the PREVIOUS photo
+         again for a split second: the flash. It bites hardest on
+         the biggest frames, whose presentation lands a beat later.
+         So while the base layer has not yet presented the incoming
+         photo (presentedA — set only by its own load event), the
+         blend layer, which is already presenting that very photo,
+         keeps its src and is pinned fully visible at the end of
+         this render; the base layer's load render completes the
+         handoff before the next paint, so the old photo can never
+         reappear. A failed photo never holds (the guard owns it),
+         and a 1.5 s cap releases the hold into the normal path. */
+      var csA2 = cleanPhotoUrl(sA);
+      if (shownB !== -1 && shownB === i0 && wantB === sA && presentedA !== csA2 && !frameFailed[csA2] && !la.dataset.fbkDone && urlReady(sA)){
+        if (!swapHoldSince) swapHoldSince = performance.now();
+        if (performance.now() - swapHoldSince < 1500) swapHold = true;
+      }
+      if (!swapHold) swapHoldSince = 0;
       if (shownA !== i0 || wantA !== sA){ la.src = sA; wantA = sA; shownA = i0; noteSrc(la, sA); if (ba.getAttribute('src') !== sA) ba.src = sA; }
       else if (la.complete && la.naturalWidth === 0 && healDue(la, healA)){ healA = performance.now(); reheal(la, sA); }
-      if (shownB !== i1 || wantB !== sB){ lb.src = sB; wantB = sB; shownB = i1; noteSrc(lb, sB); if (bb.getAttribute('src') !== sB) bb.src = sB; }
+      if (shownB !== i1 || wantB !== sB){ if (!swapHold){ lb.src = sB; wantB = sB; shownB = i1; noteSrc(lb, sB); if (bb.getAttribute('src') !== sB) bb.src = sB; } }
       else if (lb.complete && lb.naturalWidth === 0 && lb.getAttribute('src') && healDue(lb, healB)){ healB = performance.now(); reheal(lb, sB); }
       la.style.objectPosition = photoPosFor(frames[i0]);
       lb.style.objectPosition = photoPosFor(frames[i1]);
@@ -10056,6 +10114,19 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
        under a cover photo there is no letterbox to fill */
     ba.style.opacity = (fitA === 'contain' && ba.naturalWidth > 0) ? la.style.opacity : '0';
     bb.style.opacity = (fitB === 'contain' && bb.naturalWidth > 0) ? lb.style.opacity : '0';
+    if (swapHold){
+      /* the blend layer is already presenting the incoming base
+         photo — it stays the visible layer, wearing the base
+         frame's own fit / position / flip, until the base layer
+         presents the same photo and the hold releases */
+      la.style.opacity = '0';
+      lb.style.opacity = '1';
+      lb.style.objectFit = fitA;
+      lb.style.objectPosition = photoPosFor(frames[i0]);
+      lb.style.transform = (flips[i0] ? 'scaleX(-1) ' : '') + 'scale(' + (fitA === 'contain' ? 1 : 1.006).toFixed(4) + ')';
+      ba.style.opacity = (fitA === 'contain' && ba.naturalWidth > 0) ? '1' : '0';
+      bb.style.opacity = '0';
+    }
     updateLoading();
     var shScale = 0.95 + 0.09 * Math.abs(Math.sin(rad));
     shadowEl.style.transform = 'translateX(-50%) scaleX(' + shScale.toFixed(3) + ')';
@@ -10209,7 +10280,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     delete lb.dataset.tries;
     healA = performance.now(); healB = performance.now();   // heal clocks measure from this car's arrival
     wantA = ''; wantB = '';
-    readyA = ''; readyB = '';   // nothing this car shows counts as loaded until it loads — the previous car's photo is cleared, never carried over (see NO STALE PHOTOS)
+    readyA = ''; readyB = ''; presentedA = ''; swapHoldSince = 0;   // nothing this car shows counts as loaded until it loads — the previous car's photo is cleared, never carried over (see NO STALE PHOTOS)
     frameStatus = {};
     lastSide = null;
     shownA = -1; shownB = -1;
@@ -10378,7 +10449,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
            getAngle:function(){ return ((theta % 360) + 360) % 360; },
            setAngle:setAngleDeg,
            nextAngle:nextAngle,
-           setSpinning:function(v){ spinning = !!v; },
+           setSpinning:function(v){ spinning = !!v; if (!spinning) snapToSolid(); },   // stopping mid-blend settles on one solid photo — a paused card never freezes on the double-exposed ghost frame
            isSpinning:function(){ return spinning; },
            showPhoto:showPhoto,
            /* the More-angles panel closed: if an extra is up, the
@@ -14201,7 +14272,10 @@ function syncAutorotateBtn(entry){
   if (!b) return;
   var stopped = entry.isSpinning ? !entry.isSpinning() : false;
   b.classList.toggle('is-stopped', stopped);
-  b.setAttribute('aria-pressed', stopped ? 'false' : 'true');
+  /* aria-pressed tracks the PAUSE toggle the button's name offers:
+     pressed exactly when the card is paused, unpressed while it
+     turns — the gold fill keeps its own rule (gold = spinning) */
+  b.setAttribute('aria-pressed', stopped ? 'true' : 'false');
   var label = stopped ? 'Resume this car\u2019s auto-rotate' : 'Pause this car\u2019s auto-rotate';
   b.setAttribute('aria-label', label);
   b.setAttribute('title', label);
@@ -19574,6 +19648,9 @@ document.addEventListener('keydown', function(e){
         cleanCompare.forEach(function(id){ cmpSel.push(id); });
         renderCompare();
       }
+      /* the signed-in configuration is now on screen — lift the
+         reload hold so this is the first state ever painted */
+      if (window.__trReveal) window.__trReveal();
     } catch(e){}
     setTimeout(function(){
       cloudApplying = false;
@@ -19661,7 +19738,7 @@ document.addEventListener('keydown', function(e){
     try { ref.set(upload).catch(function(){}); } catch(e){}
   }
   function loadRoomForUser(user){
-    if (!db) { cloudApplying = false; return; }
+    if (!db) { cloudApplying = false; if (window.__trReveal) window.__trReveal(); return; }
     cloudApplying = true;
     var ref = db.collection('rooms').doc(user.uid);
     ref.get().then(function(snap){
@@ -19719,11 +19796,17 @@ document.addEventListener('keydown', function(e){
            stages — rather than being emptied */
         cloudApplying = false;
       }
+      /* every branch above leaves the resolved room on screen
+         (applyRoomPayload already lifted the hold on its own
+         path; this covers the migration and nothing-saved
+         branches) — the first paint is the resolved room */
+      if (window.__trReveal) window.__trReveal();
     }).catch(function(){
       /* offline or unreadable cloud record: keep the room
          exactly as the browser save restored it — never blank
          saved stages over a failed read */
       cloudApplying = false;
+      if (window.__trReveal) window.__trReveal();
     });
   }
 
@@ -19799,6 +19882,9 @@ document.addEventListener('keydown', function(e){
         } catch(e){}
         try { localRestoring = false; } catch(e){}
       }
+      /* signed-out state is resolved — the room on screen is
+         final, so lift the reload hold */
+      if (window.__trReveal) window.__trReveal();
     }
   }
   if (fbReady && auth){
@@ -19822,6 +19908,7 @@ document.addEventListener('keydown', function(e){
     }, function(){
       authResolved = true;
       updateAuthUI();
+      if (window.__trReveal) window.__trReveal();
     });
   }
 })();
