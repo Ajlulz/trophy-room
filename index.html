@@ -149,8 +149,13 @@
   .seg button{
     appearance:none;border:0;cursor:pointer;background:transparent;color:var(--muted);
     font:500 13px 'Archivo',sans-serif;letter-spacing:.04em;padding:9px 18px;border-radius:999px;
-    transition:background .45s var(--ease),color .45s var(--ease);
+    /* the view tabs breathe slowly on hover — a long, soft ease
+       rather than a snap, so moving across Trophy Room / Full
+       Garage / Compare / Stages feels unhurried */
+    transition:background 1s cubic-bezier(.22,1,.36,1),color 1s cubic-bezier(.22,1,.36,1);
   }
+  .seg button:hover{color:var(--text)}
+  .seg button[aria-pressed="true"]:hover{color:#141005}
   .seg button[aria-pressed="true"]{background:var(--gold);color:#141005}
   .seg button:focus-visible, .ghost-btn:focus-visible, select:focus-visible, input[type=range]:focus-visible, .grip:focus-visible{
     outline:2px solid var(--gold);outline-offset:2px;
@@ -174,6 +179,29 @@
   .toolbar:not(.auth-in) .support-wrap{margin-left:auto}
   .toolbar.auth-in .auth-control{margin-left:auto}
   .auth-status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:.06em}
+  /* the signed-in bubble: just the first name in a gold-edged
+     pill on the bar's dark ground; the full name and Sign out
+     live in the dropdown it opens */
+  .auth-account{position:relative}
+  .auth-account[hidden]{display:none}
+  .auth-bubble{
+    appearance:none;cursor:pointer;background:var(--panel);color:var(--gold);
+    border:1px solid rgba(200,164,104,.45);border-radius:999px;padding:9px 16px;
+    font:600 12.5px 'Archivo',sans-serif;letter-spacing:.04em;white-space:nowrap;
+    transition:color 1s cubic-bezier(.22,1,.36,1),border-color 1s cubic-bezier(.22,1,.36,1),background 1s cubic-bezier(.22,1,.36,1);
+  }
+  .auth-bubble:hover{color:var(--text);border-color:var(--gold);background:rgba(200,164,104,.08)}
+  .auth-bubble:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .auth-menu{
+    position:absolute;top:calc(100% + 10px);right:0;z-index:600;min-width:210px;
+    background:#121216;border:1px solid var(--line);border-radius:14px;padding:14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);display:grid;gap:6px;justify-items:stretch;
+  }
+  .auth-menu[hidden]{display:none}
+  .auth-menu-name{font:600 14px 'Archivo',sans-serif;color:var(--text);letter-spacing:.02em}
+  .auth-menu-email{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:.04em;word-break:break-all}
+  .auth-menu-email:empty{display:none}
+  .auth-signout{margin-top:8px;justify-self:start}
   /* reload hold: until the signed-in configuration is resolved
      and applied, the floor, the comparison, the stages and the
      value bar stay invisible — the first paint of the room is
@@ -2836,9 +2864,15 @@
       <button id="btnStages" aria-pressed="false">Stages</button>
     </div>
     <div class="auth-control" id="authControl">
-      <span class="auth-status" id="authStatus" aria-live="polite"></span>
       <button type="button" class="ghost-btn" id="btnAuthSignIn">Sign in with Google</button>
-      <button type="button" class="ghost-btn" id="btnAuthSignOut" hidden>Sign out</button>
+      <div class="auth-account" id="authAccount" hidden>
+        <button type="button" class="auth-bubble" id="authBubble" aria-haspopup="true" aria-expanded="false" aria-controls="authMenu"><span id="authBubbleName">Account</span></button>
+        <div class="auth-menu" id="authMenu" hidden role="menu" aria-label="Account menu">
+          <div class="auth-menu-name" id="authMenuName"></div>
+          <div class="auth-menu-email" id="authMenuEmail"></div>
+          <button type="button" class="ghost-btn auth-signout" id="btnAuthSignOut" role="menuitem">Sign out</button>
+        </div>
+      </div>
     </div>
     <span class="support-wrap" id="supportWrap"><button type="button" class="ghost-btn support-link" id="btnSupport" aria-haspopup="true" aria-expanded="false" aria-controls="supportPanel" title="Support the Trophy Room via PayPal"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button><span class="support-panel" id="supportPanel" hidden><span class="support-chips" role="group" aria-label="Choose a support amount"><a class="support-chip" data-amount="10" href="https://www.paypal.me/AjashX/10" target="_blank" rel="noopener noreferrer" aria-pressed="false">$10</a><a class="support-chip" data-amount="25" href="https://www.paypal.me/AjashX/25" target="_blank" rel="noopener noreferrer" aria-pressed="true">$25</a><a class="support-chip" data-amount="50" href="https://www.paypal.me/AjashX/50" target="_blank" rel="noopener noreferrer" aria-pressed="false">$50</a></span><img class="support-qr" data-qr="10" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABjElEQVR4nO2Yu47EQAgEq0/+/1/uDYDx7CUbHUY368gaddBCPApkPnw/nwRfxT9W4EoQYxw/+6unOO1RXEQAEAhZgMX2OsVpXzxQJkXFwcjrdYrTdoXBMkLoSR9TFBJCrjx5zMejiguyVWTD0Kocd/qYorigqkOW5UiR+3WM0x6FNh6L2WIQ2+sUp338UbCxgmCMnSAyxWmjQhmTiIKjn9bwHeW0R2FZgsSxKhefyh/K/NCNYbKMfCifAqpOWlsMyrYyxWlbPBLT5W3abFQ2xWmfIgjMEg5KTVL1gf0j+VRZJqodhpUsU5y28ZiiNrKDcgNZBGSK006F4hhUyCEsyCE8y+lfK2q+VMVEKBa6y2OcdvKYFfwBWAliUpTNKKc9CoEWoxvsPAkdWS+xueS+D9FH7y13itO2eCR3xc4i1i7T6mOK4vd9fXHpOitPcdo4X97u60EkkSLn8emukB3gEclhH9hPN4WRslZy/OrQfX/baoPBCsx8ZDy2+zpU81g73hSnbfvcCB9fxUzFC7aCswpwG69NAAAAAElFTkSuQmCC" alt="QR code to send $10 via PayPal" width="168" height="168" hidden><img class="support-qr" data-qr="25" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABjklEQVR4nO2ZS3LDMAxDHzK5/5XRBUjZXWVVmVPF+dkKFzBGJEBa5sPx+hTwjfjHEW9QzowMyPXp1SlIt/GBAYRAYJCFe3UM0n18FA1GYcOhKKtjkO6PUChREuc5HEMiZCQA1e9DOB6NeEMVEAyWlcRZq2OQ7uOjNkNliYWstToG6Z6Ie6lY6mJxLU9Bui1C9SqNtZYCo1lId0VYpiyYVvZg4eP8xwtqh0RaLOh0sc7cHzJLY+JBJMWdeRbSv4/AbUdx0eJ1abCnIN1XT01okUtVVHb9UL8uQHEdbk7yfWb9iMxGYbwafdc/o5D+eUSlxkVDKS1l3k+bf0RforA2VmQlxVRH1g8570hLmzIL+8j6YdX9x5U5piwpdGL9yO0DTUUXE2/EMSXivfwX3db2xqgebwrSbXxcAnsfFa6NMwXpNj6u7j6FdU2WObC/vc3XtaaFYaWeyExBupGPHL6dxKWd6T/6uA/XpdBxXL6kf6lWP3OyeuzgI/OF7vHbsF+NHCfOP349insQxzdiZsQPuMS6/01a0P0AAAAASUVORK5CYII=" alt="QR code to send $25 via PayPal" width="168" height="168"><img class="support-qr" data-qr="50" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEIAQAAAACLjVdSAAABl0lEQVR4nO2ZsXLDMAxDH3L+/19GB1Cyrkum0rwmzsJIGGAeRQKyzJvn9Q7wRfxjBF4FYoxtV7S3pzDtQVyQdxcIYWEZ36tTmDYiJFGVIsBCe3UW0z9HXHcoAEMqpJnHQIQxVupED/J4FHEBHNVgmaoOd/KYgvg1X47f2p7CtAdxdIpqpT7X2nhMQeA9XBOlMuy18WH18aqWgUHGdkJQZMgkpg2IC2QlAzksNW0tkqUpTDv1hzJWXBokuSGtZArTZj1Wh2brsQQfVx8qm5KpohKoOTcJpjDtRBgJ1cBdSkz9PJ5HVH0sM+vVXL1rZgrTxnzI28xlEe5JM4VpH0JeZr+Mvu07SZOYtiBkUcOkFGr+86F6zNEfOroIh+edwrRPf8iohqzlNNX7BmQK035/GyOzr0CqxU5h2udfEjmNZF8up1DmMO07LysFy9k5zq6VxxTEfeuRTy/nVWG+yExh2uzn4uPkw8HoQ8/LfkqRxu6rxs0Upo352IdEh8Vd7WQK00b9kTCqw9TF2GqoU5i2649HeXwRMxE/DSfQ3mWBGfIAAAAASUVORK5CYII=" alt="QR code to send $50 via PayPal" width="168" height="168" hidden><span class="support-qr-note" id="supportQrNote">Scan to send $25 — or tap an amount to open PayPal with it filled in</span></span></span>
   </div>
@@ -2928,7 +2962,6 @@
 
   <!-- ============ FULL GARAGE ============ -->
   <main id="garageView">
-    <p class="garage-intro">The complete collection — by marque, most valuable first.</p>
     <div class="garage-search-wrap">
       <svg class="garage-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input class="garage-search" id="garageSearch" type="search" placeholder="Search the garage — name, marque or type" aria-label="Search the full garage" autocomplete="off">
@@ -4352,7 +4385,10 @@ var SPECS_PHOTOS = {
     { name:'Sebring Orange Tintcoat', img:'assets/008/img-1619.jpg', angles:['Front ¾'] },
     { name:'Blade Silver Metallic', img:'assets/008/img-1620.jpg',
       frames:['assets/008/img-1620.jpg','assets/008/img-1621.jpg','assets/008/img-1622.jpg','assets/008/img-1623.jpg'],
-      angles:['Front ¾','Rear ¾','Rear ¾ · overhead','Top'] }
+      angles:['Front ¾','Rear ¾','Rear ¾ · overhead','Top'] },
+    { name:'Red Mist Metallic', img:'assets/001/img-216.jpg',
+      frames:['assets/001/img-216.jpg','assets/001/img-217.jpg','assets/001/img-218.jpg','assets/001/img-219.jpg','assets/001/img-220.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear'] }
   ],
   'grandsport': [
     { name:'Red Mist Metallic Tintcoat', img:'assets/008/img-1624.jpg',
@@ -5443,6 +5479,7 @@ var EXACT_SWATCH = {
   "z06|Riptide Blue": {"p": "#1e3266", "a": "#282225", "t": "ring"},
   "zonda-r|Blue exposed carbon — the Laguna Seca car": {"p": "#203eb0", "a": "#2c2c2f", "t": "ring"},
   "zr1x|Black": {"p": "#111114", "a": "#e43f43", "t": "ring"},
+  "zr1x|Red Mist Metallic": {"p": "#a81c22", "a": "#282627", "t": "ring"},
   "zr1x|Blade Silver Metallic": {"p": "#616a7a"},
   "zr1x|Sebring Orange Tintcoat": {"p": "#e86a1e", "a": "#202129", "t": "ring"},
   "zr1x|Black — the flag-decal car": {"p": "#151518", "a": "#b63234", "t": "ring"},
@@ -9592,6 +9629,7 @@ var CAROUSEL_SLOTS = {
   'vulcan|Black — the Harrods car': [[0,1],[1,0],null,null,null,[1,1],[0,0],null],
   'zr1x|': [[5,0],[2,1],[3,0],[4,0],[3,1],[2,0],[0,0],[1,0]],
   'zr1x|Black': [[0,1],null,null,null,null,null,[0,0],null],
+  'zr1x|Red Mist Metallic': [[0,1],[2,0],[3,0],[4,0],[3,1],[2,1],[0,0],[1,0]],
   'zr1x|Sebring Orange Tintcoat': [[0,1],null,null,null,null,null,[0,0],null],
   'zr1x|Blade Silver Metallic': [[0,1],null,[1,1],null,[1,0],null,[0,0],null],
   'grandsport|': [[1,0],null,[2,1],null,[2,0],null,[0,0],null],
@@ -11016,6 +11054,13 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
   var cfg = { paint:'stock', light:'studio', wheels:0, calipers:0, aero:0, interior:0, stitch:0, livery:0 };
   var cfgLive = false;   // true only once the visitor actually changes an option
   var currentId = defId;
+  /* Huayra only: the card opens on the black-carbon car — that
+     colour leads its dot row and starts selected (see the scoped
+     ordering in renderSwatches and the paint tiles below). The
+     car's own Bianco turn is untouched and stays one dot away. */
+  if (currentId === 'huayra'){
+    specName = 'Black — exposed black carbon, red leather, the first Canadian Huayra';
+  }
 
   var viewer = makeViewer(stage, chip, deg, slider, null, { onDominant: function(isSide){
     /* no class toggle here any more: the stage used to widen for
@@ -11243,11 +11288,28 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       colorwayDots.appendChild(b);
     }
     var ownName = OWN_COLORS[currentId] || 'Its own color';
-    dot(ownName, dotCss(ownName), !specName, null);
-    specs.forEach(function(sp){
-      if (sp.img === DB[currentId].img && !sp.frames) return;
-      dot(sp.name, dotCss(sp.name), specName === sp.name, sp);
-    });
+    if (currentId === 'huayra'){
+      /* Huayra only: the black-carbon car leads the row and the
+         Tempesta bare-carbon car follows; the car's own Bianco
+         dot comes after them, then every other colour in its
+         stored order — all sets kept, no other car affected */
+      var huayraLead = [], huayraRest = [];
+      specs.forEach(function(sp){
+        if (sp.img === DB[currentId].img && !sp.frames) return;
+        if (sp.name === 'Black — exposed black carbon, red leather, the first Canadian Huayra' ||
+            sp.name === 'Bare carbon — the Tempesta car') huayraLead.push(sp);
+        else huayraRest.push(sp);
+      });
+      huayraLead.forEach(function(sp){ dot(sp.name, dotCss(sp.name), specName === sp.name, sp); });
+      dot(ownName, dotCss(ownName), !specName, null);
+      huayraRest.forEach(function(sp){ dot(sp.name, dotCss(sp.name), specName === sp.name, sp); });
+    } else {
+      dot(ownName, dotCss(ownName), !specName, null);
+      specs.forEach(function(sp){
+        if (sp.img === DB[currentId].img && !sp.frames) return;
+        dot(sp.name, dotCss(sp.name), specName === sp.name, sp);
+      });
+    }
     colorwayNameEl.textContent = specName || ownName;
     updateDotsArrow();
   }
@@ -11456,11 +11518,26 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       paintTiles[key] = b;
       paintTilesEl.appendChild(b);
     }
-    paintTile(OWN_COLORS[currentId] || 'Its own color', null);
-    (SPECS_PHOTOS[currentId] || []).forEach(function(sp){
-      if (sp.img === DB[currentId].img && !sp.frames) return;   // the car's own hero photo — the first tile covers it, as the first dot does
-      paintTile(sp.name, sp);
-    });
+    if (currentId === 'huayra'){
+      /* mirrors the dot row: black-carbon first, Tempesta second,
+         the car's own Bianco tile after them, the rest in order */
+      var huayraTilesLead = [], huayraTilesRest = [];
+      (SPECS_PHOTOS[currentId] || []).forEach(function(sp){
+        if (sp.img === DB[currentId].img && !sp.frames) return;
+        if (sp.name === 'Black — exposed black carbon, red leather, the first Canadian Huayra' ||
+            sp.name === 'Bare carbon — the Tempesta car') huayraTilesLead.push(sp);
+        else huayraTilesRest.push(sp);
+      });
+      huayraTilesLead.forEach(function(sp){ paintTile(sp.name, sp); });
+      paintTile(OWN_COLORS[currentId] || 'Its own color', null);
+      huayraTilesRest.forEach(function(sp){ paintTile(sp.name, sp); });
+    } else {
+      paintTile(OWN_COLORS[currentId] || 'Its own color', null);
+      (SPECS_PHOTOS[currentId] || []).forEach(function(sp){
+        if (sp.img === DB[currentId].img && !sp.frames) return;   // the car's own hero photo — the first tile covers it, as the first dot does
+        paintTile(sp.name, sp);
+      });
+    }
     paintStep.appendChild(paintTilesEl);
     var pName = document.createElement('p');
     pName.className = 'paint-name'; pName.style.margin = '10px 0 0';
@@ -11602,6 +11679,11 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     else if (car.own){ badge.style.display = 'none'; }
     else { badge.style.display = 'none'; }
     specName = null;
+    /* Huayra only: a fresh build of the card (first build, a
+       swap back, a reset) opens on the black-carbon car — the
+       colour that leads its dot row — not on its own Bianco
+       turn, which stays one dot away */
+    if (id === 'huayra') specName = 'Black — exposed black carbon, red leather, the first Canadian Huayra';
     optPhoto = null;
     renderPrice();
     resetCfg();
@@ -11609,7 +11691,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     renderCfg();
     renderSwapSpec();
     renderSkin();
-    var stagedApply = expandTurn(car);
+    var stagedApply = expandTurn(specName ? stageCar() : car);
     viewer.setCar(stagedApply);
     renderMoreAngles(stagedApply.extras || []);
     /* The photo stays the car's real, untouched photo until the
@@ -15101,7 +15183,7 @@ applyGarageSearch();
    under each other, so the same stat lines up across cars; drag the
    row sideways to see cars beyond the edge. */
 var CMP_MAX = 10;
-var cmpSel = ['veneno','revuelto-1016','agera-one1','tecnica-st','p1-hdk','750s-lbwk','zr1','grandsport','x6m'];
+var cmpSel = ['bmw-m4','z06','gr-supra','svj','urus'];
 /* one-shot hint from the remove handler to renderCompare: where the
    sheet being deleted sits, so the scroll restore can shift its target
    and keep the same cars in view. Consumed and cleared on every render. */
@@ -17294,6 +17376,98 @@ if (btnStagesToFloor) btnStagesToFloor.addEventListener('click', transferAllStag
 var LOCAL_SAVE_KEY = 'trophy-room-local-v1';
 var localRestoring = false;
 var localSaveTimer = null;
+/* ================= STOCK + SEED LINEUPS, SAVE GUARDS ==========
+   The signed-out room is a stock display: five cars on the
+   floor, the same five in Compare. It is a shop window, not
+   anybody's saved room — while it is on screen
+   (stockDisplayActive) a save must never write its floor or
+   compare over a signed-in record, in this browser or the
+   cloud. Signing in resolves the visitor's genuine saved room
+   (or seeds the starter floor below when no genuine record
+   exists anywhere) and lifts the guard. */
+var stockDisplayActive = true;
+function __trSetStockDisplay(v){ stockDisplayActive = !!v; }
+var STOCK_LINEUP_IDS = ['bmw-m4','z06','gr-supra','svj','urus'];
+var SEED_FLOOR_IDS = ['veneno','revuelto-1016-nowing','agera-one1','tecnica-st','zr1','x6m'];
+var SEED_FLOOR_SPEC = { 'revuelto-1016-nowing': 'Rosso Efesto · Gloss' };
+var OLD_DEFAULT_COMPARE = ['veneno','revuelto-1016','agera-one1','tecnica-st','p1-hdk','750s-lbwk','zr1','grandsport','x6m'];
+function floorSnapFromIds(ids, specById){
+  var snap = { arranged: false, starters: {}, added: [] };
+  ids.forEach(function(id, i){
+    snap.starters[i] = { id: id, left: '', top: '', w: '', z: 0,
+                         spec: (specById && specById[id]) || null };
+  });
+  return snap;
+}
+function stockFloorSnap(){ return floorSnapFromIds(STOCK_LINEUP_IDS, null); }
+function seedFloorSnap(){ return floorSnapFromIds(SEED_FLOOR_IDS, SEED_FLOOR_SPEC); }
+/* the floor's cars in standing order: starters by slot, then
+   added cars — the shape the genuineness checks compare */
+function floorSnapOrdered(snap){
+  var clean = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(snap) : null;
+  if (!clean) return [];
+  var out = [];
+  Object.keys(clean.starters).map(function(k){ return parseInt(k, 10); })
+    .sort(function(a, b){ return a - b; })
+    .forEach(function(i){ out.push(clean.starters[i]); });
+  clean.added.forEach(function(r){ out.push(r); });
+  return out;
+}
+/* A floor is a genuine saved arrangement unless it is exactly
+   a lineup the page itself hands out: the five-car stock
+   lineup, or the old six starter defaults untouched (no added
+   cars, no colour picks, no hand arrangement). Either of those
+   standing in a record means that record's floor was never
+   really the visitor's own — it gets the seed floor instead. */
+function floorSnapIsGenuine(snap){
+  var ordered = floorSnapOrdered(snap);
+  if (!ordered.length) return false;
+  var clean = sanitizeFloorSnap(snap);
+  if (clean && clean.arranged) return true;
+  if (clean && clean.added.length) return true;
+  var ids = ordered.map(function(r){ return r.id; });
+  var anySpec = ordered.some(function(r){ return !!r.spec; });
+  if (!anySpec && ids.length === STOCK_LINEUP_IDS.length &&
+      ids.every(function(id, i){ return id === STOCK_LINEUP_IDS[i]; })) return false;
+  if (!anySpec && ids.length === SLOTS.length &&
+      ids.every(function(id, i){ return id === SLOTS[i].def; })) return false;
+  return true;
+}
+/* Compare is genuine unless it is the old nine-car default the
+   page used to hand out, or empty */
+function compareIsGenuine(list){
+  var clean = (typeof sanitizeCompare === 'function') ? sanitizeCompare(list) : null;
+  if (!clean || !clean.length) return false;
+  if (clean.length === OLD_DEFAULT_COMPARE.length &&
+      clean.every(function(id, i){ return id === OLD_DEFAULT_COMPARE[i]; })) return false;
+  return true;
+}
+function payloadHasStageWork(d){
+  if (!d || typeof d !== 'object') return false;
+  if (Array.isArray(d.layouts) && d.layouts.some(function(s){ return !!s; })) return true;
+  function stageHasWork(st){
+    if (!st || typeof st !== 'object') return false;
+    if (st.cars && st.cars.length) return true;
+    if (st.goal) return true;
+    if (st.titleManual) return true;
+    if (st.title && !/^Stage \d+$/.test(st.title)) return true;
+    return false;
+  }
+  if (Array.isArray(d.stages) && d.stages.some(stageHasWork)) return true;
+  if (Array.isArray(d.stageSets)){
+    for (var i = 0; i < d.stageSets.length; i++){
+      var set = d.stageSets[i];
+      if (set && Array.isArray(set.stages) && set.stages.some(stageHasWork)) return true;
+    }
+  }
+  return false;
+}
+/* a record counts as a genuine saved room when any section of
+   it is the visitor's own work — floor, compare, or stages */
+function payloadHasGenuineWork(d){
+  if (!d || typeof d !== 'object') return false;
+  return floorSnapIsGenuine(d.floor) || compareIsGenuine(d.compare) || payloadHasStageWork(d);
+}
 function scheduleLocalSave(){
   if (localRestoring) return;
   if (localSaveTimer) clearTimeout(localSaveTimer);
@@ -17316,8 +17490,26 @@ function saveLocalStateNow(){
       garageFiltersOpen: (typeof garageFiltersOpen !== 'undefined') ? !!garageFiltersOpen : true,
       updatedAt: Date.now()
     };
+    if (stockDisplayActive){
+      /* the stock display never writes over a saved room: while
+         it is on screen, the stored floor, compare and timestamp
+         carry through untouched — only the sections the stock
+         display does not own (stages, layouts, garage state)
+         update */
+      try {
+        var prevRaw = window.localStorage.getItem(LOCAL_SAVE_KEY);
+        var prev = prevRaw ? JSON.parse(prevRaw) : null;
+        if (prev && prev.floor){
+          payload.floor = prev.floor;
+          if (prev.compare) payload.compare = prev.compare;
+          if (typeof prev.updatedAt === 'number' && isFinite(prev.updatedAt)) payload.updatedAt = prev.updatedAt;
+        }
+      } catch(e2){}
+    }
     window.localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(payload));
-  } catch(e){}
+  } catch(e){
+    console.error('[TrophyRoom] local save failed:', (e && (e.code || e.name)) || 'unknown', e);
+  }
 }
 function isValidCarId(id){ return typeof id === 'string' && !!DB[id]; }
 function sanitizeFloorRec(rec){
@@ -17611,12 +17803,11 @@ function restoreLocalState(){
        auth resolves. Everything else in the save — layouts,
        stages, stage sets, compare, garage state — still restores
        here exactly as before. */
-    var cleanCompare = sanitizeCompare(data.compare);
-    if (cleanCompare !== null){
-      cmpSel.length = 0;
-      cleanCompare.forEach(function(id){ cmpSel.push(id); });
-      renderCompare();
-    }
+    /* the saved compare is NOT applied here either: signed out,
+       Compare shows the stock five (the cmpSel default), and a
+       signed-in visitor's saved compare arrives with the rest of
+       their room once auth resolves — the same rule the floor
+       follows above */
     /* the garage's own saved view state: which brand sections
        were left collapsed, and whether the filter column was
        open — applied through the garage's own pass, so headings,
@@ -17671,6 +17862,12 @@ function restoreLocalState(){
   window.addEventListener('pagehide', function(){ saveLocalStateNow(); });
 })();
 restoreLocalState();
+/* the opening floor is the stock display: the five stock cars
+   in order, stock sizes, nothing arranged — a signed-in
+   visitor's own floor replaces it once auth resolves, and the
+   reload hold keeps this from ever painting as an intermediate
+   lineup in between */
+try { applyFloorSnapshot(stockFloorSnap()); } catch(e){}
 
 /* ================= THEATER MODE — two stages ====================
    Stage 1 (on entry): pure black, just the images. Every card goes
@@ -18571,30 +18768,22 @@ sceneSeg.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('button[data-scene]') : null;
   if (b) setScene(b.getAttribute('data-scene'));
 });
-/* Back to the starting line-up exactly: stock sizes, stock
-   positions. Shared by the Reset button and the layouts menu's
-   Stock layout row, so both restore the identical floor. */
+/* Back to the stock line-up exactly: the five stock cars in
+   order (M4, Z06, GR Supra, SVJ, Urus), stock sizes, stock
+   positions. This is the layouts menu's Stock layout row; the
+   Reset button has its own keep-the-cars neaten below and does
+   not come through here. */
 function restoreStockFloor(){
-  /* a reset replaces the whole floor — snapshot it first so
-     Ctrl+Z can bring it back, and keep its removes from each
-     pushing a snapshot of their own */
+  /* a restore replaces the whole floor — snapshot it first so
+     Ctrl+Z can bring it back, and keep the rebuild's own
+     removes from each pushing a snapshot of their own */
   pushFloorUndo();
   floorUndoDepth++;
-  // back to the starting lineup exactly: added cars leave the floor first
-  floorCards.filter(function(fc){ return fc.added; }).forEach(removeFloorCard);
-  /* starters taken off the floor (the ✕ on a starting-lineup
-     card) come back too, rebuilt through the same spawn path a
-     layout load uses — a real starter again (added:false, its
-     own slotIndex), never an "added" card, so this restore and
-     every later one keep it. This also settles a starter that
-     was brought back through "Add a car": that copy is an added
-     card and left with the rest above, and its slot is rebuilt
-     here as a starter. */
-  SLOTS.forEach(function(s, i){
-    if (!floorCards.some(function(fc){ return fc.slotIndex === i; })) spawnStarter(i);
-  });
-  floorCards.sort(function(a, b){ return (a.slotIndex || 0) - (b.slotIndex || 0); });
-  resetFns.forEach(function(fn){ fn(); });
+  /* the stock five ride in as a snapshot over the first five
+     starter slots — the same rebuild a saved layout performs,
+     so added cars leave, taken-off starters come back, and the
+     sixth slot stands empty */
+  applyFloorSnapshot(stockFloorSnap());
   arranged = false;
   /* a Reset is a deliberate floor arrangement, even in theater:
      it replaces the spots remembered on theater entry, so leaving
@@ -19318,6 +19507,37 @@ document.addEventListener('keydown', function(e){
 })();
 </script>
 
+<script>
+/* ================= SCROLL-KEEPING RE-RENDERS =================
+   renderStages rebuilds the whole stages list and renderCompare
+   rebuilds the sheets; the moment the old DOM comes down the
+   page is briefly shorter, so the browser clamps the scroll
+   position and the visitor lands back at the top — adding or
+   deleting a stage, toggling detailed view, or changing the
+   compare row while scrolled down all yanked the page up.
+   These wrappers put the scroll position back after the render
+   whenever the view being rebuilt is the one on screen. Tab
+   switches never come through here (showView does its own
+   ride to the top), and stage drag edge-scrolling is pointer
+   driven, not render driven, so neither is affected. */
+(function(){
+  function keepScroll(orig, viewEl){
+    return function(){
+      var y = window.scrollY || window.pageYOffset || 0;
+      var active = !!(viewEl && viewEl.classList.contains('show'));
+      var out = orig.apply(null, arguments);
+      if (active && y > 0){
+        window.scrollTo(0, y);
+        if (window.requestAnimationFrame) requestAnimationFrame(function(){ window.scrollTo(0, y); });
+      }
+      return out;
+    };
+  }
+  if (typeof renderStages === 'function') renderStages = keepScroll(renderStages, document.getElementById('stagesView'));
+  if (typeof renderCompare === 'function') renderCompare = keepScroll(renderCompare, document.getElementById('compareView'));
+})();
+</script>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -19449,28 +19669,60 @@ document.addEventListener('keydown', function(e){
   };
 
   /* ---------- sign-in control ---------- */
-  var statusEl = document.getElementById('authStatus');
   var signInBtn = document.getElementById('btnAuthSignIn');
   var signOutBtn = document.getElementById('btnAuthSignOut');
+  var accountEl = document.getElementById('authAccount');
+  var bubbleBtn = document.getElementById('authBubble');
+  var bubbleNameEl = document.getElementById('authBubbleName');
+  var authMenuEl = document.getElementById('authMenu');
+  var authMenuNameEl = document.getElementById('authMenuName');
+  var authMenuEmailEl = document.getElementById('authMenuEmail');
+  function setAuthMenu(open){
+    if (!authMenuEl || !bubbleBtn) return;
+    authMenuEl.hidden = !open;
+    bubbleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function firstNameOf(user){
+    var dn = (user.displayName || '').trim();
+    if (dn) return dn.split(/\s+/)[0];
+    var em = (user.email || '').trim();
+    if (em) return em.split('@')[0];
+    return 'Account';
+  }
   function updateAuthUI(){
-    if (!statusEl) return;
     /* the control's place in the bar follows the state (see the
        .auth-in rules in the stylesheet): signed out it sits
        beside the view tabs, signed in it moves to the bar's
-       right end with the status and Sign out */
+       right end, where the bubble shows only the signed-in
+       person's first name — their full name and Sign out live
+       in the dropdown the bubble opens */
     var barEl = document.getElementById('toolbar');
     if (barEl) barEl.classList.toggle('auth-in', !!currentUser);
     if (currentUser){
-      var label = currentUser.displayName || currentUser.email || 'Account';
-      statusEl.textContent = 'Signed in as ' + label + (adminFlag ? ' \u00b7 Admin' : '');
+      if (bubbleNameEl) bubbleNameEl.textContent = firstNameOf(currentUser);
+      if (authMenuNameEl) authMenuNameEl.textContent =
+        (currentUser.displayName || currentUser.email || 'Account') + (adminFlag ? ' \u00b7 Admin' : '');
+      if (authMenuEmailEl) authMenuEmailEl.textContent =
+        (currentUser.displayName && currentUser.email) ? currentUser.email : '';
       if (signInBtn) signInBtn.hidden = true;
-      if (signOutBtn) signOutBtn.hidden = false;
+      if (accountEl) accountEl.hidden = false;
     } else {
-      statusEl.textContent = '';
+      setAuthMenu(false);
       if (signInBtn) signInBtn.hidden = false;
-      if (signOutBtn) signOutBtn.hidden = true;
+      if (accountEl) accountEl.hidden = true;
     }
   }
+  if (bubbleBtn) bubbleBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    setAuthMenu(authMenuEl ? authMenuEl.hidden : false);
+  });
+  if (authMenuEl) authMenuEl.addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', function(e){
+    if (authMenuEl && !authMenuEl.hidden && accountEl && !accountEl.contains(e.target)) setAuthMenu(false);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && authMenuEl && !authMenuEl.hidden) setAuthMenu(false);
+  });
   /* Sign-in tries the popup flow first and falls back to the
      redirect flow. The redirect-only version died on Firebase's
      own handler page with \u201cThe requested action is invalid\u201d
@@ -19613,10 +19865,23 @@ document.addEventListener('keydown', function(e){
   function saveCloudNow(){
     if (cloudSaveTimer){ clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
     if (!cloudActive || cloudApplying || !currentUser || !db) return;
+    /* the stock display is never a signed-in state, but if it is
+       somehow on screen the save stands down — it must never
+       write the stock lineup over the saved room */
+    if (typeof stockDisplayActive !== 'undefined' && stockDisplayActive) return;
     try {
       var payload = collectRoomPayload();
-      db.collection('rooms').doc(currentUser.uid).set(payload).catch(function(){});
-    } catch(e){}
+      db.collection('rooms').doc(currentUser.uid).set(payload).then(function(){}, function(err){
+        /* no silent failures: the exact Firestore error code is
+           logged, and the browser save (written synchronously on
+           every change) stands as the fallback until a write
+           lands */
+        console.error('[TrophyRoom] cloud save failed:', (err && err.code) || 'unknown', err);
+        try { if (typeof saveLocalStateNow === 'function') saveLocalStateNow(); } catch(e2){}
+      });
+    } catch(e){
+      console.error('[TrophyRoom] cloud save failed:', (e && (e.code || e.name)) || 'unknown', e);
+    }
   }
   function applyRoomPayload(data){
     cloudApplying = true;
@@ -19735,77 +20000,135 @@ document.addEventListener('keydown', function(e){
       compare: (typeof sanitizeCompare === 'function') ? sanitizeCompare(local.compare) : (Array.isArray(local.compare) ? local.compare.slice() : null),
       updatedAt: Date.now()
     };
-    try { ref.set(upload).catch(function(){}); } catch(e){}
+    try {
+      ref.set(upload).then(function(){}, function(err){
+        console.error('[TrophyRoom] cloud upload failed:', (err && err.code) || 'unknown', err);
+      });
+    } catch(e){
+      console.error('[TrophyRoom] cloud upload failed:', (e && (e.code || e.name)) || 'unknown', e);
+    }
+  }
+  /* Content signatures for a payload's floor and compare, so
+     the local-vs-cloud choice can tell whether the browser save
+     holds floor or compare work the cloud record never
+     received — the same idea as the stage signatures above,
+     extended past stages. */
+  function payloadFloorSignature(d){
+    if (!d || typeof floorSnapOrdered !== 'function') return '';
+    return floorSnapOrdered(d.floor).map(function(r){
+      return r.id + ':' + (r.spec || '') + ':' + (r.left || '') + ',' + (r.top || '') + ',' + (r.w || '');
+    }).join('|');
+  }
+  function payloadCompareSignature(d){
+    if (!d || !Array.isArray(d.compare)) return '';
+    return d.compare.join(',');
+  }
+  /* Merge the winning record with per-section fallbacks: a
+     section that is not genuine in the winner (the stock
+     lineup standing in the floor, the old nine-car default
+     standing in compare) falls back to the other record's
+     genuine section, and a floor or compare genuine in neither
+     gets the seed floor / the stock five. Stages, stage sets
+     and layouts ride from the winner, else the other record. */
+  function buildResolvedPayload(primary, secondary){
+    var out = { v: 1, updatedAt: Date.now() };
+    function pick(key){
+      if (primary && primary[key] !== undefined && primary[key] !== null) return primary[key];
+      if (secondary && secondary[key] !== undefined && secondary[key] !== null) return secondary[key];
+      return undefined;
+    }
+    out.stages = pick('stages');
+    out.stageSeq = pick('stageSeq');
+    out.stageSets = pick('stageSets');
+    out.layouts = pick('layouts');
+    if (typeof floorSnapIsGenuine === 'function' && floorSnapIsGenuine(primary && primary.floor)) out.floor = primary.floor;
+    else if (typeof floorSnapIsGenuine === 'function' && floorSnapIsGenuine(secondary && secondary.floor)) out.floor = secondary.floor;
+    else out.floor = (typeof seedFloorSnap === 'function') ? seedFloorSnap() : null;
+    if (typeof compareIsGenuine === 'function' && compareIsGenuine(primary && primary.compare)) out.compare = primary.compare;
+    else if (typeof compareIsGenuine === 'function' && compareIsGenuine(secondary && secondary.compare)) out.compare = secondary.compare;
+    else out.compare = (typeof STOCK_LINEUP_IDS !== 'undefined') ? STOCK_LINEUP_IDS.slice() : null;
+    return out;
   }
   function loadRoomForUser(user){
-    if (!db) { cloudApplying = false; if (window.__trReveal) window.__trReveal(); return; }
+    /* a signed-in resolution is under way: the room that lands
+       is the visitor's own (or the seed), never the stock
+       display, so the save guard lifts now — the apply below
+       writes the resolved room through to the browser save */
+    if (typeof __trSetStockDisplay === 'function') __trSetStockDisplay(false);
+    if (!db) {
+      /* no Firestore at all: resolve from the browser save or
+         the seed — never leave a signed-in visitor on the
+         stock display */
+      cloudApplying = true;
+      var localOnly = readLocalPayload();
+      var mergedOnly = buildResolvedPayload(
+        (typeof payloadHasGenuineWork === 'function' && payloadHasGenuineWork(localOnly)) ? localOnly : null, null);
+      applyRoomPayload(mergedOnly);
+      if (window.__trReveal) window.__trReveal();
+      return;
+    }
     cloudApplying = true;
     var ref = db.collection('rooms').doc(user.uid);
     ref.get().then(function(snap){
       var data = snap && snap.exists ? snap.data() : null;
       var local = readLocalPayload();
-      var localHas = hasRoomData(local) ||
-        !!(local && Array.isArray(local.stageSets) && local.stageSets.length);
-      if (data && hasRoomData(data)){
+      var cloudGenuine = (typeof payloadHasGenuineWork === 'function') ? payloadHasGenuineWork(data) : hasRoomData(data);
+      var localGenuine = (typeof payloadHasGenuineWork === 'function') ? payloadHasGenuineWork(local) : hasRoomData(local);
+      var primary = null, secondary = null, upload = false, seeded = false;
+      if (cloudGenuine && localGenuine){
         var cloudTs = (typeof data.updatedAt === 'number' && isFinite(data.updatedAt)) ? data.updatedAt : 0;
         var localTs = (local && typeof local.updatedAt === 'number' && isFinite(local.updatedAt)) ? local.updatedAt : 0;
         /* The browser save is written synchronously on every
-           change, so it can hold a stage the cloud record never
+           change, so it can hold work the cloud record never
            received — saved just before the site closed, while
            the cloud write was still in flight. When the local
-           save actually holds stage work and is newer — or
-           holds stage work the cloud record lacks at all — it
-           wins and is uploaded. The screen, though, shows the
-           stock floor at load now (the signed-out restore no
-           longer applies the browser save's floor), so the
-           migrated arrangement is put on screen below as part
-           of the upload. A local save with no stage work in it
-           never outranks the cloud record. Otherwise the cloud
-           applies as before. */
-        var localStageWork = Object.keys(payloadStageSignatures(local)).length > 0;
-        if (localHas && localStageWork && (localTs > cloudTs || hasContentOtherLacks(local, data))){
-          uploadLocalPayload(ref, local);
-          /* put the migrated floor arrangement on screen: the
-             load showed the stock floor, not this save. Applied
-             while cloudApplying is still true, so the cloud-save
-             hook does not re-fire during the apply. */
-          var cleanLocalFloor = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(local.floor) : null;
-          if (cleanLocalFloor) applyFloorSnapshot(cleanLocalFloor);
-          cloudApplying = false;
-        } else {
-          applyRoomPayload(data);
-        }
-      } else if (localHas){
-        /* no cloud record yet: migrate this browser's save
-           instead of blanking stages the visitor already saved
-           in this browser — and put its floor arrangement on
-           screen, since the load showed the stock floor, not
-           this save */
-        uploadLocalPayload(ref, local);
-        /* same as the branch above: applied while cloudApplying
-           is still true, so the cloud-save hook does not re-fire
-           during the apply */
-        var cleanLocalFloor = (typeof sanitizeFloorSnap === 'function') ? sanitizeFloorSnap(local.floor) : null;
-        if (cleanLocalFloor) applyFloorSnapshot(cleanLocalFloor);
-        cloudApplying = false;
-      } else if (adminFlag){
-        cloudApplying = false;
+           save is newer AND holds anything the cloud lacks —
+           stage work (the original signature rule), a different
+           floor, or a different compare — it wins whole and is
+           uploaded. Otherwise the cloud record wins. */
+        var localAhead = localTs > cloudTs && (
+          hasContentOtherLacks(local, data) ||
+          payloadFloorSignature(local) !== payloadFloorSignature(data) ||
+          payloadCompareSignature(local) !== payloadCompareSignature(data));
+        if (localAhead){ primary = local; secondary = data; upload = true; }
+        else { primary = data; secondary = local; }
+      } else if (localGenuine){
+        /* no genuine cloud record: migrate this browser's save
+           instead of blanking work the visitor already saved */
+        primary = local; upload = true;
+      } else if (cloudGenuine){
+        primary = data;
       } else {
-        /* no saved layout anywhere: the room already on screen
-           simply stands — the stock floor and the default
-           stages — rather than being emptied */
-        cloudApplying = false;
+        /* no genuine record anywhere — a first sign-in: the
+           seed floor and the stock compare, with any stages or
+           layouts either record does hold preserved per-section
+           by buildResolvedPayload */
+        seeded = true;
       }
-      /* every branch above leaves the resolved room on screen
-         (applyRoomPayload already lifted the hold on its own
-         path; this covers the migration and nothing-saved
-         branches) — the first paint is the resolved room */
+      var merged = buildResolvedPayload(primary, secondary || data || local);
+      applyRoomPayload(merged);
+      if (upload) uploadLocalPayload(ref, merged);
+      if (seeded){
+        /* the seed persists like any other state: the browser
+           save is written by applyRoomPayload's write-through,
+           and the cloud record gets its first write now */
+        setTimeout(function(){ saveCloudNow(); }, 200);
+      }
+      /* applyRoomPayload already lifted the hold; this covers
+         every path regardless — the first paint is the
+         resolved room */
       if (window.__trReveal) window.__trReveal();
-    }).catch(function(){
-      /* offline or unreadable cloud record: keep the room
-         exactly as the browser save restored it — never blank
-         saved stages over a failed read */
-      cloudApplying = false;
+    }).catch(function(err){
+      /* a failed read is never answered with the stock display
+         for a signed-in visitor: the browser save's room loads
+         if it is genuine, otherwise the seed — and the exact
+         error code is on the console, never swallowed */
+      console.error('[TrophyRoom] cloud read failed:', (err && err.code) || 'unknown', err);
+      var local = readLocalPayload();
+      var merged = buildResolvedPayload(
+        (typeof payloadHasGenuineWork === 'function' && payloadHasGenuineWork(local)) ? local : null, null);
+      applyRoomPayload(merged);
+      setTimeout(function(){ saveCloudNow(); }, 200);
       if (window.__trReveal) window.__trReveal();
     });
   }
@@ -19866,22 +20189,29 @@ document.addEventListener('keydown', function(e){
       try { localRestoring = false; } catch(e){}
       if (wasHad){
         hadUser = false;
-        /* Keep the current room exactly as it is on screen, and
-           flush the live in-memory state (floor + stages +
-           stageSets + layouts, the same payload saveLocalStateNow
-           writes) to the browser save once more. Local writes
-           stay on while signed in, so the save should already
-           hold this state — this is a belt-and-braces flush so a
-           reload while signed out restores the stages, named
-           sets and layouts from the save, while the floor itself
-           shows the stock arrangement (a signed-out load never
-           applies the save's floor snapshot). */
-        try {
-          try { localRestoring = false; } catch(e){}
-          if (typeof saveLocalStateNow === 'function') saveLocalStateNow();
-        } catch(e){}
-        try { localRestoring = false; } catch(e){}
+        /* flush the signed-in room to the browser save one last
+           time while it is still on screen and the save guard
+           is still lifted — after this, the screen goes back to
+           the stock display and no save may touch the record */
+        try { if (typeof saveLocalStateNow === 'function') saveLocalStateNow(); } catch(e){}
       }
+      if (typeof __trSetStockDisplay === 'function') __trSetStockDisplay(true);
+      /* sign-out returns the screen to the stock display: the
+         five stock cars on the floor, the same five in
+         Compare. The rebuild runs under the save guard, so the
+         stored room keeps the arrangement that was just
+         flushed, untouched by the stock lineup replacing it
+         on screen. */
+      try {
+        if (typeof applyFloorSnapshot === 'function' && typeof stockFloorSnap === 'function'){
+          applyFloorSnapshot(stockFloorSnap());
+        }
+        if (typeof cmpSel !== 'undefined' && typeof STOCK_LINEUP_IDS !== 'undefined'){
+          cmpSel.length = 0;
+          STOCK_LINEUP_IDS.forEach(function(id){ cmpSel.push(id); });
+          if (typeof renderCompare === 'function') renderCompare();
+        }
+      } catch(e){}
       /* signed-out state is resolved — the room on screen is
          final, so lift the reload hold */
       if (window.__trReveal) window.__trReveal();
