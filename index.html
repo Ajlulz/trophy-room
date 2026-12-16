@@ -1996,8 +1996,8 @@
   }
   body.theater #floor .spot:hover .grip-autorotate,
   body.theater #floor .spot:focus-within .grip-autorotate{opacity:1;pointer-events:auto}
-  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-autorotate svg,
-  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-autorotate svg *{
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen).grip-autorotate.grip-autorotate svg,
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen).grip-autorotate.grip-autorotate svg *{
     width:19px;height:19px;opacity:1 !important;stroke-width:3;
   }
   /* the highlight is flipped here too (Dec 5): GOLD means the
@@ -2050,8 +2050,8 @@
   }
   body.theater #floor .spot:hover .grip-fullscreen,
   body.theater #floor .spot:focus-within .grip-fullscreen{opacity:1;pointer-events:auto}
-  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-fullscreen svg,
-  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details).grip-fullscreen svg *{
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-autorotate).grip-fullscreen.grip-fullscreen svg,
+  body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-autorotate).grip-fullscreen.grip-fullscreen svg *{
     width:19px;height:19px;opacity:1 !important;stroke-width:3;
   }
   body.theater #floor .spot .grip-fullscreen:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
@@ -10574,12 +10574,11 @@ var SPINNERS = [];
     }, { threshold: 0.15 });
     var watch = setInterval(function(){
       SPINNERS.forEach(function(s){ if (!s.stage._spinWatched){ s.stage._spinWatched = true; io.observe(s.stage); } });
-      if (SPINNERS.length > 40) clearInterval(watch);
     }, 400);
   }
   function loop(){
-    SPINNERS.forEach(function(s){ if (visible.has(s.stage) && s.isSpinning()) s.tick(); });
     requestAnimationFrame(loop);
+    SPINNERS.forEach(function(s){ if (visible.has(s.stage) && s.isSpinning()){ try{ s.tick(); }catch(e){} } });
   }
   requestAnimationFrame(loop);
 })();
