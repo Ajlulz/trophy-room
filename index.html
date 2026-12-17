@@ -13597,6 +13597,41 @@ syncUndoBtn();
    new card is ever placed by this; existing cards never move.
    Each card's actual size is used, so resized cards are
    respected. Returns { x, y } or null when no candidate fits. */
+/* ============ UNIFORM STARTING SIZE FOR NEW FLOOR CARDS =======
+   Every card added to the floor starts at the same uniform
+   size — the room's standard stock card width at the floor's
+   current width and viewport (the graduated full-width stock
+   rules the stylesheet uses for #floor .spot, the same rules
+   floorColumnCount computes with), set as an explicit inline
+   width the moment the card is built, BEFORE row-fill or
+   layout placement measures it, so the pack uses the final
+   uniform width. From there the card is the user's: resizing
+   and moving work exactly as before, and the inline width is
+   what persistence already saves, so a card resized by hand
+   stays resized after reload. Cards already on the floor are
+   never touched by this, and a saved layout / snapshot restore
+   that applies a saved rec.w after the add still wins. When
+   the floor is hidden (a Stages "Send to Trophy Room" while
+   the Stages tab is up) its width reads 0 — the floor is
+   full-bleed, so the viewport width it will span on return
+   stands in for it. */
+function standardFloorCardWidth(){
+  var W = floorEl.clientWidth || document.documentElement.clientWidth || window.innerWidth;
+  if (!W) return 0;
+  var vw = window.innerWidth || W;
+  var stockW;
+  if (document.body && document.body.classList.contains('full-width')){
+    if (vw >= 1800) stockW = W * 0.20 - 18;
+    else if (vw > 1200) stockW = W * 0.25 - 17;
+    else if (vw > 900) stockW = W * 0.33333 - 15;
+    else if (vw > 760) stockW = W * 0.50 - 12;
+    else stockW = Math.min(560, W);
+  } else {
+    stockW = vw <= 620 ? W : Math.min(560, W * 0.50 - 11);
+  }
+  if (!(stockW > 0)) return 0;
+  return Math.round(stockW);
+}
 function rowFillSpotForNewCard(el, leftEdge, rightEdge){
   var w = el.offsetWidth, h = el.offsetHeight;
   if (!w || !h) return null;
@@ -13664,6 +13699,12 @@ function addCarToFloor(id){
   resetFns.push(c.reset);
   topZ++; c.el.style.zIndex = topZ;
   floorEl.appendChild(c.el);
+  /* uniform starting size (see standardFloorCardWidth): the
+     explicit inline width lands before any placement below
+     measures this card, so row-fill and layoutFloor pack with
+     the final uniform width */
+  var uniformW = standardFloorCardWidth();
+  if (uniformW) c.el.style.width = uniformW + 'px';
   floorCards.push(entry);
   attachCardChrome(c.el);
   c.el.addEventListener('pointerdown', function(){
@@ -13682,11 +13723,15 @@ function addCarToFloor(id){
   attachTheaterDetails(entry);
   /* a car added while theater is on joins theater like the rest —
      photo only, at the theater size, with the width it had before
-     theater remembered so Exit theater restores it */
+     theater remembered so Exit theater restores it. That
+     remembered width is the uniform starting width set above
+     (c.el.style.width at this point), never the bare CSS
+     default, so exiting theater lands the new card at the same
+     uniform size as every other fresh floor card */
   if (typeof theaterOn !== 'undefined' && theaterOn){
     var tdb = c.el.querySelector('.details-btn');
     if (tdb && !c.el.classList.contains('image-only')) tdb.click();
-    if (typeof theaterSavedWidths !== 'undefined' && theaterSavedWidths) theaterSavedWidths.push([c.el, c.el.style.width]);
+    if (typeof theaterSavedWidths !== 'undefined' && theaterSavedWidths) theaterSavedWidths.push([c.el, uniformW ? uniformW + 'px' : c.el.style.width]);
     c.el.style.width = Math.min(300, theaterMaxCardW(floorEl.clientWidth)) + 'px';
   }
   if (!arranged){
