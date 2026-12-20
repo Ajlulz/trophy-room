@@ -973,48 +973,83 @@
   .swap-panel{display:grid;gap:8px;padding-top:2px;animation:room-fade .5s var(--ease) both}
   .swap-panel.hide{display:none}
 
-  /* ---------- theater shapes: docked board + canvas items ----------
+  /* ---------- theater shapes: floating board + canvas items ----------
      Only in the Photos (black) theater scene. Tapping a shape drops
      it on the black canvas; items drag, resize from any side or
      corner, and delete from their ×. Text boxes place the same way,
      drag the same way, and edit in place. Car photographs place
-     the same way. The board itself is docked, and the orientation
-     toggle chooses the dock: horizontal lies along the bottom edge
-     of the screen, vertical stands down the left side as one slim
-     column — a single tool to a row, never two columns. The × in
-     the board's top corner folds it away to a small tab that sits
-     to the left of the Exit theater control; the tab brings it
-     back in the orientation it was left in. A selected item wears
-     the Slides-style selection outline (see .ci-outline below).
-     Clicking anything other than the selected item clears its
-     selection. All of it lives in memory for this session only. */
+     the same way. The board itself floats: script places it with an
+     explicit left/top (see snapShapeBar / placeShapeBar) and it
+     drags by its label or any non-interactive patch of it. The
+     orientation toggle snaps it to a corner — horizontal to the
+     bottom-left, clear of the Suggest a Car button in the
+     bottom-right, vertical to the top-left just below The Floor
+     header line, clear of the Trophy Room buttons and header text
+     — and from either corner it drags anywhere again. Vertical is
+     one slim column, a single tool to a row, never two columns.
+     The × in the board's top corner folds it away to a small tab
+     that sits to the left of the Exit theater control; the tab
+     brings it back in the orientation and spot it was left in. A
+     selected item wears the Slides-style selection outline (see
+     .ci-outline below). Clicking anything other than the selected
+     item clears its selection. All of it lives in memory for this
+     session only. */
   .shape-bar{
-    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:850;
-    width:auto;max-height:42vh;overflow:auto;
+    position:fixed;left:14px;right:auto;bottom:14px;top:auto;z-index:850;
+    /* fit-content so the panel hugs its tools instead of spanning
+       the screen, capped at a floating panel's width so it never
+       reads as a dock again and always has room to drag; the
+       viewport term always leaves the bottom-right corner — the
+       Suggest a Car button (48px at right:18px) plus a gap, and
+       the classic scrollbar 100vw counts in — clear, so a
+       bottom-left snap can never slide under it, on a phone as
+       much as on a desktop */
+    width:fit-content;max-width:min(920px,calc(100vw - 112px));
+    max-height:min(52dvh,calc(100dvh - 28px));overflow:auto;
     background:rgba(9,9,11,.9);backdrop-filter:blur(14px);
-    border:1px solid rgba(200,164,104,.5);border-bottom:none;border-radius:16px 16px 0 0;
+    border:1px solid rgba(200,164,104,.5);border-radius:16px;
     /* right padding leaves the corner clear for the board's × */
-    padding:10px 46px 10px 12px;box-shadow:0 -18px 50px rgba(0,0,0,.55);
+    padding:10px 46px 10px 12px;box-shadow:0 18px 50px rgba(0,0,0,.55);
     display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+    cursor:grab;
+    /* a touch drag on the board moves the board, never scrolls the
+       page under it; the scrollable lists inside opt back in below */
+    touch-action:none;
   }
   .shape-bar[hidden]{display:none}
-  /* vertical layout: the same board in its side dock — full height
-     down the left edge and deliberately slim: one slim column in
-     which every tool takes a row of its own, never two columns;
-     the chosen orientation holds until it is toggled back */
+  .shape-bar.dragging{cursor:grabbing}
+  /* in full screen the board rides inside the stage (script moves
+     it there, like the + picker) and must clear every photo and
+     corner control the stage carries */
+  .shape-bar.shape-bar-fs{z-index:100000}
+  .shape-bar .shape-car-list{touch-action:pan-y}
+  /* vertical layout: the same floating board as one slim column —
+     a single tool to a row, never two columns; its height is
+     capped inside the viewport (script tightens the cap further
+     when it snaps below The Floor line) and the column scrolls
+     inside itself. Touch keeps pan-y here so the column itself
+     can be scrolled by touch; the label stays the touch drag
+     handle (touch-action:none on it below), and a mouse drags
+     from any non-interactive patch as in horizontal */
   .shape-bar.vertical{
-    left:0;right:auto;top:0;bottom:0;width:104px;max-height:none;
-    border-bottom:1px solid rgba(200,164,104,.5);border-left:none;border-radius:0 16px 16px 0;
-    padding:10px 12px;box-shadow:18px 0 50px rgba(0,0,0,.55);
+    width:104px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 28px);
+    padding:10px 12px;
     flex-direction:column;flex-wrap:nowrap;align-items:stretch;
-    overflow-x:hidden;overflow-y:auto;
+    overflow-x:hidden;overflow-y:auto;touch-action:pan-y;
   }
   .shape-bar.vertical .shape-btn{align-self:center}
   .shape-bar.vertical .shape-car{margin-left:0;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .shape-bar.vertical .shape-car-input{width:100%}
   .shape-bar.vertical .shape-car-list{flex:0 1 auto;width:100%}
   .shape-bar.vertical .shape-mini{text-align:center;white-space:normal;line-height:1.3}
-  .shape-bar-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-right:2px;padding:8px 6px;user-select:none;-webkit-user-select:none}
+  .shape-bar-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-right:2px;padding:8px 6px;user-select:none;-webkit-user-select:none;cursor:grab;touch-action:none}
+  /* in the vertical column the label sticks to the top of the
+     board's own scroll, so the drag handle is always in reach
+     however far the column is scrolled */
+  .shape-bar.vertical .shape-bar-label{
+    position:sticky;top:-10px;z-index:1;margin:-10px -12px 0;padding:14px 12px 8px;
+    background:rgba(9,9,11,.95);text-align:left;font-size:8.5px;letter-spacing:.14em;
+  }
   /* the board's own close: a quiet round × in its top corner —
      folds the board away to the Shapes tab beside Exit theater */
   .shape-close{
@@ -1112,7 +1147,16 @@
   .ci-resize[data-dir="sw"]{left:0;top:100%;cursor:nesw-resize}
   .ci-resize[data-dir="w"]{left:0;top:50%;cursor:ew-resize}
   .canvas-item:hover .ci-resize,.canvas-item.selected .ci-resize{display:block}
-  @media (max-width:620px){ .shape-car-input{width:150px} .shape-bar.vertical .shape-car-input{width:100%} }
+  @media (max-width:620px){
+    .shape-car-input{width:150px} .shape-bar.vertical .shape-car-input{width:100%}
+    /* the floating panel is narrower than the old full-width dock
+       on a phone, so its tools tighten a step to keep the wrapped
+       panel compact instead of tall */
+    .shape-bar{padding:8px 40px 8px 10px;gap:6px}
+    .shape-bar.vertical{padding:10px 12px}
+    .shape-btn{width:32px;height:32px}
+    .shape-mini{padding:6px 10px}
+  }
 
   /* ---------- named floor layout slots ---------- */
   .layout-panel{
@@ -1323,6 +1367,20 @@
      the photo and its dots stay tappable. This exemption is for
      the colorway row only; the rest of the theater chrome stays
      hidden (see the "photos carry almost nothing" block below). */
+  /* in theater the strip uses the photo's full width: the floor
+     strip's 96px right padding exists to keep the colour name
+     clear of the angle chip in the bottom-right corner, but
+     theater hides that chip, so the reservation only squeezed
+     the dots into half the photo and raised the overflow arrow
+     on cars whose colours plainly fit. The "Colors" label goes
+     too — the dots and the colour name say it — so the dots get
+     every pixel the photo has, and the arrow (script, see
+     updateDotsArrow) appears only on a genuine overflow. The
+     regular floor strip keeps its padding and label untouched. */
+  body.theater #floor .spot .stage .colorway-row{
+    padding:8px 12px 10px;gap:7px;
+  }
+  body.theater #floor .spot .stage .colorway-label{display:none}
   body.theater #floor .spot.image-only .stage .colorway-row{
     opacity:0;pointer-events:none;transition:opacity 0s ease;
   }
@@ -1908,7 +1966,7 @@
      with it. In theater the grip itself therefore stays at full
      opacity: the grip is transparent here and every child keeps
      its own visibility rule (the line right below forces all
-     non-button children off, and Replace / the ✕ / Details keep
+     non-button children off, and the ✕ / Details keep
      their hover reveal), so the only thing this lets through is
      the fullscreen icon. The grip keeps pointer-events:none from
      the image-only rule, so the top-edge drag strip behaves
@@ -1923,46 +1981,42 @@
     body.theater #floor .spot.image-only.hover-off .grip{opacity:1 !important}
   }
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen):not(.grip-autorotate){opacity:0 !important}
-  /* merged editing in theater: each photo's ✕ remove control sits
-     in the far-right corner of its top-right cluster, with the
-     fullscreen icon immediately to its left, the auto-rotate
-     icon left of that and the Replace button further left
-     again, all fully hidden until that photo is hovered or
-     holds keyboard focus — hover shows Replace and the ✕ and
-     nothing else on the photo */
+  /* merged editing in theater, decluttered: each photo's ✕ remove
+     control sits in the far-right corner of a small, quiet
+     top-right cluster — fullscreen immediately to its left,
+     auto-rotate left of that, the Details pill left of that, and
+     no Replace button in theater at all (the floor keeps its
+     Replace pill; the + picker still adds and replaces there).
+     The cluster is 26px buttons with 15px glyphs now, down from
+     32px/19px, all fully hidden until that photo is hovered or
+     holds keyboard focus. The invisible ::after ring on each
+     button keeps a ~36px touch target around the smaller visual,
+     so shrinking the chrome costs no tappability. */
+  body.theater #floor .spot :is(.grip-remove,.grip-autorotate,.grip-fullscreen,.grip-details)::after{
+    content:"";position:absolute;inset:-5px;border-radius:999px;
+  }
   body.theater #floor .spot .grip-remove{
-    position:absolute;top:7px;right:8px;z-index:30;margin:0;flex:none;
-    width:32px;height:32px;padding:0;border-radius:50%;
+    position:absolute;top:6px;right:8px;z-index:30;margin:0;flex:none;
+    width:26px;height:26px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);font-size:0;line-height:1;letter-spacing:0;
     opacity:0;pointer-events:none;
     transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
   }
-  body.theater #floor .spot .grip-remove::before{content:"\2715";font-size:17px}
+  body.theater #floor .spot .grip-remove::before{content:"\2715";font-size:14px}
   body.theater #floor .spot:hover .grip-remove,
   body.theater #floor .spot:focus-within .grip-remove{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip-remove:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
-  /* the Replace button: a labelled pill sitting immediately left
-     of the auto-rotate icon in the same top-right corner, under
-     the exact same visibility rule — hidden until that photo is
-     hovered or holds keyboard focus, then shown together with
-     the ✕ */
-  body.theater #floor .spot .grip-replace{
-    position:absolute;top:7px;right:128px;z-index:30;margin:0;flex:none;
-    height:32px;padding:0 13px;border-radius:999px;
-    display:flex;align-items:center;justify-content:center;
-    background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
-    color:var(--text);font-size:12px;line-height:1;letter-spacing:.04em;
-    opacity:0;pointer-events:none;
-    transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
-  }
-  body.theater #floor .spot:hover .grip-replace,
-  body.theater #floor .spot:focus-within .grip-replace{opacity:1;pointer-events:auto}
-  body.theater #floor .spot .grip-replace:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
-  /* the auto-rotate icon: a round button between Replace and
+  /* no Replace button in theater hover at all — it was the widest
+     piece of the cluster and the + beside The Floor (and the
+     floor's own Replace pill, untouched) already covers swapping
+     a car. Display:none, not just opacity, so it is neither seen
+     nor reachable by pointer or keyboard while theater is on. */
+  body.theater #floor .spot .grip-replace{display:none !important}
+  /* the auto-rotate icon: a round button left of
      the fullscreen icon in the same top-right cluster, under the
-     exact same hover reveal as Replace, the fullscreen icon, the
+     exact same hover reveal as the fullscreen icon, the
      ✕ and Details — hidden until that photo is hovered or holds
      keyboard focus, then shown together with them. Only its
      opacity is hover-gated: its pointer-events stay auto at all
@@ -1986,8 +2040,8 @@
      excluded, so without this the glyph would be pinned
      invisible and only the dark circle would show. */
   body.theater #floor .spot .grip-autorotate{
-    position:absolute;top:7px;right:88px;z-index:30;margin:0;flex:none;
-    width:32px;height:32px;padding:0;border-radius:50%;
+    position:absolute;top:6px;right:72px;z-index:30;margin:0;flex:none;
+    width:26px;height:26px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);
@@ -1998,7 +2052,7 @@
   body.theater #floor .spot:focus-within .grip-autorotate{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen).grip-autorotate.grip-autorotate svg,
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen).grip-autorotate.grip-autorotate svg *{
-    width:19px;height:19px;opacity:1 !important;stroke-width:3;
+    width:15px;height:15px;opacity:1 !important;stroke-width:2.5;
   }
   /* the highlight is flipped here too (Dec 5): GOLD means the
      card IS turning. The rotating rule below fills it gold at
@@ -2006,10 +2060,9 @@
      above; the stopped rule keeps the button plain — black
      fill, gold outline, white icon. Hover never overrides the
      state either: a turning card stays gold under the pointer,
-     a stopped card stays black. The glyph is bigger and
-     heavier now (19px, stroke 3) so the dark-on-gold arrow
-     reads at normal size instead of looking like an empty
-     gold disc with the cursor over it. */
+     a stopped card stays black. The glyph keeps a heavy stroke
+     so the dark-on-gold arrow reads at the cluster's smaller
+     size instead of looking like an empty gold disc. */
   body.theater #floor .spot .grip-autorotate:not(.is-stopped){background:var(--gold);color:#141005;border-color:var(--gold)}
   body.theater #floor .spot .grip-autorotate:not(.is-stopped):hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   body.theater #floor .spot .grip-autorotate.is-stopped{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
@@ -2017,7 +2070,7 @@
   /* the fullscreen icon: a round button immediately to the left
      of the \u2715 in the same top-right cluster, the \u2715 in the
      far-right corner — under the exact same visibility rule as
-     Replace, the \u2715 and Details: fully hidden (and not
+     the \u2715 and Details: fully hidden (and not
      reachable) until that photo is hovered or holds keyboard
      focus, then shown together with them. On touch a tap on the
      photo raises the card's hover state — the same mechanism
@@ -2035,13 +2088,13 @@
      below repeats that blanket selector's shape aimed at the
      glyph, so it out-specifies it and pins the glyph visible —
      the <svg> itself and its <path> strokes alike, since the
-     blanket rule pins every one of them; the glyph also goes
-     up a size with a heavier stroke, so the near-white icon
-     reads clearly on the dark button over any photo, resting
-     (gold hover) state included. */
+     blanket rule pins every one of them; the glyph keeps a
+     heavy stroke, so the near-white icon reads clearly on the
+     dark button over any photo at the cluster's smaller size,
+     resting (gold hover) state included. */
   body.theater #floor .spot .grip-fullscreen{
-    position:absolute;top:7px;right:48px;z-index:30;margin:0;flex:none;
-    width:32px;height:32px;padding:0;border-radius:50%;
+    position:absolute;top:6px;right:40px;z-index:30;margin:0;flex:none;
+    width:26px;height:26px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
     color:var(--text);
@@ -2052,23 +2105,23 @@
   body.theater #floor .spot:focus-within .grip-fullscreen{opacity:1;pointer-events:auto}
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-autorotate).grip-fullscreen.grip-fullscreen svg,
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-autorotate).grip-fullscreen.grip-fullscreen svg *{
-    width:19px;height:19px;opacity:1 !important;stroke-width:3;
+    width:15px;height:15px;opacity:1 !important;stroke-width:2.5;
   }
   body.theater #floor .spot .grip-fullscreen:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the Details button: a labelled pill immediately left of
-     Replace in the same top-right corner, under the exact same
-     visibility rule — hidden until that photo is hovered or holds
-     keyboard focus, then shown together with Replace and the ✕
+     the auto-rotate icon in the same top-right corner, under the
+     exact same visibility rule — hidden until that photo is
+     hovered or holds keyboard focus, then shown with the cluster
      and nothing else. It switches this car between its theater
      photo and its full card (specs, price, COLORS dots, Rotate,
      Configure, Under the hood); while the card is showing it
      reads Hide details and switches back to the photo alone. */
   body.theater #floor .spot .grip-details{
-    position:absolute;top:7px;right:216px;z-index:30;margin:0;flex:none;
-    height:32px;padding:0 13px;border-radius:999px;
+    position:absolute;top:6px;right:104px;z-index:30;margin:0;flex:none;
+    height:26px;padding:0 10px;border-radius:999px;
     display:flex;align-items:center;justify-content:center;
     background:rgba(8,8,10,.78);border:1px solid rgba(217,164,65,.55);
-    color:var(--text);font-size:12px;line-height:1;letter-spacing:.04em;
+    color:var(--text);font-size:11px;line-height:1;letter-spacing:.04em;
     opacity:0;pointer-events:none;
     transition:opacity .2s ease,background .2s ease,color .2s ease,border-color .2s ease;
   }
@@ -2093,7 +2146,7 @@
      46px hit zone swallowed too much of every photo's corners.
      In theater the top corners sit inside the grip strip, above
      its text but below its buttons (z-index 30), so a corner can
-     be grabbed without ever covering the ✕, Replace or Details */
+     be grabbed without ever covering the ✕ or Details */
   body.theater #floor .spot .resize-handle.rh-tl,
   body.theater #floor .spot .resize-handle.rh-tr{z-index:20}
   body.theater #floor .spot .resize-handle::before,
@@ -2962,7 +3015,7 @@
         <!-- GitHub ship: the 6 AI theater scenes (Black garage, Warm gold, Cold light, Snow, Autumn road, Summer road) are omitted for now — no scene image files are bundled. The live Muse room keeps them; restoring the buttons below + the scene preload sweep brings them back. -->
       </div>
       <span class="scene-note" id="sceneNote">Pure black, real photographs only. This Photos &middot; black look — these cars, photos and positions — is the reference every AI scene is made from.</span>
-      <span class="theater-hint">Drag a photo to move it &middot; drag sideways to turn it &middot; pull any corner to resize it &middot; hover a photo for Details, Replace and the &#10005; that takes it off &middot; the + beside The Floor adds a car.</span>
+      <span class="theater-hint">Drag a photo to move it &middot; drag sideways to turn it &middot; pull any corner to resize it &middot; hover a photo for Details and the &#10005; that takes it off &middot; the + beside The Floor adds a car.</span>
     </div>
     <div class="shape-bar" id="shapeBar" hidden data-picker-root aria-label="Shapes — add shapes, text boxes and car photographs to the black theater canvas">
       <button type="button" class="shape-close" id="btnShapeHide" aria-label="Hide the shapes board">&times;</button>
@@ -2972,7 +3025,7 @@
       <span class="shape-car">
         <input type="search" class="shape-car-input" id="shapeCarSearch" placeholder="Add car" aria-label="Add car — search for a car, then pick it to place its photograph on the canvas" autocomplete="off">
         <button type="button" class="shape-mini" id="btnShapeClear">Clear canvas</button>
-        <button type="button" class="shape-mini" id="btnShapeOrient" aria-pressed="false" title="Switch the shapes board between its bottom dock and its side dock">Vertical</button>
+        <button type="button" class="shape-mini" id="btnShapeOrient" aria-pressed="false" title="Snap the shapes board to a corner — horizontal bottom-left, vertical top-left below The Floor">Vertical</button>
       </span>
       <span class="add-list cmp-pick-list shape-car-list" id="shapeCarList" role="menu" aria-label="Car photographs to place on the canvas" hidden></span>
     </div>
@@ -13731,7 +13784,7 @@ function addCarToFloor(id){
     var tdb = c.el.querySelector('.details-btn');
     if (tdb && !c.el.classList.contains('image-only')) tdb.click();
     if (typeof theaterSavedWidths !== 'undefined' && theaterSavedWidths) theaterSavedWidths.push([c.el, uniformW ? uniformW + 'px' : c.el.style.width]);
-    c.el.style.width = Math.min(300, theaterMaxCardW(floorEl.clientWidth)) + 'px';
+    c.el.style.width = Math.min(336, theaterMaxCardW(floorEl.clientWidth)) + 'px';
   }
   if (!arranged){
     if (typeof theaterCanvasActive === 'function' && theaterCanvasActive()){
@@ -18464,7 +18517,7 @@ function defaultStagePos(fc, i){
      left column at the band's left edge, the right column
      right-aligned to the band's right edge */
   var band = theaterBand();
-  var fw = Math.min(300, band ? band.w : W) / W;
+  var fw = Math.min(336, band ? band.w : W) / W;
   /* no band (full screen) — a fresh position starts at the
      stage's own edges */
   var fxL = band ? band.l / W : 0;
@@ -18494,7 +18547,7 @@ function applyStagePos(){
     /* a stage width is never zero: if a fraction ever comes back
        empty, fall back to the standard photo width rather than
        writing the card back at zero width and losing the photo */
-    var fwFrac = fc.stagePos.fw > 0 ? fc.stagePos.fw : Math.min(300, W) / W;
+    var fwFrac = fc.stagePos.fw > 0 ? fc.stagePos.fw : Math.min(336, W) / W;
     fc.el.style.width = Math.round(fwFrac * W) + 'px';
     var x = Math.round(fc.stagePos.fx * W);
     var y = Math.round(fc.stagePos.fy * H);
@@ -18948,12 +19001,14 @@ function setTheater(on){
     if (on && !isOnly) b.click();
     if (!on && isOnly) b.click();
   });
-  /* Theater opens small: every photo shrinks to the resize minimum
-     (the same 300px floor the corner handle stops at) so the whole
-     scene is free space to arrange in, instead of full-size photos
-     already overlapping. Widths from before theater come back on
-     exit; a card resized by hand while in theater keeps the width
-     it had before theater, not the theater size. */
+  /* Theater opens at one uniform photo size: every photo takes
+     336px (capped by the stage width, so a phone never clips) —
+     a touch larger than the old 300px, same GAP spacing — so the
+     scene is free space to arrange in instead of full-size photos
+     already overlapping. The corner handle's own 300px resize
+     floor is unchanged. Widths from before theater come back on
+     exit for cards still at the entry width; a card resized by
+     hand while in theater keeps the width it was given there. */
   if (on){
     theaterSavedWidths = [];
     /* the entry size is capped by the middle band as well; the
@@ -18964,7 +19019,7 @@ function setTheater(on){
        hand-arranged floor keeps its rows closed up to photo
        height. No centering shift. The floor's saved positions
        are never written back to. */
-    var minW = Math.min(300, theaterMaxCardW(floorEl.clientWidth));
+    var minW = Math.min(336, theaterMaxCardW(floorEl.clientWidth));
     theaterEntryMinW = minW;
     floorCards.forEach(function(fc){
       theaterSavedWidths.push([fc.el, fc.el.style.width]);
@@ -18978,6 +19033,18 @@ function setTheater(on){
     /* the Photos · black stage as it now stands is the AI
        reference for every scene — record it on entry */
     captureSceneReference();
+    /* once the width transition settles, one separation pass at
+       the photos' true 336px size: a hand-arranged floor whose
+       cards stood closer than the entry width (a card shrunk to
+       the 300px resize floor, say) must not open with photos
+       overlapping. A hand move in the meantime stands the pass
+       down — a deliberate overlap stays deliberate. */
+    setTimeout(function(){
+      if (!theaterOn || theaterWallpaper || theaterHandArranged) return;
+      separateTheaterPhotos();
+      floorCards.forEach(function(fc){ clampCard(fc.el); });
+      captureSceneReference();
+    }, 680);
   } else if (theaterSavedWidths){
     /* widths: a card still at the forced entry width gets its
        pre-theater width back; a card the user resized by hand
@@ -19009,7 +19076,7 @@ function setTheater(on){
     /* the restored spots can still land cards on top of each
        other — a card added mid-theater has no remembered spot,
        the window may have narrowed while theater was up, and
-       the widths are still animating back from their 300px
+       the widths are still animating back from their 336px
        theater size, so this first pass measures mid-flight.
        Walk the floor in order and settle every overlapping
        card at its closest free spot, keeping the order, then
@@ -19158,6 +19225,7 @@ function enterTheaterFsPseudo(){
   floorEl.classList.add('theater-fs-pseudo');
   document.body.classList.add('theater-fs-lock');
   moveAddWrapToFloor();
+  moveShapeBarToFloor();
   syncTheaterFsBtn();
   wakeTheaterFs();
   /* the stage just changed size and full screen lifts the middle
@@ -19183,8 +19251,10 @@ function exitTheaterFs(){
   }
   /* full screen is over by either route — the picker goes back
      to the floor head (for the native route the fullscreenchange
-     handler below runs restoreAddWrap again, harmlessly) */
+     handler below runs restoreAddWrap again, harmlessly), and
+     the shapes board goes back to its home spot the same way */
   restoreAddWrap();
+  restoreShapeBar();
   syncTheaterFsBtn();
   clearTheaterFsIdle();
 }
@@ -19197,6 +19267,7 @@ if (btnTheaterFs){
        from the first frame (the pseudo fallback moves it too,
        in enterTheaterFsPseudo, and setAddMenu re-checks on open) */
     moveAddWrapToFloor();
+    moveShapeBarToFloor();
     var req = floorEl.requestFullscreen || floorEl.webkitRequestFullscreen;
     var entered = false;
     if (req){
@@ -19217,6 +19288,7 @@ if (btnTheaterFs){
        user: inside the stage while native full screen holds,
        back in the floor head once it ends (Esc included) */
     syncAddWrapFs();
+    syncShapeBarFs();
     /* native full screen changes the stage's size too — entering
        lifts the middle band (photos re-clamp against the stage's
        own edges and keep their spots); leaving restores the band
@@ -19228,6 +19300,7 @@ if (btnTheaterFs){
     syncTheaterFsBtn();
     if (theaterFsActive()) wakeTheaterFs(); else clearTheaterFsIdle();
     syncAddWrapFs();
+    syncShapeBarFs();
   });
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && theaterFsPseudo) exitTheaterFs();
@@ -19416,8 +19489,8 @@ window.addEventListener('resize', function(){
 });
 function clampCardEntry(fc){ clampCard(fc.el); }
 
-/* ================= THEATER SHAPES — docked board, black canvas =======
-   In the Photos (black) theater scene a docked board carries the
+/* ================= THEATER SHAPES — floating board, black canvas =====
+   In the Photos (black) theater scene a floating board carries the
    Google Slides-style shapes set. Tapping a shape drops it on the
    black canvas; a text box and a car photograph from the room place
    the same way. Every placed item drags — a text box from anywhere
@@ -19425,9 +19498,11 @@ function clampCardEntry(fc){ clampCard(fc.el); }
    deletes from its ×; a text box edits in place on a plain click.
    A selected item wears the Slides-style selection outline: a fine
    line drawn around it through its resize dots, dot to dot. The
-   board is docked — horizontal along the bottom edge, vertical as
-   one slim column down the side — and folds away from the × in
-   its corner to a small tab beside the Exit theater control.
+   board floats and drags anywhere; its orientation toggle snaps
+   it to a corner (horizontal bottom-left, clear of Suggest a
+   Car; vertical top-left below The Floor line, as one slim
+   column), and it folds away from the × in its corner to a
+   small tab beside the Exit theater control.
    Clicking anything other than the selected item clears its
    selection. The selected item also answers the keyboard:
    Ctrl/Cmd+C copies it, Ctrl/Cmd+V pastes the copy, Delete /
@@ -19475,14 +19550,126 @@ function ensureShapeLayer(){
   }
   return shapeLayerEl;
 }
-/* the board's dock is pure CSS (see .shape-bar): horizontal lies
-   along the bottom edge, vertical stands down the left side, and
-   showing, hiding and toggling orientation never move it — the
-   tab always brings it back in the orientation it was left in */
+/* the board floats (see .shape-bar): script owns its left/top.
+   shapeBarPos is where it was last left — by a corner snap or by
+   hand — and it survives collapse/reopen, scene switches and
+   exit/re-enter theater for the session (in memory only, never
+   stored). Null until its first appearance, which snaps
+   horizontal to the bottom-left corner. */
 var shapeBarCollapsed = false;
+var shapeBarPos = null;
+var SHAPE_BAR_MARGIN = 14;
+function shapeBarViewport(){
+  /* clientWidth/Height, not innerWidth/Height: the fixed board
+     lives inside the scrollbar, and innerWidth counts the
+     classic scrollbar in — clamping to it let the board slide
+     that many pixels under the scrollbar's edge */
+  return {
+    w: document.documentElement.clientWidth || window.innerWidth || 0,
+    h: document.documentElement.clientHeight || window.innerHeight || 0
+  };
+}
+/* place the board at a viewport spot, clamped whole inside the
+   viewport (an 8px breathing margin at the closest), and
+   remember the spot it actually landed in */
+function placeShapeBar(x, y){
+  if (!shapeBarEl) return null;
+  var vp = shapeBarViewport();
+  var w = shapeBarEl.offsetWidth, h = shapeBarEl.offsetHeight;
+  var maxX = Math.max(8, vp.w - w - 8);
+  var maxY = Math.max(8, vp.h - h - 8);
+  var px = Math.round(Math.min(Math.max(8, x), maxX));
+  var py = Math.round(Math.min(Math.max(8, y), maxY));
+  shapeBarEl.style.left = px + 'px';
+  shapeBarEl.style.top = py + 'px';
+  shapeBarEl.style.right = 'auto';
+  shapeBarEl.style.bottom = 'auto';
+  shapeBarPos = { x: px, y: py };
+  return shapeBarPos;
+}
+/* the orientation toggle's corner snap. Horizontal lands
+   bottom-left with a small edge margin — the panel's CSS
+   max-width already reserves the bottom-right corner, so the
+   Suggest a Car button there is never under or behind it.
+   Vertical lands top-left just below The Floor header line,
+   measured live (the floor head's bottom, and the sticky
+   toolbar's when the page is scrolled past the head) rather
+   than a hardcoded offset, so it clears the Trophy Room
+   buttons and header text at any width or scroll spot; in full
+   screen it instead clears the stage's top-left + control.
+   The vertical column's height cap tightens to the room below
+   that line, so the whole board stands below it and scrolls
+   inside itself. After either snap the board drags anywhere. */
+function snapShapeBar(vertical){
+  if (!shapeBarEl || shapeBarEl.hidden) return;
+  var vp = shapeBarViewport();
+  if (vertical){
+    var top;
+    if (typeof theaterFsActive === 'function' && theaterFsActive()){
+      top = 52;   /* below the stage's + control (12px + 30px + gap) */
+    } else {
+      var bottom = 0;
+      var head = document.querySelector('.floor-head');
+      var bar = document.querySelector('.toolbar');
+      if (head) bottom = Math.max(bottom, head.getBoundingClientRect().bottom);
+      if (bar) bottom = Math.max(bottom, bar.getBoundingClientRect().bottom);
+      top = Math.max(SHAPE_BAR_MARGIN, bottom + 10);
+    }
+    var avail = vp.h - top - SHAPE_BAR_MARGIN;
+    /* The Floor line below the fold leaves no room under it in
+       the viewport: the column then takes a usable height and
+       the clamp stands it at the bottom instead of a sliver */
+    shapeBarEl.style.maxHeight = (avail < 160 ? Math.min(vp.h - 28, 520) : avail) + 'px';
+    shapeBarEl.style.width = '';
+    placeShapeBar(SHAPE_BAR_MARGIN, top);
+  } else {
+    shapeBarEl.style.maxHeight = '';
+    shapeBarEl.style.width = '';
+    placeShapeBar(SHAPE_BAR_MARGIN, vp.h - shapeBarEl.offsetHeight - SHAPE_BAR_MARGIN);
+    /* freeze the snapped width: a fit-content fixed panel
+       re-wraps as its left edge moves, so without this the board
+       would change shape mid-drag instead of travelling whole.
+       The CSS max-width still caps it if the window narrows. */
+    shapeBarEl.style.width = shapeBarEl.offsetWidth + 'px';
+  }
+}
+/* full screen renders only the stage and its descendants (native)
+   or covers the page with it (pseudo), so the board — a sibling
+   of the stage — moves inside #floor for the duration, exactly
+   like the + picker (moveAddWrapToFloor), and back to its home
+   spot after. Its fixed left/top are viewport coordinates either
+   way, so the move itself never shifts it; the .shape-bar-fs
+   class lifts it above the stage's photos and corner controls. */
+var shapeBarHome = null;
+function moveShapeBarToFloor(){
+  if (!shapeBarEl || !floorEl || shapeBarEl.parentNode === floorEl) return;
+  if (!shapeBarHome) shapeBarHome = { parent: shapeBarEl.parentNode, next: shapeBarEl.nextSibling };
+  floorEl.appendChild(shapeBarEl);
+  shapeBarEl.classList.add('shape-bar-fs');
+  if (shapeBarPos && !shapeBarEl.hidden) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+}
+function restoreShapeBar(){
+  if (!shapeBarEl || !shapeBarHome) return;
+  shapeBarEl.classList.remove('shape-bar-fs');
+  if (shapeBarHome.next && shapeBarHome.next.parentNode === shapeBarHome.parent) shapeBarHome.parent.insertBefore(shapeBarEl, shapeBarHome.next);
+  else if (shapeBarHome.parent) shapeBarHome.parent.appendChild(shapeBarEl);
+  shapeBarHome = null;
+  if (shapeBarPos && !shapeBarEl.hidden) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+}
+function syncShapeBarFs(){
+  if (typeof theaterFsActive === 'function' && theaterFsActive()) moveShapeBarToFloor();
+  else restoreShapeBar();
+}
 function refreshShapeUI(){
   var active = (typeof theaterOn !== 'undefined' && theaterOn && !theaterWallpaper);
   if (shapeBarEl) shapeBarEl.hidden = !active || shapeBarCollapsed;
+  /* showing the board puts it where it was left (clamped to the
+     viewport as it now stands); its first appearance snaps to
+     the bottom-left corner in its resting horizontal layout */
+  if (active && !shapeBarCollapsed && shapeBarEl){
+    if (shapeBarPos) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+    else snapShapeBar(shapeBarEl.classList.contains('vertical'));
+  }
   var tab = document.getElementById('shapeTab');
   if (tab) tab.hidden = !(active && shapeBarCollapsed);
   var layer = ensureShapeLayer();
@@ -19758,10 +19945,12 @@ function addTextBox(){
 /* The board folds away: the × in its top corner collapses it to
    a small tab that sits immediately to the left of the Exit
    theater control, and the tab brings the board back in the
-   orientation it was left in. The board itself never moves — its
-   toggle flips it between the two docks, horizontal along the
-   bottom edge and vertical down the side, and folding it away
-   changes neither the dock nor the orientation. */
+   orientation and spot it was left in. The orientation toggle
+   flips the layout and snaps the board to that layout's corner
+   (see snapShapeBar); from either corner — or anywhere else —
+   the board drags by its Shapes label or any non-interactive
+   patch of it, never from a button, the car search or its list,
+   or the ×, so every control keeps working exactly as before. */
 (function wireShapeBarChrome(){
   if (!shapeBarEl) return;
   var tab = document.getElementById('shapeTab');
@@ -19776,6 +19965,7 @@ function addTextBox(){
     var vert = shapeBarEl.classList.toggle('vertical');
     orientBtn.textContent = vert ? 'Horizontal' : 'Vertical';
     orientBtn.setAttribute('aria-pressed', vert ? 'true' : 'false');
+    snapShapeBar(vert);
   });
   var hideBtn = document.getElementById('btnShapeHide');
   if (hideBtn) hideBtn.addEventListener('click', function(){
@@ -19786,6 +19976,69 @@ function addTextBox(){
     shapeBarCollapsed = false;
     refreshShapeUI();
   });
+  /* dragging the board: a press on the label or any patch that is
+     not a control starts it — buttons, the search input, the car
+     list and the × are all excluded by the closest() check, and
+     a press on the board's own scrollbar (past the client box)
+     is left to scroll it. The session lives in one object ended
+     by a single guarded step (the board's pointerup, the window
+     backstops, a lost capture), and a move with no button held
+     ends it too, so the board can never follow a bare hover.
+     touch-action:none on the board (pan-y only inside the
+     vertical column and the car list, whose label still drags)
+     keeps the page from scrolling under a touch drag. */
+  shapeBarEl.addEventListener('pointerdown', function(e){
+    if (e.button !== undefined && e.button !== 0) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('button,input,select,textarea,a,[contenteditable="true"],.shape-car-list')) return;
+    var rect = shapeBarEl.getBoundingClientRect();
+    if (e.clientX - rect.left > shapeBarEl.clientWidth) return;   /* the vertical scrollbar */
+    if (e.clientY - rect.top > shapeBarEl.clientHeight) return;   /* the horizontal scrollbar */
+    e.preventDefault();
+    var drag = { id: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+    shapeBarEl.classList.add('dragging');
+    try { shapeBarEl.setPointerCapture(e.pointerId); } catch(err){}
+    function mv(ev){
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (ev.buttons !== undefined && (ev.buttons & 1) === 0){ up(ev); return; }
+      placeShapeBar(ev.clientX - drag.dx, ev.clientY - drag.dy);
+    }
+    function up(ev){
+      if (!drag) return;
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== drag.id) return;
+      drag = null;
+      shapeBarEl.classList.remove('dragging');
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      shapeBarEl.removeEventListener('lostpointercapture', up);
+    }
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    shapeBarEl.addEventListener('lostpointercapture', up);
+  });
+  /* the window changing size (or the phone rotating) re-clamps
+     the board whole inside the new viewport; a vertical column
+     taller than the new height gets its cap tightened first */
+  function clampShapeBarToViewport(){
+    if (shapeBarEl.hidden || !shapeBarPos) return;
+    var vp = shapeBarViewport();
+    if (shapeBarEl.classList.contains('vertical') && shapeBarEl.offsetHeight > vp.h - 28){
+      shapeBarEl.style.maxHeight = Math.max(120, vp.h - 28) + 'px';
+    }
+    placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+  }
+  window.addEventListener('resize', clampShapeBarToViewport);
+  window.addEventListener('orientationchange', clampShapeBarToViewport);
+  /* the board changing size under its own spot — the car list
+     opening inside it, the orientation flipping — re-clamps it
+     the same way, so growth never pushes it off an edge */
+  if (window.ResizeObserver){
+    new ResizeObserver(function(){
+      if (!shapeBarEl.hidden && shapeBarPos) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+    }).observe(shapeBarEl);
+  }
 })();
 
 /* Click-away clears the selection: the selection mark belongs to
