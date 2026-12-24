@@ -1272,7 +1272,13 @@
      inside it instead of running off the stage's clipped edge.
      No visible scrollbar — the arrow beside it (and a swipe,
      wheel or drag on the strip) does the travelling. */
-  .colorway-dots{display:flex;gap:6px;flex-wrap:nowrap;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+  /* the 5px of padding inside the scroller is room for a dot's
+     highlight ring (2px box-shadow, 4px focus outline): without
+     it the overflow clipped the ring flat at the top and at the
+     first/last dot's outer side. The -5px margin hands the space
+     straight back, so the dots sit exactly where they always did
+     and no card grows — only the ring now has somewhere to draw. */
+  .colorway-dots{display:flex;gap:6px;flex-wrap:nowrap;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding:5px;margin:-5px}
   .colorway-dots::-webkit-scrollbar{display:none}
   .colorway-dots .sw{width:22px;height:22px;flex:none}
   /* the overflow arrow: sits in the row right after the dots
@@ -1292,6 +1298,32 @@
      on, so strip dots trade it for a ring that changes no
      geometry at all */
   .colorway-dots .sw:hover{transform:none;box-shadow:0 0 0 2px rgba(245,241,232,.55)}
+  /* the hover preview: a colour dot's lead photo, floated over
+     the page (fixed, so no card or strip overflow can clip it)
+     while the pointer rests on the dot. It never takes the
+     pointer itself, so it cannot block the click that picks
+     the colour, and on touch it simply never appears. */
+  .color-preview{
+    position:fixed;left:0;top:0;z-index:100001;width:244px;max-width:calc(100vw - 16px);
+    background:rgba(10,10,13,.96);border:1px solid rgba(200,164,104,.55);border-radius:12px;
+    overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;
+    transform:translateY(4px) scale(.98);transform-origin:50% 100%;
+    transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s;
+    box-shadow:0 18px 44px rgba(0,0,0,.62),0 0 0 1px rgba(0,0,0,.4);
+  }
+  .color-preview.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease}
+  .color-preview.below{transform-origin:50% 0}
+  .color-preview img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#0a0a0c}
+  .color-preview-name{
+    display:flex;align-items:center;gap:8px;padding:8px 11px 9px;
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.05em;color:var(--gold);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .color-preview-name .cp-dot{width:13px;height:13px;border-radius:50%;flex:none;border:1px solid rgba(245,241,232,.35)}
+  @media (prefers-reduced-motion: reduce){
+    .color-preview{transition:opacity .01s ease,visibility 0s linear .01s;transform:none}
+    .color-preview.on{transition:opacity .01s ease}
+  }
   .colorway-name{
     font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);
     /* basis 0: the name yields first — it is ellipsis-clipped
@@ -5222,6 +5254,177 @@ function dotCss(name){
   return 'conic-gradient(#3a3a42 0 50%, #232329 50% 100%)';
 }
 
+/* ---------- colour names on show: before the dash only ----------
+   A colourway's stored name often carries its explanation after
+   a dash ("Rosso Efesto — gloss, black rims", "Bianco · Nero
+   roof"). On show, only the colour itself reads — everything
+   from the first " — " or " · " on is dropped. The stored names
+   are untouched (saved picks, swatch lookups and slot maps all
+   key on them); this is display only. The one exception: when
+   two colours on the SAME car would read identically once
+   trimmed (the 1016 No Wing's Rosso Efesto Matte and Gloss),
+   each keeps the first word of its explanation that tells it
+   apart from its twins, so the dots stay tellable. Colours
+   whose stored names are already identical keep reading
+   identically, exactly as they do today. */
+function colorNameParts(name){
+  var s = String(name || ''), cut = s.length, rest = '';
+  [' \u2014 ', ' \u00b7 '].forEach(function(sep){
+    var i = s.indexOf(sep);
+    if (i >= 0 && i < cut){ cut = i; rest = s.slice(i + sep.length); }
+  });
+  return { head: s.slice(0, cut).trim(), tail: rest.trim() };
+}
+var colorDisplayCache = {};
+function colorDisplayName(carId, fullName){
+  if (!fullName) return fullName;
+  var map = colorDisplayCache[carId];
+  if (!map){
+    map = colorDisplayCache[carId] = {};
+    /* the colours this car actually shows as dots/tiles: its own
+       first, then every SPECS_PHOTOS colour bar the hero-photo
+       duplicate the first dot already covers */
+    var shown = [];
+    if (typeof OWN_COLORS !== 'undefined' && OWN_COLORS[carId]) shown.push(OWN_COLORS[carId]);
+    ((typeof SPECS_PHOTOS !== 'undefined' && SPECS_PHOTOS[carId]) || []).forEach(function(sp){
+      if (typeof DB !== 'undefined' && DB[carId] && sp.img === DB[carId].img && !sp.frames) return;
+      shown.push(sp.name);
+    });
+    var groups = {};
+    shown.forEach(function(n){
+      var head = colorNameParts(n).head;
+      (groups[head] = groups[head] || []).push(n);
+    });
+    Object.keys(groups).forEach(function(head){
+      var names = groups[head];
+      if (names.length < 2){ map[names[0]] = head; return; }
+      /* twins: each keeps the first explanation word that differs
+         from every twin's word in the same place ("silver-grey
+         with RED accents" against green/white; "#4" against
+         "#6"). A colour with no explanation, or one whose
+         explanation matches a twin's word for word, keeps the
+         bare head — there is nothing honest to tell it by. */
+      var tails = names.map(function(n){
+        return colorNameParts(n).tail.replace(/^(the|a|an)\s+/i, '')
+          .split(/\s+/).map(function(w){ return w.replace(/^[^\w#]+|[^\w#]+$/g, ''); })
+          .filter(function(w){ return !!w; });
+      });
+      var headWords = head.toLowerCase().split(/[^a-z0-9#]+/);
+      names.forEach(function(n, i){
+        var word = '';
+        for (var k = 0; k < tails[i].length && !word; k++){
+          var w = tails[i][k];
+          var differs = tails.every(function(t, j){
+            return j === i || (t[k] || '').toLowerCase() !== w.toLowerCase();
+          });
+          /* a word the head already says ("Matte black · black
+             rims") tells nothing — move on to the next one */
+          if (differs && headWords.indexOf(w.toLowerCase()) < 0) word = w;
+        }
+        map[n] = word ? head + ' ' + word.charAt(0).toUpperCase() + word.slice(1) : head;
+      });
+    });
+  }
+  return map[fullName] || colorNameParts(fullName).head;
+}
+
+/* ---------- the colour-dot hover preview ----------
+   Resting the pointer on a colour dot floats that colour's lead
+   photo beside the dot, named, so the colour can be seen before
+   it is picked. One shared element, fixed to the viewport and
+   clamped inside it, so no card, strip or stage overflow can
+   clip it; it never takes the pointer, so the click that picks
+   the colour lands exactly as before. Touch never sees it — a
+   tap picks, as today — and keyboard focus shows it too. */
+var colorPreviewEl = null, colorPreviewTimer = null, colorPreviewDot = null, colorPreviewHeld = false, colorPreviewArgs = null;
+function hideColorPreview(){
+  if (colorPreviewTimer){ clearTimeout(colorPreviewTimer); colorPreviewTimer = null; }
+  colorPreviewDot = null;
+  if (colorPreviewEl) colorPreviewEl.classList.remove('on');
+}
+function showColorPreview(dot, imgSrc, displayName, dotBg){
+  if (!imgSrc) return;
+  colorPreviewArgs = { img: imgSrc, name: displayName, bg: dotBg };
+  if (!colorPreviewEl){
+    colorPreviewEl = document.createElement('div');
+    colorPreviewEl.className = 'color-preview';
+    colorPreviewEl.setAttribute('aria-hidden', 'true');
+    colorPreviewEl.innerHTML = '<img alt=""><div class="color-preview-name"><span class="cp-dot"></span><span class="cp-text"></span></div>';
+    document.body.appendChild(colorPreviewEl);
+    /* a scroll or resize moves the dot out from under the
+       preview — take it down rather than leave it floating
+       over the wrong colour. The one exception is the dot
+       holding keyboard focus: tabbing to it scrolls it into
+       view, and that scroll must not kill its own preview,
+       so there the preview simply follows the dot. */
+    window.addEventListener('scroll', function(){
+      if (colorPreviewDot && colorPreviewArgs && document.activeElement === colorPreviewDot &&
+          colorPreviewEl.classList.contains('on')){
+        showColorPreview(colorPreviewDot, colorPreviewArgs.img, colorPreviewArgs.name, colorPreviewArgs.bg);
+      } else hideColorPreview();
+    }, { passive: true, capture: true });
+    window.addEventListener('resize', hideColorPreview);
+  }
+  var img = colorPreviewEl.querySelector('img');
+  if (img.getAttribute('src') !== imgSrc) img.src = imgSrc;
+  colorPreviewEl.querySelector('.cp-text').textContent = displayName;
+  colorPreviewEl.querySelector('.cp-dot').style.background = dotBg || '';
+  /* measure with the box laid out but invisible, then place it
+     above the dot, centred on it and clamped to the viewport;
+     a dot near the top of the screen gets its preview below */
+  colorPreviewEl.classList.remove('on');
+  colorPreviewEl.style.visibility = 'hidden';
+  colorPreviewEl.style.left = '0px'; colorPreviewEl.style.top = '0px';
+  var w = colorPreviewEl.offsetWidth, h = colorPreviewEl.offsetHeight;
+  var r = dot.getBoundingClientRect();
+  var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
+  var above = r.top - h - 10;
+  var below = above < 8;
+  var y = below ? Math.min(r.bottom + 10, Math.max(8, window.innerHeight - h - 8)) : above;
+  colorPreviewEl.style.left = x + 'px';
+  colorPreviewEl.style.top = y + 'px';
+  colorPreviewEl.style.visibility = '';
+  colorPreviewEl.classList.toggle('below', below);
+  colorPreviewEl.classList.add('on');
+}
+/* wire one dot: hover (fine pointers only) after a short rest,
+   keyboard focus straight away; leaving, blurring or picking
+   the colour takes the preview down. The native title tooltip
+   is held back while the preview is up so the two never stack. */
+function attachColorPreview(dot, imgSrc, displayName){
+  var title = null;
+  function arm(delay){
+    if (colorPreviewTimer) clearTimeout(colorPreviewTimer);
+    colorPreviewDot = dot;
+    colorPreviewTimer = setTimeout(function(){
+      colorPreviewTimer = null;
+      if (colorPreviewDot !== dot) return;
+      if (dot.title){ title = dot.title; dot.removeAttribute('title'); }
+      showColorPreview(dot, imgSrc, displayName, dot.style.background);
+    }, delay);
+  }
+  function disarm(){
+    if (title){ dot.title = title; title = null; }
+    if (colorPreviewDot === dot) hideColorPreview();
+  }
+  dot.addEventListener('mouseenter', function(){
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    /* picking a colour rebuilds the dot row under the resting
+       pointer, and the fresh dot would re-arm the preview the
+       click just took down — hold it until the pointer has
+       actually left a dot and come back */
+    if (colorPreviewHeld) return;
+    arm(180);
+  });
+  dot.addEventListener('mouseleave', function(){ colorPreviewHeld = false; disarm(); });
+  dot.addEventListener('focus', function(){
+    var kb = false;
+    try { kb = dot.matches(':focus-visible'); } catch(e){}
+    if (kb) arm(60);
+  });
+  dot.addEventListener('blur', disarm);
+  dot.addEventListener('click', function(){ colorPreviewHeld = true; disarm(); });
+}
 
 /* ================= EXACT SWATCHES — sampled from the photos ======
    Every dot above used to be painted from its colorway's NAME —
@@ -11357,7 +11560,8 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     return found;
   }
   function paintDisplayName(){
-    return specName || OWN_COLORS[currentId] || 'Its own color';
+    var full = specName || OWN_COLORS[currentId];
+    return full ? colorDisplayName(currentId, full) : 'Its own color';
   }
   function syncPaintUI(){
     var cur = specName || '';
@@ -11467,26 +11671,30 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     function dot(label, css, pressed, sp){
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'sw';
+      /* on show the colour reads before its dash only (see
+         colorDisplayName); the full stored name stays the key
+         for the swatch lookup and the saved pick */
+      var shown = colorDisplayName(currentId, label);
       var ex = (typeof EXACT_SWATCH !== 'undefined') ? EXACT_SWATCH[currentId + '|' + label] : null;
       if (ex){
         b.style.background = exactCss(ex);
         if (ex.t === 'ring' && ex.a){ b.style.borderColor = muteHex(ex.a); b.style.borderWidth = '1.5px'; }
-        b.title = label + ' \u00b7 swatch sampled from its photo: ' + ex.p.toUpperCase() +
-          (ex.s ? ' / ' + ex.s.toUpperCase() : (ex.a ? ' \u00b7 accent ' + ex.a.toUpperCase() : ''));
       } else {
         b.style.background = css;
-        b.title = label;
       }
-      b.setAttribute('aria-label', 'Show this car in ' + label + ' — real photo');
+      b.title = shown;
+      b.setAttribute('aria-label', 'Show this car in ' + shown + ' — real photo');
       b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
       b.addEventListener('click', function(){ setSpec(sp); });
       /* hovering or focusing a dot reads that colour's name in
          the label at once, in detail mode and image mode alike;
          leaving the dot restores the colour on the stage */
-      b.addEventListener('mouseenter', function(){ if (colorwayNameEl) colorwayNameEl.textContent = label; });
-      b.addEventListener('focus', function(){ if (colorwayNameEl) colorwayNameEl.textContent = label; });
-      b.addEventListener('mouseleave', function(){ if (colorwayNameEl) colorwayNameEl.textContent = specName || ownName; });
-      b.addEventListener('blur', function(){ if (colorwayNameEl) colorwayNameEl.textContent = specName || ownName; });
+      b.addEventListener('mouseenter', function(){ if (colorwayNameEl) colorwayNameEl.textContent = shown; });
+      b.addEventListener('focus', function(){ if (colorwayNameEl) colorwayNameEl.textContent = shown; });
+      b.addEventListener('mouseleave', function(){ if (colorwayNameEl) colorwayNameEl.textContent = colorDisplayName(currentId, specName || ownName); });
+      b.addEventListener('blur', function(){ if (colorwayNameEl) colorwayNameEl.textContent = colorDisplayName(currentId, specName || ownName); });
+      /* resting on the dot floats its lead photo beside it */
+      attachColorPreview(b, sp ? sp.img : DB[currentId].img, shown);
       colorwayDots.appendChild(b);
     }
     var ownName = OWN_COLORS[currentId] || 'Its own color';
@@ -11512,7 +11720,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
         dot(sp.name, dotCss(sp.name), specName === sp.name, sp);
       });
     }
-    colorwayNameEl.textContent = specName || ownName;
+    colorwayNameEl.textContent = colorDisplayName(currentId, specName || ownName);
     updateDotsArrow();
   }
   /* What the stage shows, in order: a real photo of a chosen
@@ -11524,7 +11732,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     if (specName){
       var sp = null;
       (SPECS_PHOTOS[currentId] || []).forEach(function(s){ if (s.name === specName) sp = s; });
-      if (sp) return { name: DB[currentId].name + ' — ' + sp.name, img: sp.img, frames: (sp.frames && sp.frames.length) ? sp.frames.slice() : [sp.img], angles: (sp.angles && sp.angles.length) ? sp.angles.slice() : ['Real photo'] };
+      if (sp) return { name: DB[currentId].name + ' — ' + colorDisplayName(currentId, sp.name), img: sp.img, frames: (sp.frames && sp.frames.length) ? sp.frames.slice() : [sp.img], angles: (sp.angles && sp.angles.length) ? sp.angles.slice() : ['Real photo'] };
     }
     return DB[currentId];
   }
@@ -11721,14 +11929,14 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ptile';
       b.setAttribute('aria-pressed', (specName || '') === key ? 'true' : 'false');
-      b.setAttribute('aria-label', 'Paint: ' + label + (ai ? ' — ' + aiKindLabel(sp) + ', pre-made photo set' : ' — real photos'));
+      b.setAttribute('aria-label', 'Paint: ' + colorDisplayName(currentId, label) + (ai ? ' — ' + aiKindLabel(sp) + ', pre-made photo set' : ' — real photos'));
       var sw = document.createElement('span');
       sw.className = 'sw';
       var ex = (typeof EXACT_SWATCH !== 'undefined') ? EXACT_SWATCH[currentId + '|' + label] : null;
       sw.style.background = ex ? exactCss(ex) : dotCss(label);
       b.appendChild(sw);
       var nm = document.createElement('span');
-      nm.className = 'ptile-name'; nm.textContent = label;
+      nm.className = 'ptile-name'; nm.textContent = colorDisplayName(currentId, label);
       b.appendChild(nm);
       var tag = document.createElement('span');
       tag.className = 'ptile-fin' + (ai ? ' ai' : '');
@@ -17129,10 +17337,10 @@ function stageFramesFor(st, id){
    is rebuilt from cardState on every renderStages, so the pick
    survives re-renders and rides the stage's own save paths. */
 function buildStageCarDots(st, id, img){
-  var colors = [{ name: OWN_COLORS[id] || 'Its own color', spec: null }];
+  var colors = [{ name: OWN_COLORS[id] || 'Its own color', spec: null, img: DB[id].img }];
   (SPECS_PHOTOS[id] || []).forEach(function(sp){
     if (sp.img === DB[id].img && !sp.frames) return;
-    colors.push({ name: sp.name, spec: sp.name });
+    colors.push({ name: sp.name, spec: sp.name, img: sp.img });
   });
   var wrap = document.createElement('div');
   wrap.className = 'stage-car-colors';
@@ -17154,24 +17362,23 @@ function buildStageCarDots(st, id, img){
   function curName(){
     var n = OWN_COLORS[id] || 'Its own color';
     colors.forEach(function(c){ if (c.spec && c.spec === curSpec) n = c.name; });
-    return n;
+    return colorDisplayName(id, n);
   }
   nameEl.textContent = curName();
   colors.forEach(function(c){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'sw';
+    var shown = colorDisplayName(id, c.name);
     var ex = (typeof EXACT_SWATCH !== 'undefined') ? EXACT_SWATCH[id + '|' + c.name] : null;
     if (ex){
       b.style.background = exactCss(ex);
       if (ex.t === 'ring' && ex.a){ b.style.borderColor = muteHex(ex.a); b.style.borderWidth = '1.5px'; }
-      b.title = c.name + ' \u00b7 swatch sampled from its photo: ' + ex.p.toUpperCase() +
-        (ex.s ? ' / ' + ex.s.toUpperCase() : (ex.a ? ' \u00b7 accent ' + ex.a.toUpperCase() : ''));
     } else {
       b.style.background = dotCss(c.name);
-      b.title = c.name;
     }
-    b.setAttribute('aria-label', 'Show this car in ' + c.name + ' \u2014 real photo');
+    b.title = shown;
+    b.setAttribute('aria-label', 'Show this car in ' + shown + ' \u2014 real photo');
     b.setAttribute('aria-pressed', curSpec === c.spec ? 'true' : 'false');
     b.addEventListener('click', function(){
       if (!st.cardState) st.cardState = {};
@@ -17184,12 +17391,14 @@ function buildStageCarDots(st, id, img){
       img.style.transform = dispE.flip ? 'scaleX(-1)' : '';
       var btns = dots.querySelectorAll('.sw');
       for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', btns[i] === b ? 'true' : 'false');
-      nameEl.textContent = c.name;
+      nameEl.textContent = shown;
     });
     /* hovering or focusing a dot reads that color's name at
        once; leaving it restores the color on the photo */
-    b.addEventListener('mouseenter', function(){ nameEl.textContent = c.name; });
-    b.addEventListener('focus', function(){ nameEl.textContent = c.name; });
+    b.addEventListener('mouseenter', function(){ nameEl.textContent = shown; });
+    b.addEventListener('focus', function(){ nameEl.textContent = shown; });
+    /* resting on the dot floats its lead photo beside it */
+    attachColorPreview(b, c.img, shown);
     b.addEventListener('mouseleave', function(){ nameEl.textContent = curName(); });
     b.addEventListener('blur', function(){ nameEl.textContent = curName(); });
     dots.appendChild(b);
