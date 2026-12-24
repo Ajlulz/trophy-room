@@ -333,21 +333,21 @@
   }
   .grip-autorotate svg{width:16px;height:16px;flex:none;stroke-width:2.5}
   .grip-autorotate:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  /* the highlight is flipped (Dec 5): GOLD means the card IS
-     turning — the button wears the gold fill while its
-     auto-rotate is running, so a spinning card is the one
-     control that stands out. While the card is stopped the
-     button is plain: a black fill with a gold outline and a
-     white icon, the restart control at rest. Hover never
-     overrides the state: a turning card stays gold under the
-     pointer, a stopped card stays black — the two state-aware
-     hover rules below only repeat the resting fills, so the
-     glyph stays dark-on-gold while turning and white-on-black
-     while stopped, legible at normal size in both. */
-  .grip-autorotate:not(.is-stopped){background:var(--gold);color:#141005;border-color:var(--gold)}
-  .grip-autorotate:not(.is-stopped):hover{background:var(--gold);color:#141005;border-color:var(--gold)}
-  .grip-autorotate.is-stopped{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
-  .grip-autorotate.is-stopped:hover{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  /* the highlight is flipped (Dec 24): GOLD means the card is
+     STAGNANT — the button wears the gold fill while its
+     auto-rotate is paused, so a still card is the one control
+     that stands out. While the card is rotating the button is
+     plain: a black fill with a gold outline and a white icon.
+     Hover never overrides the state: a stopped card stays gold
+     under the pointer, a turning card stays black — the two
+     state-aware hover rules below only repeat the resting
+     fills, so the glyph stays dark-on-gold while stopped and
+     white-on-black while turning, legible at normal size in
+     both. */
+  .grip-autorotate:not(.is-stopped){background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  .grip-autorotate:not(.is-stopped):hover{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  .grip-autorotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
+  .grip-autorotate.is-stopped:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* grip order: the drag dots stay at the left and the button
      cluster sits in the grip's right corner — Replace pill,
      auto-rotate icon, fullscreen icon, round \u2715 in the
@@ -2089,10 +2089,10 @@
      auto-rotate: pausing holds the card on its current angle,
      resuming restarts it on the shared 360 clock, so the card
      rejoins the floor's angles in step with every other card;
-     while the card is turning the rotating rule (with the
-     floor rules above) fills it gold, so the spinning card's
+     while the card is stopped the stopped rule (with the
+     floor rules above) fills it gold, so the stagnant card's
      button is the one control that stands out whenever it is
-     revealed; while it is stopped the button stays plain —
+     revealed; while it is turning the button stays plain —
      black fill, gold outline, white icon.
      Its <svg> glyph needs the same blanket-rule exemption
      the fullscreen glyph gets below: the blanket rule above
@@ -2114,19 +2114,19 @@
   body.theater #floor .spot .grip *:not(.grip-remove):not(.grip-replace):not(.grip-details):not(.grip-fullscreen).grip-autorotate.grip-autorotate svg *{
     width:15px;height:15px;opacity:1 !important;stroke-width:2.5;
   }
-  /* the highlight is flipped here too (Dec 5): GOLD means the
-     card IS turning. The rotating rule below fills it gold at
+  /* the highlight is flipped here too (Dec 24): GOLD means the
+     card is STAGNANT. The stopped rule below fills it gold at
      cluster specificity, so it beats the dark cluster base
-     above; the stopped rule keeps the button plain — black
+     above; the rotating rule keeps the button plain — black
      fill, gold outline, white icon. Hover never overrides the
-     state either: a turning card stays gold under the pointer,
-     a stopped card stays black. The glyph keeps a heavy stroke
+     state either: a stopped card stays gold under the pointer,
+     a turning card stays black. The glyph keeps a heavy stroke
      so the dark-on-gold arrow reads at the cluster's smaller
      size instead of looking like an empty gold disc. */
-  body.theater #floor .spot .grip-autorotate:not(.is-stopped){background:var(--gold);color:#141005;border-color:var(--gold)}
-  body.theater #floor .spot .grip-autorotate:not(.is-stopped):hover{background:var(--gold);color:#141005;border-color:var(--gold)}
-  body.theater #floor .spot .grip-autorotate.is-stopped{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
-  body.theater #floor .spot .grip-autorotate.is-stopped:hover{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  body.theater #floor .spot .grip-autorotate:not(.is-stopped){background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  body.theater #floor .spot .grip-autorotate:not(.is-stopped):hover{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  body.theater #floor .spot .grip-autorotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
+  body.theater #floor .spot .grip-autorotate.is-stopped:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
   /* the fullscreen icon: a round button immediately to the left
      of the \u2715 in the same top-right cluster, the \u2715 in the
      far-right corner — under the exact same visibility rule as
@@ -14920,10 +14920,10 @@ function attachFullscreenButton(entry){
    the one 360 clock on every tick, so a resumed card rejoins
    the floor's current angle and turns in step with every other
    card — there is no second timer here to drift out of sync.
-   While the card is turning the button wears a gold fill
-   (no .is-stopped) so it is the one control that stands out;
-   while the card is stopped it sits plain — black fill, gold
-   outline, white icon — the restart control at rest.
+   While the card is stopped the button wears a gold fill
+   (.is-stopped) so it is the one control that stands out;
+   while the card is turning it sits plain — black fill, gold
+   outline, white icon.
    Spinning also flips off through paths that never touch
    entry.setSpinning — the stage drag, the slider and the
    corner-tap handlers write the viewer's flag directly — so a
@@ -14944,10 +14944,10 @@ function syncAutorotateBtn(entry){
   if (!b) return;
   var stopped = entry.isSpinning ? !entry.isSpinning() : false;
   b.classList.toggle('is-stopped', stopped);
-  /* aria-pressed tracks the PAUSE toggle the button's name offers:
-     pressed exactly when the card is paused, unpressed while it
-     turns — the gold fill keeps its own rule (gold = spinning) */
-  b.setAttribute('aria-pressed', stopped ? 'true' : 'false');
+  /* aria-pressed tracks ROTATION: pressed exactly while the card
+     is turning, unpressed while it is paused — the gold fill
+     follows the opposite rule (gold = paused/stagnant) */
+  b.setAttribute('aria-pressed', stopped ? 'false' : 'true');
   var label = stopped ? 'Resume this car\u2019s auto-rotate' : 'Pause this car\u2019s auto-rotate';
   b.setAttribute('aria-label', label);
   b.setAttribute('title', label);
