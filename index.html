@@ -305,6 +305,19 @@
   .add-item .add-type{margin-left:auto;font:500 11px 'JetBrains Mono',monospace;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
   .add-empty{display:block;padding:14px 10px;color:var(--muted);font-size:13px}
   .add-menu-note{display:block;padding:8px 6px 2px;font-size:11.5px;color:var(--faint);line-height:1.45}
+  /* the floor-full toast: shown when an add is refused at the
+     30-car cap (see showFloorFullToast) */
+  .floor-full-toast{
+    position:fixed;left:50%;transform:translate(-50%,12px);z-index:300000;
+    bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    max-width:min(92vw,420px);box-sizing:border-box;text-align:center;
+    background:#121216;border:1px solid var(--gold);border-radius:999px;
+    color:var(--text);font:600 13px 'Archivo',sans-serif;padding:11px 18px;
+    box-shadow:0 18px 44px rgba(0,0,0,.55);opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;
+  }
+  .floor-full-toast.is-shown{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){ .floor-full-toast{transition:none} }
   .ghost-btn[disabled]{opacity:.45;cursor:default}
   .grip-remove{
     appearance:none;cursor:pointer;background:transparent;border:1px solid var(--line);
@@ -3193,7 +3206,7 @@ var DB = {
   'revuelto-1016': { name:'Revuelto · 1016 Industries Kit', note:'A 1,001 hp hybrid V12 flagship wearing 1016 Industries’ black widebody carbon kit — a one-off kit on a production car.', img:'assets/000/img-081.jpg', own:true, start:0,
                      frames:['assets/000/img-081.jpg','assets/000/img-082.jpg','assets/000/img-083.jpg','assets/000/img-084.jpg','assets/000/img-085.jpg','assets/000/img-086.jpg'],
                      angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · studio'] },
-  'revuelto-1016-nowing': { name:'Revuelto · 1016 Kit — No Wing', note:'The 1016 Industries kit with no tall fixed wing — the same 1,001 hp hybrid V12 flagship on a clean deck. The lead car is the light-blue Sienna car on black wheels. The Rosso Efesto dots come in Matte and Gloss. Also available in Dark Purple Metallic, Matte Black, Dark Blue Metallic and Dark Green Metallic.', img:'assets/000/img-087.jpg', own:true, start:0,
+  'revuelto-1016-nowing': { name:'Revuelto · 1016 Kit · No Wing', note:'The 1016 Industries kit with no tall fixed wing — the same 1,001 hp hybrid V12 flagship on a clean deck. The lead car is the light-blue Sienna car on black wheels. The Rosso Efesto dots come in Matte and Gloss. Also available in Dark Purple Metallic, Matte Black, Dark Blue Metallic and Dark Green Metallic.', img:'assets/000/img-087.jpg', own:true, start:0,
                      frames:['assets/000/img-088.jpg','assets/000/img-089.jpg','assets/000/img-090.jpg','assets/000/img-091.jpg','assets/000/img-092.jpg','assets/000/img-093.jpg','assets/000/img-094.jpg','assets/000/img-095.jpg','assets/000/img-096.jpg','assets/000/img-097.jpg','assets/000/img-087.jpg'],
                      angles:['Side','Front','Rear ¾','Front ¾ · doors up','Front · overhead','Front fender · detail','Wheel · MV Forged LM-106','Wheel · MV Forged LM-106','Rear wheel · detail','Front ¾ · alt','Front ¾'] },
   'revuelto-stock':{ name:'Lamborghini Revuelto · Stock', note:'The factory Revuelto, no kit — Lamborghini’s 1,001 hp hybrid V12 flagship.', img:'assets/000/img-098.jpg', start:0,
@@ -13413,15 +13426,39 @@ function floorChanged(){
 
 /* ================= ADD A CAR — bring in the rest of the collection ====
    The six floor slots are the default lineup and never change; the
-   + button beside The Floor heading pulls any other car from the collection
+   + button beside The Floor heading pulls any car from the collection
    (P1 HDK, P1 GTR, 750S, Tecnica, Grand Sport…) onto the floor as
    a free card with the full garage swap list, its own drag handle,
-   and the ✕ remove control on the handle to take it back off. */
+   and the ✕ remove control on the handle to take it back off. The
+   same car can be added more than once — each copy is its own
+   independent card — up to 30 cars on the floor at once. */
 var btnAddPlus = document.getElementById('btnAddPlus');
 var addMenu = document.getElementById('addMenu');
 var addSearch = document.getElementById('addSearch');
 var addList = document.getElementById('addList');
 var addableIds = [];
+/* The floor holds at most 30 cars at once, duplicates included.
+   At the cap the + button disables (see refreshAddOptions) and
+   any other add path is refused in addCarToFloor with this
+   message as a small toast — restore and stage-transfer paths
+   pass quiet and report in their own words instead. */
+var FLOOR_MAX = 30;
+var FLOOR_FULL_MSG = 'The floor is full \u2014 30 cars max. Remove one to add another.';
+var floorFullToast = null;
+var floorFullToastTimer = null;
+function showFloorFullToast(){
+  if (!floorFullToast){
+    floorFullToast = document.createElement('div');
+    floorFullToast.className = 'floor-full-toast';
+    floorFullToast.setAttribute('role', 'status');
+    floorFullToast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(floorFullToast);
+  }
+  floorFullToast.textContent = FLOOR_FULL_MSG;
+  floorFullToast.classList.add('is-shown');
+  if (floorFullToastTimer) clearTimeout(floorFullToastTimer);
+  floorFullToastTimer = setTimeout(function(){ floorFullToast.classList.remove('is-shown'); }, 3200);
+}
 /* Keyboard highlight for arrow-key navigation in the add-car
    search, mirroring the Stages add-cars picker: an index into
    addOptionIds (the currently visible options, in list order),
@@ -13484,13 +13521,18 @@ function applyAddHighlight(){
 }
 function refreshAddOptions(){
   if (!btnAddPlus) return;
-  var used = {};
-  floorCards.forEach(function(fc){ if (fc.getId) used[fc.getId()] = true; });
-  addableIds = ALL_IDS.filter(function(id){ return !used[id]; });
-  btnAddPlus.disabled = !addableIds.length;
+  /* every car is always in the picker — the same car can stand
+     on the floor more than once, each copy its own independent
+     card; only the 30-car cap closes the + button */
+  addableIds = ALL_IDS.slice();
+  var floorFull = floorCards.length >= FLOOR_MAX;
+  btnAddPlus.disabled = floorFull;
+  btnAddPlus.title = floorFull ? FLOOR_FULL_MSG : 'Add another car';
+  btnAddPlus.setAttribute('aria-label', floorFull ? FLOOR_FULL_MSG : 'Add another car');
   renderAddList();
 }
-/* The + menu lists every car not already on the floor, grouped by
+/* The + menu lists every car in the collection — cars already
+   on the floor included, so duplicates can be added — grouped by
    category; the search box filters the list live as you type —
    name, brand category and car type all count, so 'bmw' surfaces
    the BMWs halfway through the word, no search button involved.
@@ -13567,7 +13609,7 @@ function setAddMenu(open){
   if (addMenuNote){
     if (open && replaceEntry && replaceEntry.getId && DB[replaceEntry.getId()]){
       var oldName = DB[replaceEntry.getId()].name;
-      addMenuNote.textContent = 'Replacing ' + oldName + ' \u2014 the car you pick takes its exact spot on the floor, and ' + oldName + ' goes back into this list.';
+      addMenuNote.textContent = 'Replacing ' + oldName + ' \u2014 the car you pick takes its exact spot on the floor.';
     } else {
       addMenuNote.textContent = addMenuNoteDefault;
     }
@@ -13792,8 +13834,15 @@ function removeFloorCard(entry){
   if (!arranged) layoutFloor();
   floorChanged();
 }
-function addCarToFloor(id){
-  if (!DB[id]) return;
+function addCarToFloor(id, quiet){
+  if (!DB[id]) return null;
+  /* the 30-car cap, duplicates included: refused adds return
+     null (every caller already guards for it) and say why,
+     unless the caller reports in its own words (quiet) */
+  if (floorCards.length >= FLOOR_MAX){
+    if (!quiet) showFloorFullToast();
+    return null;
+  }
   var entry = { el: null, wall: 'added', added: true };
   var c = buildCard('Added car', ALL_IDS, id, false, { twins:true, floor:true, onDominant: floorViewHook(entry), onSwap: floorChanged, onToggle: floorViewHook(entry) });
   entry.el = c.el;
@@ -13932,9 +13981,10 @@ floorChanged();
    pill: on the regular floor both pills are simply shown, and
    inside theater they switch to the hover-reveal corner
    treatment (hidden until that photo is hovered — hover shows
-   them and nothing else). A removed car goes straight back into
-   the + menu's list, so it can be brought back the same way it
-   left. The + add menu opens on the regular floor as well as in
+   them and nothing else). Every car stays in the + menu's list
+   whether or not it is already on the floor, so the same car
+   can stand there more than once (30 cars max). The + add menu
+   opens on the regular floor as well as in
    theater. Cars added in theater join as
    photos, like the rest of the stage, and come back as full cards
    on the floor when theater exits (see addCarToFloor / setTheater). */
@@ -13964,9 +14014,9 @@ function attachStarterRemove(entry){
    the picked car takes over this
    car's card through the card's own setId, the exact mechanism
    the in-card Swap car bubbles and saved layouts already use, so
-   the card keeps its position, size and stacking untouched, and
-   floorChanged puts the replaced car straight back into the
-   picker's add pool, exactly like a remove or a Compare swap. */
+   the card keeps its position, size and stacking untouched.
+   The picker lists every car either way, duplicates included,
+   so a car can even be replaced by another copy of itself. */
 function attachReplaceButton(entry){
   var grip = entry.el.querySelector('.grip');
   if (!grip || grip.querySelector('.grip-replace')) return;
@@ -14986,7 +15036,7 @@ function restoreLayout(idx){
     if (rec.z > maxZ) maxZ = rec.z;
   });
   snap.added.forEach(function(rec){
-    var addedEntry = addCarToFloor(rec.id);
+    var addedEntry = addCarToFloor(rec.id, true);
     if (rec.spec && addedEntry && addedEntry.setSpecName) addedEntry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
@@ -17912,32 +17962,38 @@ function stagesTransferSay(msg){ if (stagesTransferMsg) stagesTransferMsg.textCo
 function stageIdsToFloor(ids){
   var used = {};
   floorCards.forEach(function(fc){ if (fc.getId) used[fc.getId()] = true; });
-  var added = 0;
+  var added = 0, blocked = 0;
   ids.forEach(function(id){
     if (!DB[id] || used[id]) return;
-    used[id] = true;
-    addCarToFloor(id);
-    added++;
+    /* quiet: the transfer message below reports any cars the
+       30-car cap stopped, so no toast per refused car */
+    if (addCarToFloor(id, true)){ used[id] = true; added++; }
+    else blocked++;
   });
-  return added;
+  return { added: added, blocked: blocked };
+}
+function capBlockedNote(blocked){
+  return blocked
+    ? ' The floor is full — 30 cars max, so ' + blocked + ' car' + (blocked === 1 ? '' : 's') + ' could not be added. Remove one to add another.'
+    : '';
 }
 function transferStageToFloor(si){
   var st = stagesData[si];
   if (!st) return;
   if (!st.cars.length){ stagesTransferSay('\u201C' + (st.title || 'That stage') + '\u201D has no cars to send yet.'); return; }
-  var added = stageIdsToFloor(st.cars.slice());
-  stagesTransferSay(added
-    ? 'Sent ' + added + ' car' + (added === 1 ? '' : 's') + ' from \u201C' + (st.title || 'the stage') + '\u201D to the Trophy Room — they stand alongside the current floor, and the stage keeps its cars.'
-    : 'Every car in \u201C' + (st.title || 'that stage') + '\u201D is already on the floor.');
+  var result = stageIdsToFloor(st.cars.slice());
+  if (result.added) stagesTransferSay('Sent ' + result.added + ' car' + (result.added === 1 ? '' : 's') + ' from \u201C' + (st.title || 'the stage') + '\u201D to the Trophy Room — they stand alongside the current floor, and the stage keeps its cars.' + capBlockedNote(result.blocked));
+  else if (result.blocked) stagesTransferSay(FLOOR_FULL_MSG);
+  else stagesTransferSay('Every car in \u201C' + (st.title || 'that stage') + '\u201D is already on the floor.');
 }
 function transferAllStagesToFloor(){
   var ids = [];
   stagesData.forEach(function(st){ ids = ids.concat(st.cars); });
   if (!ids.length){ stagesTransferSay('No cars in any stage yet — nothing to send.'); return; }
-  var added = stageIdsToFloor(ids);
-  stagesTransferSay(added
-    ? 'Sent ' + added + ' car' + (added === 1 ? '' : 's') + ' from all stages to the Trophy Room — they stand alongside the current floor, and the stages keep their cars.'
-    : 'Every staged car is already on the floor.');
+  var result = stageIdsToFloor(ids);
+  if (result.added) stagesTransferSay('Sent ' + result.added + ' car' + (result.added === 1 ? '' : 's') + ' from all stages to the Trophy Room — they stand alongside the current floor, and the stages keep their cars.' + capBlockedNote(result.blocked));
+  else if (result.blocked) stagesTransferSay(FLOOR_FULL_MSG);
+  else stagesTransferSay('Every staged car is already on the floor.');
 }
 var btnStagesToFloor = document.getElementById('btnStagesToFloor');
 if (btnStagesToFloor) btnStagesToFloor.addEventListener('click', transferAllStagesToFloor);
@@ -18295,7 +18351,7 @@ function applyFloorSnapshot(snap){
     if (rec.z > maxZ) maxZ = rec.z;
   });
   snap.added.forEach(function(rec){
-    var addedEntry = addCarToFloor(rec.id);
+    var addedEntry = addCarToFloor(rec.id, true);
     if (rec.spec && addedEntry && addedEntry.setSpecName) addedEntry.setSpecName(rec.spec);
     if (rec.z > maxZ) maxZ = rec.z;
   });
