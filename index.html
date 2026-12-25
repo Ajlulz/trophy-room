@@ -10361,10 +10361,12 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
   var frameStatus = {};   // frame key -> 'fail' when the canvas repaint can't run
   var lastSide = null;
   /* ---- More-angles override: a clicked extra photo takes over
-     the main stage until the panel closes or the turn moves.
-     ovSnap is taken on the FIRST click of a session only, so
-     closing the panel returns to exactly the frame (angle +
-     spinning) the visitor was looking at before clicking. ---- */
+     the main stage and stays parked there — closing the panel
+     leaves it up — until auto-rotate resumes or the turn moves
+     (drag, slider, corner tap, colour switch). ovSnap is taken
+     on the FIRST click of a session only, so ending the
+     override returns to exactly the frame (angle + spinning)
+     the visitor was looking at before clicking. ---- */
   var override = null;      // { src, label, fit, pos } while an extra is up
   var ovSnap = null;        // { theta, spinning } from that first click
   function isSideFrame(idx){
@@ -10656,13 +10658,22 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
     render();
   }
   /* end the override: back to the snapshot angle. restoreSpin is
-     true when the turn itself should resume as it was (panel
-     closed, colour switched); false when a gesture is taking over
-     — drag, slider, corner tap — since those have already stopped
-     the spin themselves and the gesture's own angle wins. */
+     true when the turn itself should resume as it was (colour
+     switched, extra taken off); false when a gesture is taking
+     over — drag, slider, corner tap, auto-rotate resumed — since
+     those have already set the spin themselves and their own
+     angle wins. Closing the More-angles panel never ends the
+     override: the clicked photo stays parked on the stage until
+     one of those takes the turn back. */
   function endOverride(restoreSpin){
+    var hadExtra = !!(override || pendingPhoto);
     pendingPhoto = null;   // any gesture / car / paint change supersedes an extra that is still loading
-    if (!override) return;
+    if (!override){
+      /* an extra still loading was superseded before it ever
+         landed — the thumbnail marker still has to clear */
+      if (hadExtra && hooks.onOverrideEnd) hooks.onOverrideEnd();
+      return;
+    }
     theta = ovSnap.theta;
     if (restoreSpin) spinning = ovSnap.spinning;
     override = null; ovSnap = null;
@@ -10710,6 +10721,7 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
      turn simply has fewer, wider sectors, and the snap stays
      inside whichever sector the visitor let go in. */
   function snapToSolid(){
+    if (override || pendingPhoto) return;   // a parked extra is already one solid photo — settling must never take it off (a drag/slider pull ends the override via setAngleDeg before its release snap)
     var n = frames.length;
     if (n <= 1) return;              // a one-photo car never blends
     var step = 360 / n;
@@ -10909,13 +10921,24 @@ function makeViewer(stageEl, chipEl, degEl, sliderEl, paintNameEl, hooks){
            getAngle:function(){ return ((theta % 360) + 360) % 360; },
            setAngle:setAngleDeg,
            nextAngle:nextAngle,
-           setSpinning:function(v){ spinning = !!v; if (!spinning) snapToSolid(); },   // stopping mid-blend settles on one solid photo — a paused card never freezes on the double-exposed ghost frame
+           setSpinning:function(v){
+             /* resuming auto-rotate is what takes a parked
+                More-angles extra off the stage — end the override
+                here, explicitly, rather than waiting for the
+                turntable tick (which only fires for a visible card
+                and never under prefers-reduced-motion), so the
+                extra leaves and its thumbnail marker clears the
+                moment rotation resumes */
+             if (v && (override || pendingPhoto)){ endOverride(false); spinning = true; render(); return; }
+             spinning = !!v; if (!spinning) snapToSolid();   // stopping mid-blend settles on one solid photo — a paused card never freezes on the double-exposed ghost frame
+           },
            isSpinning:function(){ return spinning; },
            showPhoto:showPhoto,
-           /* the More-angles panel closed: if an extra is up, the
-              turn comes back exactly as the snapshot left it;
-              with no extra up this changes nothing */
-           clearPhoto:function(){ if (override){ endOverride(true); render(); } },
+           /* take an extra off the stage outright: the turn comes
+              back exactly as the snapshot left it; with no extra
+              up this changes nothing. (Closing the More-angles
+              panel does NOT call this — the photo stays parked.) */
+           clearPhoto:function(){ if (override || pendingPhoto){ endOverride(true); render(); } },
            /* the extra currently on the stage — or still loading
               toward it — as { src, label }, or null when the turn
               itself is up: a host (the Stages detailed view) reads
@@ -11307,8 +11330,23 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     if (grid) grid.innerHTML = '';
     else moreAnglesPanel.innerHTML = '';
     activeExtraImg = null;   // the panel is rebuilt — no thumbnail carries the selected state into it
-    if (!extras.length){ moreAnglesBtn.hidden = true; if (moreAnglesBlock) moreAnglesBlock.hidden = true; return; }
+    if (!extras.length){
+      /* no extras: on a floor card the row stays reserved
+         invisibly for uniform card height (see the CSS) — it is
+         a placeholder, not a control, so it leaves the tab order
+         and the accessibility tree, and no stale count from a
+         previous car/colour rides along in it */
+      moreAnglesBtn.hidden = true;
+      moreAnglesBtn.setAttribute('aria-hidden', 'true');
+      moreAnglesBtn.tabIndex = -1;
+      var staleCount = moreAnglesBtn.querySelector('.more-angles-count');
+      if (staleCount) staleCount.textContent = '';
+      if (moreAnglesBlock) moreAnglesBlock.hidden = true;
+      return;
+    }
     moreAnglesBtn.hidden = false;
+    moreAnglesBtn.removeAttribute('aria-hidden');
+    moreAnglesBtn.tabIndex = 0;
     if (moreAnglesBlock) moreAnglesBlock.hidden = false;
     var countEl = moreAnglesBtn.querySelector('.more-angles-count');
     if (countEl) countEl.textContent = extras.length + (extras.length === 1 ? ' angle' : ' angles');
@@ -11351,11 +11389,12 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       moreAnglesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       var chev = moreAnglesBtn.querySelector('.more-angles-chev');
       if (chev) chev.innerHTML = open ? '&#9652;' : '&#9662;';
-      /* closing the panel takes any extra off the main stage and
-         restores the exact frame the visitor was on before the
-         first thumbnail click; with no extra up, clearPhoto is a
-         no-op and closing changes nothing */
-      if (!open) viewer.clearPhoto();
+      /* closing the panel leaves the stage exactly as it is: a
+         clicked extra stays up, parked — showPhoto already
+         stopped the turn, so the rotate button reads gold/
+         stagnant — until the visitor resumes auto-rotate (or
+         drags, pulls the slider, taps a corner, or switches
+         colour, which take the turn back as they always have) */
       if (hooks && hooks.onToggle) hooks.onToggle();
     });
   }
@@ -11492,8 +11531,10 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
        makeViewer), so a dominant-frame change moves nothing. */
     if (hooks && hooks.onDominant) hooks.onDominant(isSide);
   }, onOverrideEnd: function(){
-    /* the main stage went back to the turn (panel closed, turn
-       dragged, colour switched) — no thumbnail is "up" any more */
+    /* the main stage went back to the turn (auto-rotate resumed,
+       turn dragged, colour switched) — no thumbnail is "up" any
+       more; closing the panel alone never fires this, so the
+       parked photo's thumbnail stays marked while it is up */
     if (activeExtraImg){ activeExtraImg.classList.remove('extra-on'); activeExtraImg = null; }
   }});
 
@@ -17222,10 +17263,11 @@ function buildStagePicker(st, si){
    Rotate slider, from a drag across the photo, and once more on
    the way out of detailed view — so an untouched card never has
    a stray angle frozen onto it. The extra is read on every
-   capture: a thumbnail click lands it, and anything that ends
+   capture: a thumbnail click lands it — and closing the panel
+   keeps it up, so it still captures — while anything that ends
    the override in the viewer (a color-dot pick, a photo drag,
-   the panel closing) reads back null here, because the wrap's
-   capture runs after the card's own handlers. A car no longer
+   auto-rotate resuming) reads back null here, because the
+   wrap's capture runs after the card's own handlers. A car no longer
    in the stage captures nothing. */
 function captureStageCardState(st, id, api, withAngle){
   if (!st || !api || st.cars.indexOf(id) < 0) return;
