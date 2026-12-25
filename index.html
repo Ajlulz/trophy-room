@@ -988,6 +988,22 @@
      height, and most of them lack these controls, so
      reserving there would leave dead gaps on most cards. */
   .swap-toggle>span:first-child,.skin-toggle>span:first-child,.more-angles-btn>span:first-child{white-space:nowrap;flex:none}
+  /* Long car names must never widen the controls column: .controls
+     had no explicit column, so its implicit auto column sized to
+     the Swap car row's nowrap name (Tecnica ST: a 351px column in
+     a 291px card) and the card's overflow:hidden clipped the right
+     labels of More angles / Swap car / Under the hood. Pin the
+     column to the card, let every block shrink, and truncate the
+     name with an ellipsis instead (the chevron stays). */
+  .controls{grid-template-columns:minmax(0,1fr)}
+  .controls>*{min-width:0}
+  .more-angles-block,.var-block,.skin-block{grid-template-columns:minmax(0,1fr)}
+  .more-angles-btn,.swap-toggle,.skin-toggle{min-width:0}
+  .swap-toggle .swap-toggle-sub{display:flex;align-items:center;gap:7px}
+  .swap-toggle .swap-current{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .swap-toggle .swap-chev{flex:none}
+  .skin-toggle .skin-toggle-sub{min-width:0;text-align:right}
+  .more-angles-btn .more-angles-sub{min-width:0}
   .spot .more-angles-block[hidden]{display:grid;visibility:hidden}
   .spot .more-angles-block[hidden] .more-angles-btn[hidden]{display:flex}
   .spot .skin-block[hidden]{display:grid;visibility:hidden}
