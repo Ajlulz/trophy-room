@@ -1518,34 +1518,55 @@
   #floor.theater-photos{background:#000 !important}
   #floor.theater-photos .scene-fx{display:none}
   /* theater full screen: one quiet control in the top-right corner
-     of the stage, shown only while theater is on; it takes the
-     stage itself full screen and back */
-  .theater-fs{
+     of the stage, shown only while theater is on. Collapsed it is
+     just the full-screen icon in a round dark-gold pill; hovering
+     it (or keyboard focus inside it, or a tap on touch — script
+     adds .is-open) opens the pill leftward to reveal the stage
+     controls beside the icon: auto-rotate for every Theater card,
+     then minus and plus to shrink or grow every Theater card by
+     the same step. The icon itself stays at the corner and still
+     takes the stage full screen and back; its name lives on in
+     aria-label / title (set in the markup, flipped by
+     syncTheaterFsBtn). */
+  .theater-fs-wrap{
     position:absolute;top:12px;right:12px;z-index:500;display:none;
-    align-items:center;gap:7px;
-    appearance:none;cursor:pointer;background:rgba(8,8,10,.72);color:var(--text);
-    border:1px solid rgba(200,164,104,.45);border-radius:999px;padding:8px 14px;
-    font:500 12px 'Archivo',sans-serif;letter-spacing:.05em;backdrop-filter:blur(6px);
+    align-items:center;gap:0;padding:3px;
+    background:rgba(8,8,10,.72);color:var(--text);
+    border:1px solid rgba(200,164,104,.45);border-radius:999px;
+    backdrop-filter:blur(6px);
     transition:border-color .3s var(--ease),background .3s var(--ease),opacity .45s var(--ease);
   }
-  body.theater .theater-fs{display:inline-flex}
-  .theater-fs:hover{border-color:var(--gold);background:rgba(8,8,10,.88)}
-  .theater-fs:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .theater-fs svg{width:14px;height:14px;flex:none}
-  /* in full screen — native (:fullscreen on #floor) or the
-     pseudo stage — the pill is icon-only: the word drops away
-     and the pill tightens to a round icon button. Outside full
-     screen the labelled pill stays exactly as it was. The name
-     lives on in aria-label / title (set in the markup, flipped
-     by syncTheaterFsBtn), so hiding the span costs nothing. */
-  #floor:fullscreen .theater-fs span,
-  #floor:-webkit-full-screen .theater-fs span,
-  #floor.theater-fs-pseudo .theater-fs span{display:none}
-  #floor:fullscreen .theater-fs,
-  #floor:-webkit-full-screen .theater-fs,
-  #floor.theater-fs-pseudo .theater-fs{
-    width:34px;height:34px;padding:0;justify-content:center;
+  body.theater .theater-fs-wrap{display:inline-flex}
+  .theater-fs-wrap:hover{border-color:var(--gold);background:rgba(8,8,10,.88)}
+  .theater-fs,.theater-fs-btn{
+    appearance:none;cursor:pointer;background:transparent;color:var(--text);
+    border:1px solid transparent;border-radius:999px;padding:0;margin:0;
+    width:32px;height:32px;flex:none;
+    display:inline-flex;align-items:center;justify-content:center;
+    font:500 17px 'Archivo',sans-serif;line-height:1;
+    transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease),
+      width .32s var(--ease),opacity .22s var(--ease);
   }
+  .theater-fs svg,.theater-fs-btn svg{width:15px;height:15px;flex:none}
+  .theater-fs:hover,.theater-fs-btn:hover{background:rgba(200,164,104,.16);color:#fff}
+  .theater-fs:focus-visible,.theater-fs-btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  /* the revealed controls: folded to nothing while collapsed, so
+     the pill reads as the icon alone; open, each takes its round
+     button's width and the pill grows leftward from the corner */
+  .theater-fs-btn{width:0;min-width:0;border-width:0;opacity:0;overflow:hidden;pointer-events:none}
+  .theater-fs-wrap.is-open,.theater-fs-wrap:focus-within{gap:2px}
+  .theater-fs-wrap.is-open .theater-fs-btn,
+  .theater-fs-wrap:focus-within .theater-fs-btn{width:32px;border-width:1px;opacity:1;pointer-events:auto}
+  @media (hover:hover) and (pointer:fine){
+    .theater-fs-wrap:hover{gap:2px}
+    .theater-fs-wrap:hover .theater-fs-btn{width:32px;border-width:1px;opacity:1;pointer-events:auto}
+  }
+  /* auto-rotate, same semantics as each card's own button (#129):
+     plain dark with a gold outline while the cards are turning,
+     solid gold while they stand still — gold means stagnant */
+  .theater-fs-rotate:not(.is-stopped){border-color:var(--gold)}
+  .theater-fs-rotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
+  .theater-fs-rotate.is-stopped:hover{background:var(--gold);color:#141005}
   /* full-screen idle fade: while the stage is full screen and
      the cursor has stopped moving, script adds .fs-idle to
      #floor (and takes it off again on the next move, tap or
@@ -1558,14 +1579,15 @@
      keyboard focus. Outside full screen .fs-idle is never
      added, so nothing here touches the rest of Theater. */
   #floor .add-wrap.add-wrap-fs{transition:opacity .45s var(--ease)}
-  #floor.fs-idle .theater-fs,
+  #floor.fs-idle .theater-fs-wrap,
   #floor.fs-idle .add-wrap.add-wrap-fs{opacity:0}
   #floor.fs-idle .add-wrap.add-wrap-fs:has(.add-menu:not([hidden])){opacity:1}
-  #floor.fs-idle .theater-fs:focus-visible,
+  #floor.fs-idle .theater-fs-wrap:focus-within,
   #floor.fs-idle .add-wrap.add-wrap-fs:focus-within{opacity:1}
   @media (prefers-reduced-motion: reduce){
     #floor .add-wrap.add-wrap-fs{transition:opacity .01s}
-    .theater-fs{transition:border-color .3s var(--ease),background .3s var(--ease),opacity .01s}
+    .theater-fs-wrap{transition:border-color .3s var(--ease),background .3s var(--ease),opacity .01s}
+    .theater-fs,.theater-fs-btn{transition:none}
   }
   /* full-screen fallback: where the browser refuses the stage's
      native fullscreen — an embedded frame without the fullscreen
@@ -2977,6 +2999,29 @@
   @media (max-width:760px){
     body.full-width #floor .spot{width:min(560px,100%)}
   }
+  /* Theater card size from the corner control's plus / minus:
+     script sets --theater-scale on #floor (1 = the stock width
+     above) and every Theater photo without a hand-set inline
+     width takes the stock rule scaled by it, breakpoint for
+     breakpoint — so the chosen size rides the same responsive
+     rules as the stock width when the tab or the stage resizes,
+     and never wider than the stage itself. A card resized by
+     hand keeps its inline width; script scales that width by
+     the same step, so hand-sized and stock cards grow and
+     shrink together, each by the same proportion. */
+  body.theater #floor .spot{width:min(100%,calc((25% - 17px) * var(--theater-scale,1)))}
+  @media (min-width:1800px){
+    body.theater #floor .spot{width:min(100%,calc((20% - 18px) * var(--theater-scale,1)))}
+  }
+  @media (max-width:1200px){
+    body.theater #floor .spot{width:min(100%,calc((33.333% - 15px) * var(--theater-scale,1)))}
+  }
+  @media (max-width:900px){
+    body.theater #floor .spot{width:min(100%,calc((50% - 12px) * var(--theater-scale,1)))}
+  }
+  @media (max-width:760px){
+    body.theater #floor .spot{width:min(100%,calc(min(560px,100%) * var(--theater-scale,1)))}
+  }
 
   /* ---------- gliding highlights + click animation ----------
      The gold highlight on every segmented control (the view tabs,
@@ -3147,7 +3192,7 @@
         <span class="layout-msg" id="layoutMsg" aria-live="polite"></span>
       </div>
     </div>
-    <div id="floor"><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>Full screen</span></button></div>
+    <div id="floor"><div class="theater-fs-wrap" id="theaterFsWrap"><button type="button" class="theater-fs-btn theater-fs-rotate" id="btnTheaterRotate" aria-pressed="true" aria-label="Pause auto-rotate on all Theater cards" title="Pause auto-rotate on all Theater cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterSmaller" aria-label="Make all Theater cards smaller" title="Make all Theater cards smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterBigger" aria-label="Make all Theater cards bigger" title="Make all Theater cards bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button></div></div>
     <div class="kicker">The Final Lineup</div>
   </main>
 
@@ -19194,6 +19239,15 @@ var theaterEntryMinW = null;
 var theaterAutoW = null;
 var theaterRelayoutRetries = 0;
 var theaterHandWidths = new Map();
+/* the corner control's plus / minus size for the whole stage:
+   1 is the stock width, each step multiplies every Theater card
+   by the same factor (see stepTheaterScale by the full-screen
+   control). theaterStockW below reports the stock width at this
+   scale, so the responsive pass, the arranged snapshot and the
+   hand-resize check all measure against the size the photos
+   actually stand at. A stage session's choice only — entry and
+   exit hand it back to 1. */
+var theaterScale = 1;
 /* the arranged stage's spots at the stock width they were laid
    out at — refreshed only by a genuine arrangement change (a
    hand move, theater entry, a scene return, a car joining or
@@ -19242,7 +19296,14 @@ function noteTheaterHandMove(arrangementChanged){
   }
 }
 function theaterStockW(){
-  return (typeof standardFloorCardWidth === 'function') ? standardFloorCardWidth() : 0;
+  var stock = (typeof standardFloorCardWidth === 'function') ? standardFloorCardWidth() : 0;
+  if (!stock) return 0;
+  var scaled = Math.round(stock * (theaterScale || 1));
+  /* the stylesheet caps a scaled photo at the stage's own width;
+     report the same capped size here so spots scale by the ratio
+     the photos really changed by */
+  var W = floorEl ? floorEl.clientWidth : 0;
+  return W ? Math.min(scaled, W) : scaled;
 }
 function noteTheaterHandResize(el){
   if (typeof theaterOn === 'undefined' || !theaterOn) return;
@@ -19674,6 +19735,10 @@ function setTheater(on){
   if (on){
     theaterSavedWidths = [];
     theaterHandWidths.clear();
+    /* every entry opens at the stock size: last session's plus /
+       minus choice does not carry in */
+    theaterScale = 1;
+    floorEl.style.removeProperty('--theater-scale');
     theaterAutoW = theaterStockW();
     theaterEntryMinW = theaterAutoW;
     /* clearing each inline width lands every photo on the stock
@@ -19788,6 +19853,10 @@ function setTheater(on){
     theaterAutoW = null;
     theaterEntryMinW = null;
     theaterArrangedSnap = null;
+    theaterScale = 1;
+    floorEl.style.removeProperty('--theater-scale');
+    var fsWrapEl = document.getElementById('theaterFsWrap');
+    if (fsWrapEl) fsWrapEl.classList.remove('is-open');
   }
   buildSceneFx();
   /* leaving theater hands the floor its exact entry spots back
@@ -19825,8 +19894,6 @@ function syncTheaterFsBtn(){
      only), so the name rides on aria-label / title instead */
   btnTheaterFs.setAttribute('aria-label', fs ? 'Exit full screen' : 'Full screen');
   btnTheaterFs.setAttribute('title', fs ? 'Exit full screen' : 'Full screen');
-  var lbl = btnTheaterFs.querySelector('span');
-  if (lbl) lbl.textContent = fs ? 'Exit full screen' : 'Full screen';
 }
 /* Full-screen idle fade: while the stage is full screen, the
    corner controls (the fullscreen icon top-right, the + wrapper
@@ -19858,6 +19925,13 @@ function armTheaterFsIdle(){
     /* the + picker is open: keep its control up and look again
        after another quiet spell instead of fading under it */
     if (theaterFsMenuOpen()){ armTheaterFsIdle(); return; }
+    /* the corner control is open (hover, focus or a touch tap):
+       never fade it out from under the hand using it */
+    var wrap = document.getElementById('theaterFsWrap');
+    if (wrap && (wrap.classList.contains('is-open') ||
+        wrap.matches(':hover') || wrap.matches(':focus-within'))){
+      armTheaterFsIdle(); return;
+    }
     floorEl.classList.add('fs-idle');
   }, THEATER_FS_IDLE_MS);
 }
@@ -19945,9 +20019,148 @@ function exitTheaterFs(){
   syncTheaterFsBtn();
   clearTheaterFsIdle();
 }
+/* The corner control opens on hover (stylesheet), on keyboard
+   focus (stylesheet), and on touch by tap: the first tap on the
+   collapsed icon only opens the pill — auto-rotate and the plus /
+   minus beside the icon — a tap on the icon while open takes the
+   stage full screen (or back) and folds the pill, and a tap
+   anywhere else folds it without touching full screen. A mouse
+   click needs no gate: hover has already opened the pill, so the
+   click goes straight to full screen, exactly as the old pill. */
+var theaterFsWrap = document.getElementById('theaterFsWrap');
+var btnTheaterRotate = document.getElementById('btnTheaterRotate');
+var btnTheaterSmaller = document.getElementById('btnTheaterSmaller');
+var btnTheaterBigger = document.getElementById('btnTheaterBigger');
+var theaterFsPointerType = '';
+function theaterFsWrapOpen(){
+  return !!(theaterFsWrap && theaterFsWrap.classList.contains('is-open'));
+}
+function setTheaterFsWrapOpen(open){
+  if (theaterFsWrap) theaterFsWrap.classList.toggle('is-open', !!open);
+  if (open) syncTheaterRotateBtn();
+}
+/* auto-rotate for the whole stage: one button starts or stops
+   every Theater card together. Any card still turning means the
+   next tap stops them all; all stopped, the next tap starts them
+   all — each card rejoins the shared 360 clock, so they turn in
+   step. Shown state follows the cards, gold while they stand
+   still (gold = stagnant, as on each card's own button): cards
+   stopped by hand (a drag, the slider) flip this button too,
+   through the same short read-only sync the per-card buttons use. */
+function syncTheaterRotateBtn(){
+  if (!btnTheaterRotate) return;
+  var anySpinning = false;
+  if (typeof floorCards !== 'undefined'){
+    floorCards.forEach(function(fc){
+      if (fc.isSpinning && fc.isSpinning()) anySpinning = true;
+    });
+  }
+  btnTheaterRotate.classList.toggle('is-stopped', !anySpinning);
+  btnTheaterRotate.setAttribute('aria-pressed', anySpinning ? 'true' : 'false');
+  var label = anySpinning ? 'Pause auto-rotate on all Theater cards'
+                          : 'Resume auto-rotate on all Theater cards';
+  btnTheaterRotate.setAttribute('aria-label', label);
+  btnTheaterRotate.setAttribute('title', label);
+}
+if (btnTheaterRotate){
+  btnTheaterRotate.addEventListener('click', function(e){
+    e.stopPropagation();
+    var anySpinning = false;
+    floorCards.forEach(function(fc){
+      if (fc.isSpinning && fc.isSpinning()) anySpinning = true;
+    });
+    floorCards.forEach(function(fc){
+      if (fc.setSpinning) fc.setSpinning(!anySpinning);
+      if (typeof syncAutorotateBtn === 'function') syncAutorotateBtn(fc);
+    });
+    syncTheaterRotateBtn();
+    if (e.detail && btnTheaterRotate.blur) btnTheaterRotate.blur();
+  });
+}
+setInterval(syncTheaterRotateBtn, 500);
+/* plus / minus: every Theater card grows or shrinks by the same
+   step — stock cards through --theater-scale on the stage (the
+   stylesheet's scaled stock rule), a card resized by hand by
+   scaling its remembered width by the identical factor, so its
+   chosen proportion to the rest stands while the whole stage
+   changes size together. The layout then reflows through the
+   stage's own responsive pass: an untouched stage re-packs its
+   rows at the new size, an arranged stage scales its spots by
+   the same ratio and separates / clamps behind it — and because
+   theaterStockW reports the scaled width, a later tab resize or
+   full-screen change keeps the chosen size instead of snapping
+   back to stock. Transitions are suppressed for the pass so the
+   pack measures the cards' final widths, never mid-flight. */
+var THEATER_SCALE_STEP = 1.15;
+var THEATER_SCALE_MIN = 0.4;
+var THEATER_SCALE_MAX = 2.5;
+function stepTheaterScale(dir){
+  if (typeof theaterOn === 'undefined' || !theaterOn) return;
+  var oldScale = theaterScale || 1;
+  var newScale = dir > 0 ? oldScale * THEATER_SCALE_STEP
+                         : oldScale / THEATER_SCALE_STEP;
+  newScale = Math.max(THEATER_SCALE_MIN, Math.min(THEATER_SCALE_MAX, newScale));
+  if (Math.abs(newScale - oldScale) < 0.0001) return;
+  var ratio = newScale / oldScale;
+  theaterScale = newScale;
+  floorPackNoAnim(function(){
+    floorEl.style.setProperty('--theater-scale', String(newScale));
+    theaterHandWidths.forEach(function(desired, el){
+      theaterHandWidths.set(el, desired * ratio);
+    });
+    void floorEl.offsetWidth;
+    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+  });
+}
+if (btnTheaterSmaller){
+  btnTheaterSmaller.addEventListener('click', function(e){
+    e.stopPropagation(); stepTheaterScale(-1);
+    if (e.detail && btnTheaterSmaller.blur) btnTheaterSmaller.blur();
+  });
+}
+if (btnTheaterBigger){
+  btnTheaterBigger.addEventListener('click', function(e){
+    e.stopPropagation(); stepTheaterScale(1);
+    if (e.detail && btnTheaterBigger.blur) btnTheaterBigger.blur();
+  });
+}
+if (theaterFsWrap){
+  theaterFsWrap.addEventListener('pointerdown', function(e){
+    e.stopPropagation();
+    theaterFsPointerType = e.pointerType || '';
+  });
+  /* a tap or click anywhere else folds the pill back to the icon */
+  document.addEventListener('pointerdown', function(e){
+    if (!theaterFsWrapOpen()) return;
+    if (theaterFsWrap.contains(e.target)) return;
+    setTheaterFsWrapOpen(false);
+  }, true);
+  /* the mouse leaving folds a tap-opened pill too, so the next
+     hover opens it fresh (hover itself is the stylesheet's) */
+  /* hover opens it for a mouse, by pointer type rather than a
+     hover media query, so it opens the same on any desktop —
+     the stylesheet's hover rule is the same expansion as a
+     backstop before script runs */
+  theaterFsWrap.addEventListener('pointerenter', function(e){
+    if (e.pointerType === 'mouse') setTheaterFsWrapOpen(true);
+  });
+  theaterFsWrap.addEventListener('pointerleave', function(e){
+    if (e.pointerType === 'mouse') setTheaterFsWrapOpen(false);
+  });
+}
 if (btnTheaterFs){
-  btnTheaterFs.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
-  btnTheaterFs.addEventListener('click', function(){
+  btnTheaterFs.addEventListener('pointerdown', function(e){
+    e.stopPropagation();
+    theaterFsPointerType = e.pointerType || '';
+  });
+  btnTheaterFs.addEventListener('click', function(e){
+    /* touch / pen: first tap opens, tap while open goes full
+       screen and folds. Mouse and keyboard (detail 0) go
+       straight through. */
+    if (e.detail && theaterFsPointerType && theaterFsPointerType !== 'mouse'){
+      if (!theaterFsWrapOpen()){ setTheaterFsWrapOpen(true); return; }
+      setTheaterFsWrapOpen(false);
+    }
     if (theaterFsActive()){ exitTheaterFs(); return; }
     /* bring the picker inside the stage before going full
        screen, so it is a descendant of the fullscreen element
