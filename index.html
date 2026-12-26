@@ -2954,21 +2954,25 @@
      full-width class from <body>. Every rule in this block is
      gated on that class; the original .wrap and card-width
      rules above are untouched and take over again. Theater
-     keeps its own widths (its cards are sized inline), and the
-     single-column phone layout is unchanged. */
+     cards take these same stock widths — resizing the tab
+     moves and resizes them exactly as it does on the regular
+     floor (script re-packs or scales their spots to match;
+     only a card resized by hand in theater carries an inline
+     width that overrides this), and the single-column phone
+     layout is unchanged. */
   body.full-width .wrap{max-width:none;margin:0}
-  body.full-width:not(.theater) #floor .spot{width:calc(25% - 17px)}
+  body.full-width #floor .spot{width:calc(25% - 17px)}
   @media (min-width:1800px){
-    body.full-width:not(.theater) #floor .spot{width:calc(20% - 18px)}
+    body.full-width #floor .spot{width:calc(20% - 18px)}
   }
   @media (max-width:1200px){
-    body.full-width:not(.theater) #floor .spot{width:calc(33.333% - 15px)}
+    body.full-width #floor .spot{width:calc(33.333% - 15px)}
   }
   @media (max-width:900px){
-    body.full-width:not(.theater) #floor .spot{width:calc(50% - 12px)}
+    body.full-width #floor .spot{width:calc(50% - 12px)}
   }
   @media (max-width:760px){
-    body.full-width:not(.theater) #floor .spot{width:min(560px,100%)}
+    body.full-width #floor .spot{width:min(560px,100%)}
   }
 
   /* ---------- gliding highlights + click animation ----------
@@ -4762,118 +4766,119 @@ var SPECS_PHOTOS = {
     { name:'Rosso Mars — metallic red', img:'assets/009/img-1829.jpg',
       angles:['Front ¾'] },
     { name:'Verde Mantis', img:'assets/009/img-1830.jpg',
-      angles:['Front'] }
+      frames:['assets/009/img-1830.jpg','assets/009/img-1831.jpg','assets/009/img-1832.jpg','assets/009/img-1833.jpg','assets/009/img-1834.jpg','assets/009/img-1835.jpg','assets/009/img-1836.jpg','assets/009/img-1837.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾','Side','Rear ¾'] }
   ],
   'aventador-ultimae': [
-    { name:'Nero Noctis — the black car', img:'assets/009/img-1831.jpg',
+    { name:'Nero Noctis — the black car', img:'assets/009/img-1838.jpg',
       angles:['Rear ¾'] },
-    { name:'Rosso Mars — the red car', img:'assets/009/img-1832.jpg',
+    { name:'Rosso Mars — the red car', img:'assets/009/img-1839.jpg',
       angles:['Front ¾'] },
-    { name:'Bianco Monocerus', img:'assets/009/img-1833.jpg',
+    { name:'Bianco Monocerus', img:'assets/009/img-1840.jpg',
       angles:['Front ¾'] },
-    { name:'Grigio Nimbus', img:'assets/009/img-1834.jpg',
+    { name:'Grigio Nimbus', img:'assets/009/img-1841.jpg',
       angles:['Front ¾'] }
   ],
   'centenario': [
-    { name:'Blu Cepheus / Blu Hera', img:'assets/009/img-1835.jpg',
-      frames:['assets/009/img-1835.jpg','assets/009/img-1836.jpg','assets/009/img-1837.jpg','assets/009/img-1838.jpg','assets/009/img-1839.jpg','assets/009/img-1840.jpg','assets/009/img-1841.jpg','assets/009/img-1842.jpg','assets/009/img-1843.jpg','assets/009/img-1844.jpg'],
+    { name:'Blu Cepheus / Blu Hera', img:'assets/009/img-1842.jpg',
+      frames:['assets/009/img-1842.jpg','assets/009/img-1843.jpg','assets/009/img-1844.jpg','assets/009/img-1845.jpg','assets/009/img-1846.jpg','assets/009/img-1847.jpg','assets/009/img-1848.jpg','assets/009/img-1849.jpg','assets/009/img-1850.jpg','assets/009/img-1851.jpg'],
       angles:['Front ¾','Front ¾','Front','Rear ¾','Rear','Cockpit','Seats','Badge','Sill','Side'] },
-    { name:'Black with yellow accents', img:'assets/009/img-1845.jpg',
-      frames:['assets/009/img-1845.jpg','assets/009/img-1846.jpg','assets/009/img-1847.jpg','assets/009/img-1848.jpg','assets/009/img-1849.jpg','assets/009/img-1850.jpg','assets/009/img-1851.jpg','assets/009/img-1852.jpg','assets/009/img-1853.jpg','assets/009/img-1854.jpg','assets/009/img-1855.jpg'],
+    { name:'Black with yellow accents', img:'assets/009/img-1852.jpg',
+      frames:['assets/009/img-1852.jpg','assets/009/img-1853.jpg','assets/009/img-1854.jpg','assets/009/img-1855.jpg','assets/009/img-1856.jpg','assets/009/img-1857.jpg','assets/009/img-1858.jpg','assets/009/img-1859.jpg','assets/009/img-1860.jpg','assets/009/img-1861.jpg','assets/009/img-1862.jpg'],
       angles:['Front ¾','Front ¾','Front','Front','Front · detail','Rear ¾','Rear ¾','Rear ¾','Diffuser','Badge','Wing'] },
-    { name:'Giallo Midas', img:'assets/009/img-1856.jpg',
-      frames:['assets/009/img-1856.jpg','assets/009/img-1857.jpg','assets/009/img-1858.jpg','assets/009/img-1859.jpg','assets/009/img-1860.jpg','assets/009/img-1861.jpg','assets/009/img-1862.jpg','assets/009/img-1863.jpg','assets/009/img-1864.jpg','assets/009/img-1865.jpg','assets/009/img-1866.jpg','assets/009/img-1867.jpg'],
+    { name:'Giallo Midas', img:'assets/009/img-1863.jpg',
+      frames:['assets/009/img-1863.jpg','assets/009/img-1864.jpg','assets/009/img-1865.jpg','assets/009/img-1866.jpg','assets/009/img-1867.jpg','assets/009/img-1868.jpg','assets/009/img-1869.jpg','assets/009/img-1870.jpg','assets/009/img-1871.jpg','assets/009/img-1872.jpg','assets/009/img-1873.jpg','assets/009/img-1874.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear ¾','Rear','Door open','Cockpit','Badge','Engine cover','Diffuser','LP 770-4 badge'] }
   ],
   'aston-valhalla': [
-    { name:'Silver with blue centre stripe', img:'assets/009/img-1868.jpg',
+    { name:'Silver with blue centre stripe', img:'assets/009/img-1875.jpg',
       angles:['Front ¾'] }
   ],
   'aston-dbs-770-ultimate': [
-    { name:'Black — the Volante', img:'assets/009/img-1869.jpg',
+    { name:'Black — the Volante', img:'assets/009/img-1876.jpg',
       angles:['Front ¾'] },
-    { name:'Dark green — the press car', img:'assets/009/img-1870.jpg',
-      frames:['assets/009/img-1870.jpg','assets/009/img-1871.jpg'],
+    { name:'Dark green — the press car', img:'assets/009/img-1877.jpg',
+      frames:['assets/009/img-1877.jpg','assets/009/img-1878.jpg'],
       angles:['Rear ¾','Rear ¾'] }
   ],
   'aston-vantage': [
-    { name:'Purple — the press car', img:'assets/009/img-1872.jpg',
-      frames:['assets/009/img-1872.jpg','assets/009/img-1873.jpg'],
+    { name:'Purple — the press car', img:'assets/009/img-1879.jpg',
+      frames:['assets/009/img-1879.jpg','assets/009/img-1880.jpg'],
       angles:['Front ¾','Rear ¾'] }
   ],
   'rolls-ghost-series-ii': [
-    { name:'Black Badge — the IAA car', img:'assets/009/img-1874.jpg',
-      frames:['assets/009/img-1874.jpg','assets/009/img-1875.jpg'],
+    { name:'Black Badge — the IAA car', img:'assets/009/img-1881.jpg',
+      frames:['assets/009/img-1881.jpg','assets/009/img-1882.jpg'],
       angles:['Front ¾','Front ¾'] }
   ],
   'rolls-cullinan-series-ii': [
-    { name:'White — the show car', img:'assets/009/img-1876.jpg',
-      frames:['assets/009/img-1877.jpg','assets/009/img-1876.jpg','assets/009/img-1878.jpg'],
+    { name:'White — the show car', img:'assets/009/img-1883.jpg',
+      frames:['assets/009/img-1884.jpg','assets/009/img-1883.jpg','assets/009/img-1885.jpg'],
       angles:['Front ¾','Front','Side · doors open'] }
   ],
   'urus-performante': [
-    { name:'Rosso Mars — the Miami car', img:'assets/009/img-1879.jpg',
-      frames:['assets/009/img-1879.jpg','assets/009/img-1880.jpg','assets/009/img-1881.jpg','assets/009/img-1882.jpg','assets/009/img-1883.jpg','assets/009/img-1884.jpg','assets/009/img-1885.jpg','assets/009/img-1886.jpg','assets/009/img-1887.jpg','assets/009/img-1888.jpg'],
+    { name:'Rosso Mars — the Miami car', img:'assets/009/img-1886.jpg',
+      frames:['assets/009/img-1886.jpg','assets/009/img-1887.jpg','assets/009/img-1888.jpg','assets/009/img-1889.jpg','assets/009/img-1890.jpg','assets/009/img-1891.jpg','assets/009/img-1892.jpg','assets/009/img-1893.jpg','assets/009/img-1894.jpg','assets/009/img-1895.jpg'],
       angles:['Front ¾','Side','Rear ¾','Wheel · front','Wheel · rear','Door open','Interior · cockpit','Interior · seats','Interior · dash','Interior · rear seats'] },
-    { name:'Nero Nemesis — the Miami car', img:'assets/009/img-1889.jpg',
-      frames:['assets/009/img-1889.jpg','assets/009/img-1890.jpg','assets/009/img-1891.jpg','assets/009/img-1892.jpg','assets/009/img-1893.jpg','assets/009/img-1894.jpg','assets/009/img-1895.jpg','assets/009/img-1896.jpg','assets/009/img-1897.jpg','assets/009/img-1898.jpg'],
+    { name:'Nero Nemesis — the Miami car', img:'assets/009/img-1896.jpg',
+      frames:['assets/009/img-1896.jpg','assets/009/img-1897.jpg','assets/009/img-1898.jpg','assets/009/img-1899.jpg','assets/009/img-1900.jpg','assets/009/img-1901.jpg','assets/009/img-1902.jpg','assets/009/img-1903.jpg','assets/009/img-1904.jpg','assets/009/img-1905.jpg'],
       angles:['Front ¾','Side','Rear ¾','Wheel · front','Wheel · rear','Door open','Interior · cockpit','Interior · seats','Interior · dash','Interior · rear seats'] },
-    { name:'Grigio Nimbus — the San Antonio car', img:'assets/009/img-1899.jpg',
-      frames:['assets/009/img-1899.jpg','assets/009/img-1900.jpg','assets/009/img-1901.jpg','assets/009/img-1902.jpg','assets/009/img-1903.jpg','assets/009/img-1904.jpg','assets/009/img-1905.jpg','assets/009/img-1906.jpg','assets/009/img-1907.jpg','assets/009/img-1908.jpg','assets/009/img-1909.jpg','assets/009/img-1910.jpg','assets/009/img-1911.jpg','assets/009/img-1912.jpg','assets/009/img-1913.jpg','assets/009/img-1914.jpg','assets/009/img-1915.jpg'],
+    { name:'Grigio Nimbus — the San Antonio car', img:'assets/009/img-1906.jpg',
+      frames:['assets/009/img-1906.jpg','assets/009/img-1907.jpg','assets/009/img-1908.jpg','assets/009/img-1909.jpg','assets/009/img-1910.jpg','assets/009/img-1911.jpg','assets/009/img-1912.jpg','assets/009/img-1913.jpg','assets/009/img-1914.jpg','assets/009/img-1915.jpg','assets/009/img-1916.jpg','assets/009/img-1917.jpg','assets/009/img-1918.jpg','assets/009/img-1919.jpg','assets/009/img-1920.jpg','assets/009/img-1921.jpg','assets/009/img-1922.jpg'],
       angles:['Front ¾','Front','Rear ¾','Rear','Front ¾','Front','Front','Badge · detail','Rear · detail','Interior · seats','Interior · cockpit','Interior · seat detail','Interior · console','Interior · console','Interior · dash detail','Interior · rear seats','Interior · steering wheel'] },
-    { name:'Grigio Antares — the Chicago car', img:'assets/009/img-1916.jpg',
-      frames:['assets/009/img-1916.jpg','assets/009/img-1917.jpg','assets/009/img-1918.jpg','assets/009/img-1919.jpg','assets/009/img-1920.jpg','assets/009/img-1921.jpg','assets/009/img-1922.jpg','assets/009/img-1923.jpg','assets/009/img-1924.jpg','assets/009/img-1925.jpg','assets/009/img-1926.jpg','assets/009/img-1927.jpg'],
+    { name:'Grigio Antares — the Chicago car', img:'assets/009/img-1923.jpg',
+      frames:['assets/009/img-1923.jpg','assets/009/img-1924.jpg','assets/009/img-1925.jpg','assets/009/img-1926.jpg','assets/009/img-1927.jpg','assets/009/img-1928.jpg','assets/009/img-1929.jpg','assets/009/img-1930.jpg','assets/009/img-1931.jpg','assets/009/img-1932.jpg','assets/009/img-1933.jpg','assets/009/img-1934.jpg'],
       angles:['Front ¾','Front','Rear ¾','Front ¾','Front ¾','Front ¾','Rear ¾ · close','Wheel · front','Interior · cockpit','Interior · seats','Interior · rear seats','Interior · seats'] }
   ],
   'urus-se': [
-    { name:'Orange — the New York show car', img:'assets/009/img-1928.jpg',
-      frames:['assets/009/img-1928.jpg','assets/009/img-1929.jpg'],
+    { name:'Orange — the New York show car', img:'assets/009/img-1935.jpg',
+      frames:['assets/009/img-1935.jpg','assets/009/img-1936.jpg'],
       angles:['Front ¾','Front'] },
-    { name:'Arancio Egon', img:'assets/009/img-1930.jpg',
-      frames:['assets/009/img-1930.jpg','assets/009/img-1931.jpg'],
+    { name:'Arancio Egon', img:'assets/009/img-1937.jpg',
+      frames:['assets/009/img-1937.jpg','assets/009/img-1938.jpg'],
       angles:['Front ¾','Rear ¾'] },
-    { name:'Nero Helene', img:'assets/009/img-1932.jpg',
-      frames:['assets/009/img-1932.jpg','assets/009/img-1933.jpg'],
+    { name:'Nero Helene', img:'assets/009/img-1939.jpg',
+      frames:['assets/009/img-1939.jpg','assets/009/img-1940.jpg'],
       angles:['Front ¾','Rear ¾'] },
-    { name:'Blu Aegir', img:'assets/009/img-1934.jpg',
+    { name:'Blu Aegir', img:'assets/009/img-1941.jpg',
       angles:['Front ¾'] },
-    { name:'Bright green — plate GV 686LR', img:'assets/009/img-1935.jpg',
-      frames:['assets/009/img-1935.jpg','assets/009/img-1936.jpg','assets/009/img-1937.jpg'],
+    { name:'Bright green — plate GV 686LR', img:'assets/009/img-1942.jpg',
+      frames:['assets/009/img-1942.jpg','assets/009/img-1943.jpg','assets/009/img-1944.jpg'],
       angles:['Front ¾','Front ¾','Rear ¾'] },
-    { name:'White — the China show car', img:'assets/009/img-1938.jpg',
-      frames:['assets/009/img-1938.jpg','assets/009/img-1939.jpg'],
+    { name:'White — the China show car', img:'assets/009/img-1945.jpg',
+      frames:['assets/009/img-1945.jpg','assets/009/img-1946.jpg'],
       angles:['Front ¾','Rear ¾'] },
-    { name:'Green — bronze wheels, plate LEO SE 800', img:'assets/009/img-1940.jpg',
-      frames:['assets/009/img-1940.jpg','assets/009/img-1941.jpg','assets/009/img-1942.jpg'],
+    { name:'Green — bronze wheels, plate LEO SE 800', img:'assets/009/img-1947.jpg',
+      frames:['assets/009/img-1947.jpg','assets/009/img-1948.jpg','assets/009/img-1949.jpg'],
       angles:['Front ¾','Rear ¾','Rear ¾'] },
-    { name:'Lime — plate LEO U 800', img:'assets/009/img-1943.jpg',
+    { name:'Lime — plate LEO U 800', img:'assets/009/img-1950.jpg',
       angles:['Front ¾'] },
-    { name:'Dark green — the Paris stand car', img:'assets/009/img-1944.jpg',
+    { name:'Dark green — the Paris stand car', img:'assets/009/img-1951.jpg',
       angles:['Front ¾'] },
-    { name:'SE Performante — yellow-green studio car', img:'assets/009/img-1945.jpg',
-      frames:['assets/009/img-1946.jpg','assets/009/img-1945.jpg'],
+    { name:'SE Performante — yellow-green studio car', img:'assets/009/img-1952.jpg',
+      frames:['assets/009/img-1953.jpg','assets/009/img-1952.jpg'],
       angles:['Rear ¾','Rear'] },
-    { name:'ICE Performante — green, ~$270k', img:'assets/009/img-1947.jpg',
+    { name:'ICE Performante — green, ~$270k', img:'assets/009/img-1954.jpg',
       angles:['Front ¾'] }
   ],
   'urus': [
     { name:'Verde Mantis — the V8 BULL press car', img:'assets/001/img-390.jpg',
       frames:['assets/001/img-390.jpg','assets/001/img-391.jpg','assets/001/img-392.jpg','assets/001/img-393.jpg','assets/001/img-394.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Noctis — gloss black, the Beverly Hills car', img:'assets/009/img-1948.jpg',
-      frames:['assets/009/img-1948.jpg','assets/009/img-1949.jpg','assets/009/img-1950.jpg','assets/009/img-1951.jpg','assets/009/img-1952.jpg'],
+    { name:'Nero Noctis — gloss black, the Beverly Hills car', img:'assets/009/img-1955.jpg',
+      frames:['assets/009/img-1955.jpg','assets/009/img-1956.jpg','assets/009/img-1957.jpg','assets/009/img-1958.jpg','assets/009/img-1959.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Nemesis — matte black, the Palm Beach car', img:'assets/009/img-1953.jpg',
-      frames:['assets/009/img-1953.jpg','assets/009/img-1954.jpg','assets/009/img-1955.jpg','assets/009/img-1956.jpg','assets/009/img-1957.jpg'],
+    { name:'Nero Nemesis — matte black, the Palm Beach car', img:'assets/009/img-1960.jpg',
+      frames:['assets/009/img-1960.jpg','assets/009/img-1961.jpg','assets/009/img-1962.jpg','assets/009/img-1963.jpg','assets/009/img-1964.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Rosso Anteros — the launch press car', img:'assets/009/img-1958.jpg',
-      frames:['assets/009/img-1958.jpg','assets/009/img-1959.jpg','assets/009/img-1960.jpg','assets/009/img-1961.jpg','assets/009/img-1962.jpg'],
+    { name:'Rosso Anteros — the launch press car', img:'assets/009/img-1965.jpg',
+      frames:['assets/009/img-1965.jpg','assets/009/img-1966.jpg','assets/009/img-1967.jpg','assets/009/img-1968.jpg','assets/009/img-1969.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Grigio Lynx', img:'assets/009/img-1963.jpg',
-      frames:['assets/009/img-1963.jpg','assets/009/img-1964.jpg','assets/009/img-1965.jpg','assets/009/img-1966.jpg','assets/009/img-1967.jpg'],
+    { name:'Grigio Lynx', img:'assets/009/img-1970.jpg',
+      frames:['assets/009/img-1970.jpg','assets/009/img-1971.jpg','assets/009/img-1972.jpg','assets/009/img-1973.jpg','assets/009/img-1974.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Arancio Borealis — the Romans car', img:'assets/009/img-1968.jpg',
-      frames:['assets/009/img-1968.jpg','assets/009/img-1969.jpg','assets/009/img-1970.jpg','assets/009/img-1971.jpg','assets/009/img-1972.jpg'],
+    { name:'Arancio Borealis — the Romans car', img:'assets/009/img-1975.jpg',
+      frames:['assets/009/img-1975.jpg','assets/009/img-1976.jpg','assets/009/img-1977.jpg','assets/009/img-1978.jpg','assets/009/img-1979.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] }
   ],
   'yangwang-u9': [
@@ -4882,153 +4887,154 @@ var SPECS_PHOTOS = {
       angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · doors up'] }
   ],
   'porsche-gt3-rs-manthey': [
-    { name:'Dark green', img:'assets/009/img-1973.jpg',
-      frames:['assets/009/img-1973.jpg','assets/009/img-1974.jpg','assets/009/img-1975.jpg','assets/009/img-1976.jpg','assets/009/img-1977.jpg'],
+    { name:'Dark green', img:'assets/009/img-1980.jpg',
+      frames:['assets/009/img-1980.jpg','assets/009/img-1981.jpg','assets/009/img-1982.jpg','assets/009/img-1983.jpg','assets/009/img-1984.jpg'],
       angles:['Front ¾','Front ¾ · top-down','Side','Rear ¾','Rear ¾'] }
   ],
   'porsche-918-spyder': [
-    { name:'Silver — the Kessel show car', img:'assets/009/img-1978.jpg',
+    { name:'Silver — the Kessel show car', img:'assets/009/img-1985.jpg',
       angles:['Front ¾'] }
   ],
   'bmw-m3': [
-    { name:'Black Sapphire Metallic', img:'assets/009/img-1979.jpg',
-      frames:['assets/009/img-1979.jpg','assets/009/img-1980.jpg','assets/009/img-1981.jpg','assets/009/img-1982.jpg','assets/009/img-1983.jpg'],
+    { name:'Black Sapphire Metallic', img:'assets/009/img-1986.jpg',
+      frames:['assets/009/img-1986.jpg','assets/009/img-1987.jpg','assets/009/img-1988.jpg','assets/009/img-1989.jpg','assets/009/img-1990.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Frozen Black Metallic — matte', img:'assets/009/img-1984.jpg',
-      frames:['assets/009/img-1984.jpg','assets/009/img-1985.jpg','assets/009/img-1986.jpg','assets/009/img-1987.jpg','assets/009/img-1988.jpg'],
+    { name:'Frozen Black Metallic — matte', img:'assets/009/img-1991.jpg',
+      frames:['assets/009/img-1991.jpg','assets/009/img-1992.jpg','assets/009/img-1993.jpg','assets/009/img-1994.jpg','assets/009/img-1995.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Toronto Red Metallic', img:'assets/009/img-1989.jpg',
-      frames:['assets/009/img-1989.jpg','assets/009/img-1990.jpg','assets/009/img-1991.jpg','assets/009/img-1992.jpg','assets/009/img-1993.jpg'],
+    { name:'Toronto Red Metallic', img:'assets/009/img-1996.jpg',
+      frames:['assets/009/img-1996.jpg','assets/009/img-1997.jpg','assets/009/img-1998.jpg','assets/009/img-1999.jpg','assets/009/img-2000.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Skyscraper Grey Metallic', img:'assets/009/img-1994.jpg',
-      frames:['assets/009/img-1994.jpg','assets/009/img-1995.jpg','assets/009/img-1996.jpg','assets/009/img-1997.jpg','assets/009/img-1998.jpg'],
+    { name:'Skyscraper Grey Metallic', img:'assets/010/img-2001.jpg',
+      frames:['assets/010/img-2001.jpg','assets/010/img-2002.jpg','assets/010/img-2003.jpg','assets/010/img-2004.jpg','assets/010/img-2005.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Sao Paulo Yellow', img:'assets/009/img-1999.jpg',
-      frames:['assets/009/img-1999.jpg','assets/009/img-2000.jpg','assets/010/img-2001.jpg','assets/010/img-2002.jpg','assets/010/img-2003.jpg'],
+    { name:'Sao Paulo Yellow', img:'assets/010/img-2006.jpg',
+      frames:['assets/010/img-2006.jpg','assets/010/img-2007.jpg','assets/010/img-2008.jpg','assets/010/img-2009.jpg','assets/010/img-2010.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] }
   ],
   'bmw-m2': [
-    { name:'Black Sapphire Metallic — the black car', img:'assets/010/img-2004.jpg',
+    { name:'Black Sapphire Metallic — the black car', img:'assets/010/img-2011.jpg',
       angles:['Front ¾'] },
-    { name:'Vegas Red Metallic — 2025+, the red that replaced Toronto Red', img:'assets/010/img-2005.jpg',
+    { name:'Vegas Red Metallic — 2025+, the red that replaced Toronto Red', img:'assets/010/img-2012.jpg',
       angles:['Front ¾'] },
-    { name:'Zandvoort Blue', img:'assets/010/img-2006.jpg',
+    { name:'Zandvoort Blue', img:'assets/010/img-2013.jpg',
       angles:['Front ¾'] },
-    { name:'Sao Paulo Yellow', img:'assets/010/img-2007.jpg',
+    { name:'Sao Paulo Yellow', img:'assets/010/img-2014.jpg',
       angles:['Rear'] }
   ],
   'gr-supra': [
-    { name:'Nocturnal — the black car, Launch Edition', img:'assets/010/img-2008.jpg',
+    { name:'Nocturnal — the black car, Launch Edition', img:'assets/010/img-2015.jpg',
       angles:['Front ¾'] },
-    { name:'Absolute Zero — the white car', img:'assets/010/img-2009.jpg',
+    { name:'Absolute Zero — the white car', img:'assets/010/img-2016.jpg',
       angles:['Rear ¾'] },
-    { name:'Stratosphere — the blue car', img:'assets/010/img-2010.jpg',
+    { name:'Stratosphere — the blue car', img:'assets/010/img-2017.jpg',
       angles:['Rear ¾'] },
-    { name:'Nitro Yellow', img:'assets/010/img-2011.jpg',
+    { name:'Nitro Yellow', img:'assets/010/img-2018.jpg',
       angles:['Front ¾'] }
   ],
   'ferrari-296-gtb': [
-    { name:'Nero Daytona — the black car', img:'assets/010/img-2012.jpg',
-      angles:['Front ¾'] },
-    { name:'Rosso Imola — metallic red, gold flake', img:'assets/010/img-2013.jpg',
+    { name:'Nero Daytona — the black car', img:'assets/010/img-2019.jpg',
+      frames:['assets/010/img-2019.jpg','assets/010/img-2020.jpg','assets/010/img-2021.jpg','assets/010/img-2022.jpg','assets/010/img-2023.jpg','assets/010/img-2024.jpg','assets/010/img-2025.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear','Rear ¾','Front ¾'] },
+    { name:'Rosso Imola — metallic red, gold flake', img:'assets/010/img-2026.jpg',
       angles:['Side'] },
-    { name:'Giallo Modena — the yellow car', img:'assets/010/img-2014.jpg',
+    { name:'Giallo Modena — the yellow car', img:'assets/010/img-2027.jpg',
       angles:['Front'] },
-    { name:'Blu Tour De France — metallic blue', img:'assets/010/img-2015.jpg',
+    { name:'Blu Tour De France — metallic blue', img:'assets/010/img-2028.jpg',
       angles:['Side'] }
   ],
   'ferrari-296-speciale': [
-    { name:'Rosso Corsa', img:'assets/010/img-2016.jpg',
-      frames:['assets/010/img-2016.jpg','assets/010/img-2017.jpg','assets/010/img-2018.jpg','assets/010/img-2019.jpg','assets/010/img-2020.jpg','assets/010/img-2021.jpg','assets/010/img-2022.jpg','assets/010/img-2023.jpg','assets/010/img-2024.jpg'],
+    { name:'Rosso Corsa', img:'assets/010/img-2029.jpg',
+      frames:['assets/010/img-2029.jpg','assets/010/img-2030.jpg','assets/010/img-2031.jpg','assets/010/img-2032.jpg','assets/010/img-2033.jpg','assets/010/img-2034.jpg','assets/010/img-2035.jpg','assets/010/img-2036.jpg','assets/010/img-2037.jpg'],
       angles:['Front ¾','Front','Rear ¾','Rear','Front ¾ · alt','Front ¾ · close','Fender detail','Side skirt detail','Interior · cockpit'] },
-    { name:'Giallo Modena', img:'assets/010/img-2025.jpg',
-      frames:['assets/010/img-2025.jpg','assets/010/img-2026.jpg','assets/010/img-2027.jpg','assets/010/img-2028.jpg','assets/010/img-2029.jpg','assets/010/img-2030.jpg','assets/010/img-2031.jpg','assets/010/img-2032.jpg','assets/010/img-2033.jpg','assets/010/img-2034.jpg'],
+    { name:'Giallo Modena', img:'assets/010/img-2038.jpg',
+      frames:['assets/010/img-2038.jpg','assets/010/img-2039.jpg','assets/010/img-2040.jpg','assets/010/img-2041.jpg','assets/010/img-2042.jpg','assets/010/img-2043.jpg','assets/010/img-2044.jpg','assets/010/img-2045.jpg','assets/010/img-2046.jpg','assets/010/img-2047.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · alt','Top','Top · front ¾','Interior','Rear detail'] },
-    { name:'Nero Purosangue', img:'assets/010/img-2035.jpg',
-      frames:['assets/010/img-2035.jpg','assets/010/img-2036.jpg','assets/010/img-2037.jpg','assets/010/img-2038.jpg','assets/010/img-2039.jpg','assets/010/img-2040.jpg','assets/010/img-2041.jpg','assets/010/img-2042.jpg','assets/010/img-2043.jpg','assets/010/img-2044.jpg'],
+    { name:'Nero Purosangue', img:'assets/010/img-2048.jpg',
+      frames:['assets/010/img-2048.jpg','assets/010/img-2049.jpg','assets/010/img-2050.jpg','assets/010/img-2051.jpg','assets/010/img-2052.jpg','assets/010/img-2053.jpg','assets/010/img-2054.jpg','assets/010/img-2055.jpg','assets/010/img-2056.jpg','assets/010/img-2057.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear','Front ¾ · alt','Side · alt','Rear ¾ · alt','Interior · cockpit','Interior · seats','Hood detail'] },
-    { name:'Teal-green', img:'assets/010/img-2045.jpg',
-      frames:['assets/010/img-2045.jpg','assets/010/img-2046.jpg'],
+    { name:'Teal-green', img:'assets/010/img-2058.jpg',
+      frames:['assets/010/img-2058.jpg','assets/010/img-2059.jpg'],
       angles:['Front ¾','Rear'] }
   ],
   'sf90-xx': [
-    { name:'Rosso Corsa Metallizzato — Grigio Silverstone livery', img:'assets/010/img-2047.jpg',
-      frames:['assets/010/img-2047.jpg','assets/010/img-2048.jpg','assets/010/img-2049.jpg','assets/010/img-2050.jpg','assets/010/img-2051.jpg','assets/010/img-2052.jpg','assets/010/img-2053.jpg','assets/010/img-2054.jpg','assets/010/img-2055.jpg','assets/010/img-2056.jpg'],
+    { name:'Rosso Corsa Metallizzato — Grigio Silverstone livery', img:'assets/010/img-2060.jpg',
+      frames:['assets/010/img-2060.jpg','assets/010/img-2061.jpg','assets/010/img-2062.jpg','assets/010/img-2063.jpg','assets/010/img-2064.jpg','assets/010/img-2065.jpg','assets/010/img-2066.jpg','assets/010/img-2067.jpg','assets/010/img-2068.jpg','assets/010/img-2069.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear','Front','Front detail','Interior · seat','Dash plaque','Limited Edition plaque','Hood vent detail'],
       note:'Rosso Corsa Metallizzato with a Grigio Silverstone livery — grey centre stripes and a black roof, red calipers, Nero Alcantara interior with Rosso FX accents. Delivered via Ferrari SF Grand Est, previously owned in Monaco — 2,285 km, listed at €1,300,000. Honest flag: mixed session — the straight Front is a track-side shot; the other four turn frames are at the dealer. Two settings, one car.' },
-    { name:'Silver-grey', img:'assets/010/img-2057.jpg',
-      frames:['assets/010/img-2057.jpg','assets/010/img-2058.jpg'],
+    { name:'Silver-grey', img:'assets/010/img-2070.jpg',
+      frames:['assets/010/img-2070.jpg','assets/010/img-2071.jpg'],
       angles:['Front ¾','Rear'] }
   ],
   'ferrari-458': [
-    { name:'Grigio Titanio', img:'assets/010/img-2059.jpg',
-      frames:['assets/010/img-2059.jpg','assets/010/img-2060.jpg','assets/010/img-2061.jpg','assets/010/img-2062.jpg','assets/010/img-2063.jpg'],
+    { name:'Grigio Titanio', img:'assets/010/img-2072.jpg',
+      frames:['assets/010/img-2072.jpg','assets/010/img-2073.jpg','assets/010/img-2074.jpg','assets/010/img-2075.jpg','assets/010/img-2076.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Daytona', img:'assets/010/img-2064.jpg',
-      frames:['assets/010/img-2064.jpg','assets/010/img-2065.jpg','assets/010/img-2066.jpg','assets/010/img-2067.jpg','assets/010/img-2068.jpg'],
+    { name:'Nero Daytona', img:'assets/010/img-2077.jpg',
+      frames:['assets/010/img-2077.jpg','assets/010/img-2078.jpg','assets/010/img-2079.jpg','assets/010/img-2080.jpg','assets/010/img-2081.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Opaco', img:'assets/010/img-2069.jpg',
-      frames:['assets/010/img-2069.jpg','assets/010/img-2070.jpg','assets/010/img-2071.jpg','assets/010/img-2072.jpg','assets/010/img-2073.jpg'],
+    { name:'Nero Opaco', img:'assets/010/img-2082.jpg',
+      frames:['assets/010/img-2082.jpg','assets/010/img-2083.jpg','assets/010/img-2084.jpg','assets/010/img-2085.jpg','assets/010/img-2086.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'458 Speciale — Bianco Avus — 597 hp · ~$900,000', img:'assets/010/img-2074.jpg',
-      frames:['assets/010/img-2074.jpg','assets/010/img-2075.jpg','assets/010/img-2076.jpg','assets/010/img-2077.jpg','assets/010/img-2078.jpg','assets/010/img-2079.jpg','assets/010/img-2080.jpg'],
+    { name:'458 Speciale — Bianco Avus — 597 hp · ~$900,000', img:'assets/010/img-2087.jpg',
+      frames:['assets/010/img-2087.jpg','assets/010/img-2088.jpg','assets/010/img-2089.jpg','assets/010/img-2090.jpg','assets/010/img-2091.jpg','assets/010/img-2092.jpg','assets/010/img-2093.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · alt','Rear ¾ · alt'] }
   ],
   'ferrari-812': [
-    { name:'Rosso Corsa', img:'assets/010/img-2081.jpg',
-      frames:['assets/010/img-2081.jpg','assets/010/img-2082.jpg','assets/010/img-2083.jpg'],
+    { name:'Rosso Corsa', img:'assets/010/img-2094.jpg',
+      frames:['assets/010/img-2094.jpg','assets/010/img-2095.jpg','assets/010/img-2096.jpg'],
       angles:['Front ¾','Side','Rear ¾'] }
   ],
   'ferrari-f40': [
-    { name:'Nero — the black car', img:'assets/010/img-2084.jpg',
+    { name:'Nero — the black car', img:'assets/010/img-2097.jpg',
       angles:['Front ¾'] },
-    { name:'Aqua Blue Metallic — the blue car, restored to road spec by Zanasi', img:'assets/010/img-2085.jpg',
+    { name:'Aqua Blue Metallic — the blue car, restored to road spec by Zanasi', img:'assets/010/img-2098.jpg',
       angles:['Front ¾'] },
-    { name:'Azzurro Hyperion — the light-blue car', img:'assets/010/img-2086.jpg',
+    { name:'Azzurro Hyperion — the light-blue car', img:'assets/010/img-2099.jpg',
       angles:['Front ¾'] }
   ],
   'mclaren-765lt': [
-    { name:'Vermillion Red — coupé #355 of 765', img:'assets/010/img-2087.jpg', angles:['Front ¾'] },
-    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2088.jpg', angles:['Front ¾'] },
-    { name:'Silica White — the white car', img:'assets/010/img-2089.jpg', angles:['Front'] }
+    { name:'Vermillion Red — coupé #355 of 765', img:'assets/010/img-2100.jpg', angles:['Front ¾'] },
+    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2101.jpg', angles:['Front ¾'] },
+    { name:'Silica White — the white car', img:'assets/010/img-2102.jpg', angles:['Front'] }
   ],
   'mclaren-720s': [
-    { name:'Onyx Black — the black car', img:'assets/010/img-2090.jpg', angles:['Front ¾'] },
-    { name:'Papaya Spark — the orange car', img:'assets/010/img-2091.jpg', angles:['Front ¾'] },
-    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2092.jpg', angles:['Front ¾'] }
+    { name:'Onyx Black — the black car', img:'assets/010/img-2103.jpg', angles:['Front ¾'] },
+    { name:'Papaya Spark — the orange car', img:'assets/010/img-2104.jpg', angles:['Front ¾'] },
+    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2105.jpg', angles:['Front ¾'] }
   ],
   'mclaren-gt': [
-    { name:'Amaranth Red Metallic — the deep red car', img:'assets/010/img-2093.jpg', angles:['Front ¾'] },
-    { name:'Vermillion Red — the red car', img:'assets/010/img-2094.jpg', angles:['Side'] },
-    { name:'McLaren Orange — the orange car', img:'assets/010/img-2095.jpg', angles:['Side'] },
-    { name:'Silica White — the white car', img:'assets/010/img-2096.jpg', angles:['Front ¾'] }
+    { name:'Amaranth Red Metallic — the deep red car', img:'assets/010/img-2106.jpg', angles:['Front ¾'] },
+    { name:'Vermillion Red — the red car', img:'assets/010/img-2107.jpg', angles:['Side'] },
+    { name:'McLaren Orange — the orange car', img:'assets/010/img-2108.jpg', angles:['Side'] },
+    { name:'Silica White — the white car', img:'assets/010/img-2109.jpg', angles:['Front ¾'] }
   ],
   'mclaren-senna': [
-    { name:'Stealth Cosmos Black — the black car', img:'assets/010/img-2097.jpg', angles:['Front ¾'] },
-    { name:'MSO Nerello Red Metallic — the red car', img:'assets/010/img-2098.jpg', angles:['Rear'] },
-    { name:'Burton Blue — the blue car', img:'assets/010/img-2099.jpg', angles:['Front'] },
-    { name:'Pure White — the white car, MSO livery stripe', img:'assets/010/img-2100.jpg', angles:['Rear ¾'] }
+    { name:'Stealth Cosmos Black — the black car', img:'assets/010/img-2110.jpg', angles:['Front ¾'] },
+    { name:'MSO Nerello Red Metallic — the red car', img:'assets/010/img-2111.jpg', angles:['Rear'] },
+    { name:'Burton Blue — the blue car', img:'assets/010/img-2112.jpg', angles:['Front'] },
+    { name:'Pure White — the white car, MSO livery stripe', img:'assets/010/img-2113.jpg', angles:['Rear ¾'] }
   ],
   'ford-gt': [
-    { name:'Standard GT', img:'assets/010/img-2101.jpg',
-      frames:['assets/010/img-2101.jpg'],
+    { name:'Standard GT', img:'assets/010/img-2114.jpg',
+      frames:['assets/010/img-2114.jpg'],
       angles:['Side · 3D render by Khyzyl Saleem — not a real photo'],
       note:'This dot\u2019s single frame is a 3D render by digital artist Khyzyl Saleem \u2014 his Ford GT \u201CWidebody Wrestler\u201D render, signed KHYZL SALEEM at the bottom of the frame. It is not a real photograph.' }
   ],
   'venom-f5': [
-    { name:'Steel Grey — Revolution Roadster, chassis 2 of 12', img:'assets/010/img-2102.jpg',
-      frames:['assets/010/img-2102.jpg','assets/010/img-2103.jpg','assets/010/img-2104.jpg'],
+    { name:'Steel Grey — Revolution Roadster, chassis 2 of 12', img:'assets/010/img-2115.jpg',
+      frames:['assets/010/img-2115.jpg','assets/010/img-2116.jpg','assets/010/img-2117.jpg'],
       angles:['Front ¾','Front','Rear'] },
-    { name:'Revolution Coupe — white, red/white/blue stripe', img:'assets/010/img-2105.jpg',
-      frames:['assets/010/img-2105.jpg','assets/010/img-2106.jpg','assets/010/img-2107.jpg','assets/010/img-2108.jpg'],
+    { name:'Revolution Coupe — white, red/white/blue stripe', img:'assets/010/img-2118.jpg',
+      frames:['assets/010/img-2118.jpg','assets/010/img-2119.jpg','assets/010/img-2120.jpg','assets/010/img-2121.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear · top-down'] },
-    { name:'Roadster — red · front ¾ + rear ¾ only', img:'assets/010/img-2109.jpg',
-      frames:['assets/010/img-2109.jpg','assets/010/img-2110.jpg'],
+    { name:'Roadster — red · front ¾ + rear ¾ only', img:'assets/010/img-2122.jpg',
+      frames:['assets/010/img-2122.jpg','assets/010/img-2123.jpg'],
       angles:['Front ¾','Rear ¾'] }
   ],
   'tuatara': [
-    { name:'Striker — Dark Olive Green + Vibrant Orange', img:'assets/010/img-2111.jpg',
-      frames:['assets/010/img-2111.jpg','assets/010/img-2112.jpg'],
+    { name:'Striker — Dark Olive Green + Vibrant Orange', img:'assets/010/img-2124.jpg',
+      frames:['assets/010/img-2124.jpg','assets/010/img-2125.jpg'],
       angles:['Front ¾','Front ¾ · doors open'] }
   ]
 };
@@ -5043,7 +5049,7 @@ var SPECS_PHOTOS = {
 var OPTION_PHOTOS = {
   'zr1x': { aero: { match:'Carbon aero pack', img:'assets/008/img-1677.jpg',
                    cap:'the ZTK track pack on a real black ZR1X — the big carbon wing, dive planes and red centre stripe' } },
-  'zr1': { aero: { match:'Carbon aero pack', img:'assets/010/img-2113.jpg',
+  'zr1': { aero: { match:'Carbon aero pack', img:'assets/010/img-2126.jpg',
                    cap:'the ZTK track pack on a real Red Mist ZR1 — the big carbon wing and dive planes' } },
   'grandsport': { aero: { match:'Carbon aero pack', img:'assets/008/img-1683.jpg',
                    cap:'Chevrolet\u2019s own visualizer car in the track-pack spec — big wing, dive planes, hash marks' } },
@@ -8404,7 +8410,7 @@ var PHOTO_POS = {
   'assets/004/img-940.jpg': 'center 60%',               /* Veneno Grigio Metalluro, Rear — portrait file, car band sits below centre */
   'assets/004/img-938.jpg': 'center 46%',        /* Veneno Grigio Metalluro, Front — portrait top-down file; bias up so the nose and splitter stay in frame */
   'assets/004/img-941.jpg': 'center 57%',             /* Veneno Grigio Metalluro, Rear ¾ — TikTok video frame (@luisncars), Las Vegas Concours 2024, plate blurred */
-  'assets/010/img-2114.jpg': 'center 58%',                /* Grigio Revuelto (stock car, filed under Revuelto · Stock) — portrait file, car band sits below centre */
+  'assets/010/img-2127.jpg': 'center 58%',                /* Grigio Revuelto (stock car, filed under Revuelto · Stock) — portrait file, car band sits below centre */
   'assets/005/img-1200.jpg': 'center 52%',               /* Grigio 1016, Front — portrait file, car band sits just below centre */
   'assets/006/img-1205.jpg': 'center 54%',           /* Grigio 1016, Front · hero — portrait file, car band sits below centre */
   'assets/006/img-1203.jpg': 'center 66%',                 /* Grigio 1016, Rear ¾ — portrait file, the car stands in its lower half under the garage roof */
@@ -8412,30 +8418,30 @@ var PHOTO_POS = {
   'assets/006/img-1207.jpg': 'center 55%',    /* Grigio 1016, Rear side · detail — portrait file, car band sits below centre */
   'assets/005/img-1145.jpg': 'center 45%',    /* Tourbillon Équipe Pur Sang, Rear (kit) — md5 58665400fec39484092cc35dfa9a9ea3 — wing + "Tourbillon" script clipped at top */
   'assets/006/img-1275.jpg': 'center 45%',            /* Chiron Pur Sport Rouge / Noir (Monaco car) — md5 353e2ce01fa16b653e32d394c9b01c39 — rear wing clipped at top */
-  'assets/010/img-2115.jpg': 'center 58%',          /* Chiron Pur Sport Atlantic Blue — md5 f122716c9950fc8aec95b5b2f322a6f0 — front wheel + splitter clipped at bottom */
+  'assets/010/img-2128.jpg': 'center 58%',          /* Chiron Pur Sport Atlantic Blue — md5 f122716c9950fc8aec95b5b2f322a6f0 — front wheel + splitter clipped at bottom */
   'assets/006/img-1279.jpg': 'center 58%',  /* flipped to nose-left — same crop bias as the original */
-  'assets/010/img-2116.jpg': 'center 85%',            /* Vision GT Blue, Front ¾ at SEMA — md5 9c0bf32c35d215c4cb4154c6f743def2 — square file, the car band sits in its lower half (y .53–.87); centred cover crop cut the splitter and wheels */
+  'assets/010/img-2129.jpg': 'center 85%',            /* Vision GT Blue, Front ¾ at SEMA — md5 9c0bf32c35d215c4cb4154c6f743def2 — square file, the car band sits in its lower half (y .53–.87); centred cover crop cut the splitter and wheels */
   'assets/007/img-1443.jpg': 'center 85%',    /* flipped to nose-left — same crop bias as the original */
   'assets/007/img-1445.jpg': 'center 80%',            /* Vision GT Blue, Front at SEMA — md5 668d19b8072dde8044e171ea249b1e2d — square file, the car band sits in its lower half (y .45–.86); bias down so the whole car stays in frame */
   'assets/005/img-1118.jpg': 'center 75%',   /* 750S Papaya Spark, Front — square file, the car band sits low (y .38–.88, doors up); bias down so the splitter stays in frame */
   'assets/005/img-1119.jpg': 'center 72%', /* 750S Papaya Spark, Front ¾ — square wide shot, the car band sits low (y .42–.86); bias down so the wheels stay in frame */
-  'assets/010/img-2117.jpg': 'center 70%',    /* 750S Papaya Spark, Side — square wide shot, the car is a low band (y .58–.79) under empty wall; bias down so it reads in the stage */
+  'assets/010/img-2130.jpg': 'center 70%',    /* 750S Papaya Spark, Side — square wide shot, the car is a low band (y .58–.79) under empty wall; bias down so it reads in the stage */
   'assets/005/img-1120.jpg': 'center 70%', /* flipped to nose-left — same crop bias as the original */
   'assets/005/img-1122.jpg': 'center 78%',    /* 750S Papaya Spark, Rear — square file, the car band sits low (y .57–.90); bias down so the diffuser and tyres stay in frame */
-  'assets/010/img-2118.jpg': 'center 68%',   /* 750S Papaya Spark, Rear ¾ — square file, the car band sits in its lower half; bias down so the wheels stay in frame */
+  'assets/010/img-2131.jpg': 'center 68%',   /* 750S Papaya Spark, Rear ¾ — square file, the car band sits in its lower half; bias down so the wheels stay in frame */
   'assets/005/img-1121.jpg': 'center 68%', /* flipped to nose-left — same crop bias as the original */
   'assets/003/img-643.jpg': 'center 62%',   /* EB110 Chameleon, Front — portrait file, the car band sits mid-frame (wing to splitter); bias down so the splitter stays in frame */
-  'assets/010/img-2119.jpg': 'center 70%', /* EB110 Chameleon, Front ¾ — portrait file, the car band sits in its lower half above the blue carpet; bias down so the wheels stay in frame */
+  'assets/010/img-2132.jpg': 'center 70%', /* EB110 Chameleon, Front ¾ — portrait file, the car band sits in its lower half above the blue carpet; bias down so the wheels stay in frame */
   'assets/003/img-644.jpg': 'center 70%', /* flipped to nose-left — same crop bias as the original */
-  'assets/010/img-2120.jpg': 'center 65%',    /* EB110 Chameleon, Side — portrait file, the car is a small band mid-frame, shot through a stack of Toyo tyres; bias down onto the car */
+  'assets/010/img-2133.jpg': 'center 65%',    /* EB110 Chameleon, Side — portrait file, the car is a small band mid-frame, shot through a stack of Toyo tyres; bias down onto the car */
   'assets/003/img-645.jpg': 'center 65%', /* flipped to nose-left — same crop bias as the original */
   'assets/003/img-646.jpg': 'center 72%',   /* EB110 Chameleon, Front · wider — portrait file, the car band sits in its lower half; bias down so the splitter stays in frame */
   'assets/004/img-829.jpg': 'center 46%',            /* Essenza Black (showroom car), Front — md5 690e1d33c66a9df655bb3bbffc1ec5c8 — square file, the car stands tall (y .13–.89) with both scissor doors up, taller than the 16:9.6 window can hold whole; bias up so the raised doors keep their tips and the nose stays in frame */
-  'assets/010/img-2121.jpg': 'center 45%',           /* Essenza Black (showroom car), Rear ¾ — md5 25131d026752aeb9a8e9569543b8419c — square file, the car sits in the upper half (y .30–.69) over a deep run of showroom floor; slight up-bias centres the car in the window, wing and diffuser kept */
+  'assets/010/img-2134.jpg': 'center 45%',           /* Essenza Black (showroom car), Rear ¾ — md5 25131d026752aeb9a8e9569543b8419c — square file, the car sits in the upper half (y .30–.69) over a deep run of showroom floor; slight up-bias centres the car in the window, wing and diffuser kept */
   'assets/004/img-830.jpg': 'center 45%',   /* flipped to nose-left — same crop bias as the original */
   'assets/001/img-341.jpg': 'center 100%',          /* LBWK Doze, Front ¾ (second) — square file, the car stands in the lower half (y .55–.97); bottom-align the cover window so the splitter stays in frame */
   'assets/000/img-124.jpg': 'center 100%',                    /* STO Viola Pasifae — 3:2 file, the car band sits low (y .40–.95) under a tall run of empty brick wall and spans nearly the full width, so no tighter re-crop can hold the whole car in the 16:9.6 stage; bottom-align the cover window instead — the wall is cut from the top, the car rides as high as the frame allows, nose, wing and tyres all kept */
-  'assets/010/img-2122.jpg': 'center 100%',                    /* Agera One:1 · KNC, Rear — md5 ff8567b42bca1d51b863a25ac1905823 — portrait file (1440×1800), the car sits in its lower half on the Furkapass road; bottom-align the cover window so the whole car — wing tips, taillights, plate, diffuser — stays in frame */
+  'assets/010/img-2135.jpg': 'center 100%',                    /* Agera One:1 · KNC, Rear — md5 ff8567b42bca1d51b863a25ac1905823 — portrait file (1440×1800), the car sits in its lower half on the Furkapass road; bottom-align the cover window so the whole car — wing tips, taillights, plate, diffuser — stays in frame */
   'assets/005/img-1185.jpg': 'center 50%',   /* 1016 Silver, Rear ¾ — md5 840a9fb2c104cc4f0340f3957dc4e51e — portrait file (1440×1920), the whole car sits mid-frame under the arch bridge; centred cover crop keeps it nose to tail, wing endplates to diffuser */
   /* X6M · Larte, Front — the portrait original (1440×1800) now ships
      pre-cropped to a 1440×910 band (x6m-larte-front-crop.jpg, see
@@ -8521,8 +8527,8 @@ var PHOTO_FIT = {
      all 9 are tall portraits (~0.80:1, 1439×1795 / 1440×1920), so
      contain keeps the whole car in frame, never cropped. */
   'assets/000/img-004.jpg': 'contain',
-  'assets/010/img-2123.jpg': 'contain',
-  'assets/010/img-2124.jpg': 'contain',
+  'assets/010/img-2136.jpg': 'contain',
+  'assets/010/img-2137.jpg': 'contain',
   'assets/000/img-010.jpg': 'contain',
   'assets/000/img-011.jpg': 'contain',
   'assets/000/img-012.jpg': 'contain',
@@ -8571,7 +8577,7 @@ var PHOTO_FIT = {
   /* Agera One:1 KNC (#7107) Rear ¾ — portrait file (1080×1339)
      in the wide 1.67:1 stage; whole-frame contain, letterboxed
      on black, so the whole car stays in frame. */
-  'assets/010/img-2125.jpg': 'contain',
+  'assets/010/img-2138.jpg': 'contain',
   /* Rosso Efesto AI dots (Nov 26): the One:1 KNC red set's Front · alt
      and Rear ¾ copy their sources' contain treatment. */
   'assets/005/img-1066.jpg': 'contain',
@@ -8583,10 +8589,10 @@ var PHOTO_FIT = {
      whole-frame contain, letterboxed on the stage's own black.
      The straight Front (720×390, car small in frame) is an
      alternate only and gets no fit entry. */
-  'assets/010/img-2126.jpg': 'contain',
+  'assets/010/img-2139.jpg': 'contain',
   'assets/000/img-031.jpg': 'contain',
-  'assets/010/img-2127.jpg': 'contain',
-  'assets/010/img-2128.jpg': 'contain',
+  'assets/010/img-2140.jpg': 'contain',
+  'assets/010/img-2141.jpg': 'contain',
   /* Agera One:1 · KNC main-turn crop pass (Nov 28, the X6M method —
      measure first, skim only empty background, never the car):
      the lead is now the sharp slides Front ¾ (the old 602×300 lead
@@ -8616,7 +8622,7 @@ var PHOTO_FIT = {
   'assets/000/img-027.jpg': 'cover',
   'assets/000/img-033.jpg': 'contain',
   'assets/000/img-032.jpg': 'contain',
-  'assets/010/img-2129.jpg': 'contain',
+  'assets/010/img-2142.jpg': 'contain',
   'assets/005/img-1184.jpg': 'contain',   /* flipped to nose-left — same ultra-wide banner, same whole-frame treatment */
   /* Revuelto 1016 Side crops (Ajash's own crops, Nov 15): both are
      ~2.25:1 wide bands — wider than the 1.67:1 stage — so cover
@@ -8672,13 +8678,6 @@ var PHOTO_FIT = {
      and the brief calls for whole-frame rendering on every new
      frame, so all 49 render contain, letterboxed on the stage's
      own black — the whole car always in frame. */
-  'assets/009/img-1879.jpg': 'contain',
-  'assets/009/img-1880.jpg': 'contain',
-  'assets/009/img-1881.jpg': 'contain',
-  'assets/009/img-1882.jpg': 'contain',
-  'assets/009/img-1883.jpg': 'contain',
-  'assets/009/img-1884.jpg': 'contain',
-  'assets/009/img-1885.jpg': 'contain',
   'assets/009/img-1886.jpg': 'contain',
   'assets/009/img-1887.jpg': 'contain',
   'assets/009/img-1888.jpg': 'contain',
@@ -8721,6 +8720,13 @@ var PHOTO_FIT = {
   'assets/009/img-1925.jpg': 'contain',
   'assets/009/img-1926.jpg': 'contain',
   'assets/009/img-1927.jpg': 'contain',
+  'assets/009/img-1928.jpg': 'contain',
+  'assets/009/img-1929.jpg': 'contain',
+  'assets/009/img-1930.jpg': 'contain',
+  'assets/009/img-1931.jpg': 'contain',
+  'assets/009/img-1932.jpg': 'contain',
+  'assets/009/img-1933.jpg': 'contain',
+  'assets/009/img-1934.jpg': 'contain',
   /* The SEMA black 1016's full-car frames are all portrait booth
      shots (1440×1920) in a landscape stage: any cover crop cuts the
      nose, the wing or the wheels, so all six render whole-frame,
@@ -8890,9 +8896,9 @@ var PHOTO_FIT = {
      1.67:1 stage, so cover would still cut the nose, tail, wing or
      splitter — whole-frame contain keeps every angle complete. The
      Side (1000×600, 1.667:1) was already fine and stays untouched. */
-  'assets/010/img-2130.jpg': 'contain',
+  'assets/010/img-2143.jpg': 'contain',
   'assets/008/img-1741.jpg': 'contain',   /* flipped twin — shares the base's whole-frame treatment */
-  'assets/010/img-2131.jpg': 'contain',
+  'assets/010/img-2144.jpg': 'contain',
   'assets/008/img-1742.jpg': 'contain', /* flipped twin — shares the base's whole-frame treatment */
   'assets/008/img-1743.jpg': 'contain',
   'assets/008/img-1745.jpg': 'contain',
@@ -8902,7 +8908,7 @@ var PHOTO_FIT = {
      car is small in a big landscape (or, for the collage, a
      five-strip frame): any cover crop loses car or strips, so
      they render whole-frame, letterboxed on the stage's black. */
-  'assets/010/img-2132.jpg': 'contain',
+  'assets/010/img-2145.jpg': 'contain',
   'assets/001/img-342.jpg': 'contain',   /* flipped to nose-left — same whole-frame treatment as the original */
   'assets/001/img-347.jpg': 'contain',
   'assets/001/img-352.jpg': 'contain',
@@ -8980,7 +8986,7 @@ var PHOTO_FIT = {
      the wheels, so every frame renders whole-frame, letterboxed
      on the stage's own black. */
   'assets/008/img-1604.jpg': 'contain',
-  'assets/010/img-2133.jpg': 'contain',
+  'assets/010/img-2146.jpg': 'contain',
   'assets/008/img-1610.jpg': 'contain',   /* flipped to nose-left — same whole-frame treatment as the original */
   'assets/008/img-1620.jpg': 'contain',
   'assets/008/img-1628.jpg': 'contain',
@@ -9027,7 +9033,7 @@ var PHOTO_FIT = {
      Green main turn's 16:9 and 3:2 frames. */
   'assets/007/img-1429.jpg': 'contain',
   'assets/007/img-1425.jpg': 'contain',
-  'assets/010/img-2134.jpg': 'contain',
+  'assets/010/img-2147.jpg': 'contain',
   /* The gloss-black Mansory Revuelto's frames are all square
      (1080×1080) shots from one lot shoot: a cover crop in the
      landscape stage would cut the nose, the raised scissor doors
@@ -9046,7 +9052,7 @@ var PHOTO_FIT = {
   'assets/005/img-1015.jpg': 'contain',
   'assets/005/img-1013.jpg': 'contain',
   'assets/005/img-1016.jpg': 'contain',
-  'assets/010/img-2135.jpg': 'contain',
+  'assets/010/img-2148.jpg': 'contain',
   /* Agera One:1 chassis dots (Nov 8): none of the seven cars'
      frames is a 1.67 file, so every frame renders whole-frame
      contain rather than losing the car to a cover crop. */
@@ -9056,8 +9062,8 @@ var PHOTO_FIT = {
   'assets/005/img-1040.jpg': 'contain',
   'assets/005/img-1041.jpg': 'contain',
   'assets/000/img-029.jpg': 'contain',
-  'assets/010/img-2136.jpg': 'contain',
-  'assets/010/img-2137.jpg': 'contain',
+  'assets/010/img-2149.jpg': 'contain',
+  'assets/010/img-2150.jpg': 'contain',
   /* JC dot RM-session frames (Nov 9): the new Front ¾ and Side
      are 1.78 files like the Rear ¾ (also contain); the new Front
      is 1.50 (doors up). All three join the contain set so no
@@ -9065,12 +9071,12 @@ var PHOTO_FIT = {
   'assets/005/img-1042.jpg': 'contain',
   'assets/005/img-1043.jpg': 'contain',
   'assets/005/img-1044.jpg': 'contain',
-  'assets/010/img-2138.jpg': 'contain',
+  'assets/010/img-2151.jpg': 'contain',
   'assets/005/img-1045.jpg': 'contain',
   'assets/005/img-1046.jpg': 'contain',
-  'assets/010/img-2139.jpg': 'contain',
-  'assets/010/img-2140.jpg': 'contain',
-  'assets/010/img-2141.jpg': 'contain',
+  'assets/010/img-2152.jpg': 'contain',
+  'assets/010/img-2153.jpg': 'contain',
+  'assets/010/img-2154.jpg': 'contain',
   'assets/005/img-1047.jpg': 'contain',
   'assets/005/img-1048.jpg': 'contain',
   'assets/005/img-1049.jpg': 'contain',
@@ -9093,11 +9099,11 @@ var PHOTO_FIT = {
      narrower — the Daytona rear ¾ is portrait — never the 1.67
      cover ratio, so all twenty-nine render whole-frame contain,
      letterboxed on the stage's own black. */
-  'assets/010/img-2059.jpg': 'contain',
-  'assets/010/img-2060.jpg': 'contain',
-  'assets/010/img-2061.jpg': 'contain',
-  'assets/010/img-2062.jpg': 'contain',
-  'assets/010/img-2063.jpg': 'contain',
+  'assets/010/img-2072.jpg': 'contain',
+  'assets/010/img-2073.jpg': 'contain',
+  'assets/010/img-2074.jpg': 'contain',
+  'assets/010/img-2075.jpg': 'contain',
+  'assets/010/img-2076.jpg': 'contain',
   'assets/002/img-551.jpg': 'contain',
   'assets/002/img-552.jpg': 'contain',
   'assets/002/img-553.jpg': 'contain',
@@ -9105,42 +9111,29 @@ var PHOTO_FIT = {
   'assets/002/img-555.jpg': 'contain',
   'assets/002/img-556.jpg': 'contain',
   'assets/002/img-557.jpg': 'contain',
-  'assets/010/img-2064.jpg': 'contain',
-  'assets/010/img-2065.jpg': 'contain',
-  'assets/010/img-2066.jpg': 'contain',
-  'assets/010/img-2067.jpg': 'contain',
-  'assets/010/img-2068.jpg': 'contain',
-  'assets/010/img-2069.jpg': 'contain',
-  'assets/010/img-2070.jpg': 'contain',
-  'assets/010/img-2071.jpg': 'contain',
-  'assets/010/img-2072.jpg': 'contain',
-  'assets/010/img-2073.jpg': 'contain',
-  'assets/010/img-2074.jpg': 'contain',
-  'assets/010/img-2075.jpg': 'contain',
-  'assets/010/img-2076.jpg': 'contain',
   'assets/010/img-2077.jpg': 'contain',
   'assets/010/img-2078.jpg': 'contain',
   'assets/010/img-2079.jpg': 'contain',
   'assets/010/img-2080.jpg': 'contain',
+  'assets/010/img-2081.jpg': 'contain',
+  'assets/010/img-2082.jpg': 'contain',
+  'assets/010/img-2083.jpg': 'contain',
+  'assets/010/img-2084.jpg': 'contain',
+  'assets/010/img-2085.jpg': 'contain',
+  'assets/010/img-2086.jpg': 'contain',
+  'assets/010/img-2087.jpg': 'contain',
+  'assets/010/img-2088.jpg': 'contain',
+  'assets/010/img-2089.jpg': 'contain',
+  'assets/010/img-2090.jpg': 'contain',
+  'assets/010/img-2091.jpg': 'contain',
+  'assets/010/img-2092.jpg': 'contain',
+  'assets/010/img-2093.jpg': 'contain',
   /* Ferrari 296 Speciale colour dots (Nov 9): none of the four
      sets is a 1.67 file — Rosso Corsa is portrait 1080×1350,
      Giallo Modena square 1080×1080, Nero Purosangue 1024×683
      and Grigio Scuro 1280×853 — so every frame renders
      whole-frame contain, letterboxed on the stage's own black,
      details and interiors included, so each set reads as one. */
-  'assets/010/img-2016.jpg': 'contain',
-  'assets/010/img-2017.jpg': 'contain',
-  'assets/010/img-2018.jpg': 'contain',
-  'assets/010/img-2019.jpg': 'contain',
-  'assets/010/img-2020.jpg': 'contain',
-  'assets/010/img-2021.jpg': 'contain',
-  'assets/010/img-2022.jpg': 'contain',
-  'assets/010/img-2023.jpg': 'contain',
-  'assets/010/img-2024.jpg': 'contain',
-  'assets/010/img-2025.jpg': 'contain',
-  'assets/010/img-2026.jpg': 'contain',
-  'assets/010/img-2027.jpg': 'contain',
-  'assets/010/img-2028.jpg': 'contain',
   'assets/010/img-2029.jpg': 'contain',
   'assets/010/img-2030.jpg': 'contain',
   'assets/010/img-2031.jpg': 'contain',
@@ -9157,6 +9150,19 @@ var PHOTO_FIT = {
   'assets/010/img-2042.jpg': 'contain',
   'assets/010/img-2043.jpg': 'contain',
   'assets/010/img-2044.jpg': 'contain',
+  'assets/010/img-2045.jpg': 'contain',
+  'assets/010/img-2046.jpg': 'contain',
+  'assets/010/img-2047.jpg': 'contain',
+  'assets/010/img-2048.jpg': 'contain',
+  'assets/010/img-2049.jpg': 'contain',
+  'assets/010/img-2050.jpg': 'contain',
+  'assets/010/img-2051.jpg': 'contain',
+  'assets/010/img-2052.jpg': 'contain',
+  'assets/010/img-2053.jpg': 'contain',
+  'assets/010/img-2054.jpg': 'contain',
+  'assets/010/img-2055.jpg': 'contain',
+  'assets/010/img-2056.jpg': 'contain',
+  'assets/010/img-2057.jpg': 'contain',
   'assets/003/img-716.jpg': 'contain',
   'assets/003/img-717.jpg': 'contain',
   'assets/003/img-718.jpg': 'contain',
@@ -9171,16 +9177,16 @@ var PHOTO_FIT = {
   /* SF90 XX Rosso Corsa Metallizzato (registry car) + Nero DS
      (Hannover car): portrait dealer/IG frames and 4:3 showroom
      frames — whole-frame contain on every one. */
-  'assets/010/img-2047.jpg': 'contain',
-  'assets/010/img-2051.jpg': 'contain',
-  'assets/010/img-2052.jpg': 'contain',
-  'assets/010/img-2048.jpg': 'contain',
-  'assets/010/img-2053.jpg': 'contain',
-  'assets/010/img-2054.jpg': 'contain',
-  'assets/010/img-2055.jpg': 'contain',
-  'assets/010/img-2056.jpg': 'contain',
-  'assets/010/img-2049.jpg': 'contain',
-  'assets/010/img-2050.jpg': 'contain',
+  'assets/010/img-2060.jpg': 'contain',
+  'assets/010/img-2064.jpg': 'contain',
+  'assets/010/img-2065.jpg': 'contain',
+  'assets/010/img-2061.jpg': 'contain',
+  'assets/010/img-2066.jpg': 'contain',
+  'assets/010/img-2067.jpg': 'contain',
+  'assets/010/img-2068.jpg': 'contain',
+  'assets/010/img-2069.jpg': 'contain',
+  'assets/010/img-2062.jpg': 'contain',
+  'assets/010/img-2063.jpg': 'contain',
   'assets/003/img-680.jpg': 'contain',
   'assets/003/img-685.jpg': 'contain',
   'assets/003/img-684.jpg': 'contain',
@@ -9807,7 +9813,7 @@ var CAROUSEL_SLOTS = {
   'huracan-sterrato|': [[0,1],[1,1],[2,1],[4,0],[2,0],[1,0],[0,0],[3,0]],
   'huracan-sterrato|Nero Noctis — the black car': [[0,1],[2,1],[3,0],[4,0],[3,1],[2,0],[0,0],[1,0]],
   'huracan-sterrato|Rosso Mars — metallic red': [[0,1],null,null,null,null,null,[0,0],null],
-  'huracan-sterrato|Verde Mantis': [null,null,null,null,null,null,null,[0,0]],
+  'huracan-sterrato|Verde Mantis': [[5,0],[6,0],[3,0],[4,0],[7,0],[2,0],[0,0],[1,0]],
   'aventador-ultimae|': [[0,1],[1,1],[2,0],[4,0],[2,1],[1,0],[0,0],[3,0]],
   'aventador-ultimae|Nero Noctis — the black car': [null,null,[0,1],null,[0,0],null,null,null],
   'aventador-ultimae|Rosso Mars — the red car': [[0,1],null,null,null,null,null,[0,0],null],
@@ -9997,7 +10003,7 @@ var CAROUSEL_SLOTS = {
   'porsche-918-spyder|Silver — the Kessel show car': [[0,1],null,null,null,null,null,[0,0],null],
   'porsche-mission-s|': [[0,1],[5,1],[2,1],[3,0],[2,0],[5,0],[0,0],[1,0]],
   'ferrari-296-gtb|': [[0,0],[1,1],[2,1],[4,0],[2,0],[1,0],[0,1],[3,0]],
-  'ferrari-296-gtb|Nero Daytona — the black car': [[0,1],null,null,null,null,null,[0,0],null],
+  'ferrari-296-gtb|Nero Daytona — the black car': [[6,0],[2,1],[3,0],[4,0],[5,0],[2,0],[0,0],[1,0]],
   'ferrari-296-gtb|Rosso Imola — metallic red, gold flake': [null,[0,0],null,null,null,[0,1],null,null],
   'ferrari-296-gtb|Giallo Modena — the yellow car': [null,null,null,null,null,null,null,[0,0]],
   'ferrari-296-gtb|Blu Tour De France — metallic blue': [null,[0,1],null,null,null,[0,0],null,null],
@@ -12448,7 +12454,7 @@ function applyTheaterCanvasSize(){
   floorEl.style.width = thBaseW + 'px';
   floorEl.style.marginLeft = (-thBaseL) + 'px';
 }
-function fitTheaterCanvas(){
+function fitTheaterCanvas(skipClamp){
   floorEl.style.width = '';
   floorEl.style.marginLeft = '';
   var cw = document.documentElement.clientWidth || floorEl.clientWidth;
@@ -12469,8 +12475,12 @@ function fitTheaterCanvas(){
   /* a card placed against a wider canvas (a saved arrangement
      from a bigger screen, a rotated phone) can sit partly past
      the new edge — pull every photo fully inside the fitted
-     canvas, so nothing ever hangs off the screen's edge */
-  if (theaterCanvasActive()) floorCards.forEach(function(fc){ clampCard(fc.el); });
+     canvas, so nothing ever hangs off the screen's edge. A
+     window resize skips this clamp: the responsive pass that
+     follows scales or re-packs the spots first and clamps
+     behind that, so a spot is never clamped at the old size
+     and then scaled from the clamped place */
+  if (!skipClamp && theaterCanvasActive()) floorCards.forEach(function(fc){ clampCard(fc.el); });
 }
 function resetTheaterCanvas(){
   thBaseW = null; thBaseL = 0;
@@ -12920,6 +12930,14 @@ function clampCard(el){
        written back into the shared stage position, so the Photos
        stage keeps the new spot too */
     var sW = floorEl.clientWidth, sH = floorEl.clientHeight;
+    /* the frame's height transitions to its inline target —
+       clamp against the target, not the mid-transition size,
+       or a card the separation pass just pushed down is pulled
+       straight back up into its neighbour. Full screen is the
+       exception: there the screen itself is the limit */
+    if (!document.fullscreenElement && !floorEl.classList.contains('theater-fs-pseudo')){
+      sH = Math.max(sH, parseFloat(floorEl.style.height) || 0);
+    }
     var sx = parseFloat(el.style.left) || 0;
     var sy = parseFloat(el.style.top) || 0;
     /* sideways the photo clamps to the middle band, not the
@@ -12927,7 +12945,10 @@ function clampCard(el){
     var sBand = theaterBand();
     sx = sBand ? clampBandX(sx, el.offsetWidth, sBand)
                : Math.max(0, Math.min(sx, Math.max(0, sW - el.offsetWidth)));
-    sy = Math.max(0, Math.min(sy, Math.max(0, sH - el.offsetHeight)));
+    /* a frame reporting no height (the instant full screen is
+       leaving, say) has no bottom to clamp against — the spot
+       stands rather than being pulled to the top */
+    sy = sH ? Math.max(0, Math.min(sy, Math.max(0, sH - el.offsetHeight))) : Math.max(0, sy);
     el.style.left = sx + 'px'; el.style.top = sy + 'px';
     syncStagePos(el);
     return;
@@ -12941,6 +12962,12 @@ function clampCard(el){
        only nudges a card that sits outside the band just inside
        it — a card already inside keeps its exact spot. */
     var tH = floorEl.clientHeight;
+    /* clamp against the canvas's inline target height, not its
+       mid-transition size (see the scene clamp above) — full
+       screen excepted, where the screen is the limit */
+    if (!document.fullscreenElement && !floorEl.classList.contains('theater-fs-pseudo')){
+      tH = Math.max(tH, parseFloat(floorEl.style.height) || 0);
+    }
     var tx = parseFloat(el.style.left) || 0;
     var ty = parseFloat(el.style.top) || 0;
     var tBand = theaterBand();
@@ -12948,7 +12975,10 @@ function clampCard(el){
        edges instead, flush against the edge of the screen */
     tx = tBand ? clampBandX(tx, el.offsetWidth, tBand)
                : Math.max(0, Math.min(tx, Math.max(0, floorEl.clientWidth - el.offsetWidth)));
-    ty = Math.max(0, Math.min(ty, Math.max(0, tH - el.offsetHeight)));
+    /* no height, no bottom clamp: leaving native full screen
+       the stage reports zero height for a frame, and clamping
+       against it pulled every photo to the top of the stage */
+    ty = tH ? Math.max(0, Math.min(ty, Math.max(0, tH - el.offsetHeight))) : Math.max(0, ty);
     el.style.left = tx + 'px'; el.style.top = ty + 'px';
     return;
   }
@@ -13279,7 +13309,7 @@ function attachCardChrome(el){
        drop is what a later window widening snaps back to (the
        helper itself no-ops in theater, where the drop was a
        stage move, not a floor arrangement) */
-    noteTheaterHandMove();
+    noteTheaterHandMove(fx !== homeL || fy !== homeT);
     rememberArrangedFloor();
   }
   function bindDragSurface(surface, gate){
@@ -13344,14 +13374,21 @@ function attachCardChrome(el){
        pointer that started it */
     function endResize(){
       if (!drag) return;
+      var wasResized = !!drag.resized;
       drag = null;
       el.classList.remove('resizing');
       clampCard(el);
       if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); }
       /* a finished corner resize is a deliberate arrangement
          change — remember it for the window snap-back (no-op
-         in theater, per the helper) */
-      noteTheaterHandMove();
+         in theater, per the helper). In theater a card actually
+         resized by hand is also recorded as hand-sized, so a
+         later tab resize keeps its chosen width while every
+         untouched photo follows the stock width like the
+         regular floor; a plain click on the corner records
+         nothing but the hand arrangement, as before */
+      if (wasResized && typeof noteTheaterHandResize === 'function') noteTheaterHandResize(el);
+      else noteTheaterHandMove(false);
       rememberArrangedFloor();
     }
     h.addEventListener('pointerdown', function(e){
@@ -13363,6 +13400,7 @@ function attachCardChrome(el){
                   theater a grow stops at the neighbour it reaches
                   (see the pointermove below) */
                good: { w: el.style.width, l: el.style.left, t: el.style.top },
+               resized: false,
                undoPushed: false };
       arranged = true;
       if (h.setPointerCapture) { try { h.setPointerCapture(e.pointerId); } catch(err){} }
@@ -13399,6 +13437,7 @@ function attachCardChrome(el){
       else w = Math.min(w, drag.w + (floorEl.clientHeight - drag.t - drag.h) / slope); /* bottom stops at the floor's bottom */
       w = Math.max(minW, w);
       el.style.width = w + 'px';
+      drag.resized = true;
       if (leftSide) el.style.left = (drag.l + (drag.w - w)) + 'px';
       if (topSide) el.style.top = (drag.t + (drag.h - el.offsetHeight)) + 'px';
       clampCard(el);
@@ -13482,6 +13521,11 @@ function attachCardChrome(el){
         }
       }
       el.classList.remove('resizing');
+      /* a keyboard corner step in theater is a hand resize like
+         the drag: record the chosen width (and the hand
+         arrangement) so a tab resize keeps it while untouched
+         photos follow the stock width */
+      if (w !== w0 && typeof noteTheaterHandResize === 'function') noteTheaterHandResize(el);
       rememberArrangedFloor();
     });
   }
@@ -14075,6 +14119,8 @@ function removeFloorCard(entry){
   if (i >= 0) floorCards.splice(i, 1);
   var ri = resetFns.indexOf(entry.reset);
   if (ri >= 0) resetFns.splice(ri, 1);
+  if (typeof theaterHandWidths !== 'undefined' && theaterHandWidths) theaterHandWidths.delete(entry.el);
+  if (typeof noteTheaterCardLeft === 'function') noteTheaterCardLeft(entry.el);
   if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
   if (!arranged) layoutFloor();
   floorChanged();
@@ -14132,12 +14178,17 @@ function addCarToFloor(id, quiet){
      remembered width is the uniform starting width set above
      (c.el.style.width at this point), never the bare CSS
      default, so exiting theater lands the new card at the same
-     uniform size as every other fresh floor card */
+     uniform size as every other fresh floor card. The theater
+     size itself is the regular floor's stock width, carried by
+     the stylesheet — clearing the inline width lands the photo
+     on exactly that (the uniform width above is the same stock
+     width in px, so nothing animates), and a later tab resize
+     moves and resizes it with the rest */
   if (typeof theaterOn !== 'undefined' && theaterOn){
     var tdb = c.el.querySelector('.details-btn');
     if (tdb && !c.el.classList.contains('image-only')) tdb.click();
     if (typeof theaterSavedWidths !== 'undefined' && theaterSavedWidths) theaterSavedWidths.push([c.el, uniformW ? uniformW + 'px' : c.el.style.width]);
-    c.el.style.width = Math.min(336, theaterMaxCardW(floorEl.clientWidth)) + 'px';
+    c.el.style.width = '';
   }
   if (!arranged){
     if (typeof theaterCanvasActive === 'function' && theaterCanvasActive()){
@@ -14214,6 +14265,7 @@ function addCarToFloor(id, quiet){
       if (need > floorEl.clientHeight) floorEl.style.height = need + 'px';
     }
   }
+  if (typeof noteTheaterCardJoined === 'function') noteTheaterCardJoined(c.el);
   floorChanged();
   return entry;
 }
@@ -16510,7 +16562,22 @@ function showView(which){
   btnStages.setAttribute('aria-pressed', which === 'stages' ? 'true' : 'false');
   moneyView = which;
   syncMoney();
-  if (which === 'room'){ fitFloorCanvas(); relayoutFloorIfColsChanged(); }
+  if (which === 'room'){
+    fitFloorCanvas();
+    /* theater left up while another tab was showing and the
+       window resized meanwhile: the photos already took the
+       new stock width from the stylesheet, so move them to
+       match now that the stage is visible again */
+    if (typeof theaterCanvasActive === 'function' && theaterCanvasActive() &&
+        typeof theaterAutoW !== 'undefined' && theaterAutoW &&
+        typeof theaterStockW === 'function' &&
+        Math.abs(theaterStockW() - theaterAutoW) > 1 &&
+        typeof theaterResponsiveRelayout === 'function'){
+      theaterResponsiveRelayout();
+    } else {
+      relayoutFloorIfColsChanged();
+    }
+  }
   /* heal on view switch: any guarded photo in the view being
      opened that sits in the error state (complete, but nothing
      loaded) is re-requested from its original clean URL, so a
@@ -18839,7 +18906,14 @@ function defaultStagePos(fc, i){
      left column at the band's left edge, the right column
      right-aligned to the band's right edge */
   var band = theaterBand();
-  var fw = Math.min(336, band ? band.w : W) / W;
+  /* a fresh stage width is the hand-chosen width for a card
+     resized by hand in theater, else the regular floor's stock
+     width at this stage size — the same width the stylesheet
+     gives the photo, so a scene round trip never freezes it */
+  var handW = (typeof theaterHandWidths !== 'undefined' && theaterHandWidths)
+    ? theaterHandWidths.get(fc.el) : null;
+  var stockW = (typeof standardFloorCardWidth === 'function') ? standardFloorCardWidth() : 0;
+  var fw = Math.min(handW || stockW || W, band ? band.w : W) / W;
   /* no band (full screen) — a fresh position starts at the
      stage's own edges */
   var fxL = band ? band.l / W : 0;
@@ -18866,11 +18940,26 @@ function applyStagePos(){
   if (!W || !H) return;
   floorCards.forEach(function(fc, i){
     if (!fc.stagePos) defaultStagePos(fc, i);
-    /* a stage width is never zero: if a fraction ever comes back
-       empty, fall back to the standard photo width rather than
-       writing the card back at zero width and losing the photo */
-    var fwFrac = fc.stagePos.fw > 0 ? fc.stagePos.fw : Math.min(336, W) / W;
-    fc.el.style.width = Math.round(fwFrac * W) + 'px';
+    /* an untouched photo carries no inline width in theater —
+       the stylesheet's stock width sizes it, so it moves and
+       resizes with the tab like a regular floor card, and a
+       scene round trip must not write that width back inline
+       and freeze it. Only a card resized by hand in theater
+       takes its stage fraction as an inline width (scaled to
+       this stage, and remembered at the scaled size); a stage
+       width is never zero, so an empty fraction falls back to
+       the stock width rather than losing the photo */
+    var handW = (typeof theaterHandWidths !== 'undefined' && theaterHandWidths)
+      ? theaterHandWidths.get(fc.el) : null;
+    if (handW){
+      var stockW = (typeof standardFloorCardWidth === 'function') ? standardFloorCardWidth() : 0;
+      var fwFrac = fc.stagePos.fw > 0 ? fc.stagePos.fw : Math.min(stockW || W, W) / W;
+      var appliedW = Math.min(W, Math.round(fwFrac * W));
+      fc.el.style.width = appliedW + 'px';
+      theaterHandWidths.set(fc.el, appliedW);
+    } else {
+      fc.el.style.width = '';
+    }
     var x = Math.round(fc.stagePos.fx * W);
     var y = Math.round(fc.stagePos.fy * H);
     /* keep the whole photo inside the stage it is standing in —
@@ -19006,22 +19095,43 @@ function setScene(name){
     if (sceneNote) sceneNote.textContent = SCENE_NOTE_PHOTOS;
     applyTheaterStage();
     applyStagePos();
-    /* a photo the scene placed automatically (a car that joined
-       mid-scene took a default stage position) must not land on
-       top of another photo when the Photos stage comes back —
-       separate the automatic placements now. Positions captured
-       from the Photos stage itself stand exactly as they were,
-       including any overlap the person arranged by hand. */
-    if (floorCards.some(function(fc){ return fc.stagePosAuto; })) separateTheaterPhotos();
+    if (arranged && theaterArrangedSnap){
+      /* an arranged stage comes back from its remembered
+         arrangement, scaled to the stock width at the tab's
+         current size — the stage fractions above scale spots
+         by the floor's width, which no longer matches how the
+         photos themselves sized while the scene was up (they
+         take the regular stock width, not a fraction of the
+         frame), so a tab resized inside a scene would return
+         the arrangement compressed and overlapping. The
+         responsive pass restores the shape, clamps it inside
+         the stage, and separates only overlaps the size change
+         created — including a car that joined mid-scene at a
+         default spot, which has no remembered spot and settles
+         clear of the rest. */
+      theaterResponsiveRelayout();
+    } else {
+      /* a photo the scene placed automatically (a car that joined
+         mid-scene took a default stage position) must not land on
+         top of another photo when the Photos stage comes back —
+         separate the automatic placements now. Positions captured
+         from the Photos stage itself stand exactly as they were,
+         including any overlap the person arranged by hand. */
+      if (floorCards.some(function(fc){ return fc.stagePosAuto; })) separateTheaterPhotos();
+      /* the photos stand at this stage size now — the next tab
+         resize scales or re-packs from the stock width here */
+      theaterAutoW = theaterStockW();
+      rememberTheaterArranged();
+    }
     buildSceneFx();
     refreshShapeUI();
     /* back on the reference stage: record the look as it stands
        now, so the next scene is made from this, not from an
        older arrangement */
     captureSceneReference();
-    /* a stage returning to Photos keeps the spots applyStagePos
-       just restored — the photos are only re-clamped at their
-       closest spots, never re-packed or re-centered */
+    /* an untouched stage returning to Photos re-packs close
+       together at the current stock width; an arranged stage
+       keeps the remembered arrangement restored above */
     if (!arranged) setTimeout(function(){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); }, 60);
     return;
   }
@@ -19030,6 +19140,11 @@ function setScene(name){
      exactly this look — these cars, these photographs, these
      positions — and the same fractions place every photo */
   if (!theaterWallpaper) captureSceneReference();
+  /* an arranged stage with no remembered arrangement yet
+     baselines on the way into the scene, at the size its spots
+     stand at now, so returning to Photos after a tab resize
+     inside the scene restores the shape (see setScene photos) */
+  if (!theaterWallpaper && arranged && !theaterArrangedSnap) rememberTheaterArranged();
   theaterScene = name;
   theaterWallpaper = true;
   sceneSeg.querySelectorAll('button').forEach(function(b){
@@ -19038,6 +19153,7 @@ function setScene(name){
   if (sceneNote) sceneNote.textContent = SCENE_NOTE_AI;
   applyTheaterStage();
   applyStagePos();
+  theaterAutoW = theaterStockW();
   buildSceneFx();
   refreshShapeUI();
 }
@@ -19057,14 +19173,87 @@ var theaterEntryArranged = false;
    resize end — see noteTheaterHandMove's call sites); when it is
    set, leaving theater keeps the stage arrangement as the
    floor's own instead of handing the entry spots back.
-   theaterEntryMinW remembers the width every card was forced to
-   on entry, so on exit a card still at exactly that width gets
-   its pre-theater width back while a card the user resized by
-   hand in theater keeps the width it was given there. */
+   Theater photos otherwise take the regular floor's stock width
+   from the stylesheet, so resizing the tab moves and resizes
+   them like regular cards; theaterAutoW remembers the stock
+   width the stage was last laid out at, so an arranged stage
+   can scale its spots by the same ratio the cards changed by.
+   Only a card resized by hand in theater leaves the stock
+   width: theaterHandWidths remembers its chosen width (the
+   inline width that overrides the stylesheet), a tab resize
+   keeps that width — capped at the stage so it never clips,
+   restored as the tab widens again — and on exit it keeps the
+   width it was given there while every untouched card gets its
+   pre-theater width back. theaterEntryMinW remembers the stock
+   width theater opened at. */
 var theaterHandArranged = false;
 var theaterEntryMinW = null;
-function noteTheaterHandMove(){
-  if (typeof theaterOn !== 'undefined' && theaterOn) theaterHandArranged = true;
+var theaterAutoW = null;
+var theaterRelayoutRetries = 0;
+var theaterHandWidths = new Map();
+/* the arranged stage's spots at the stock width they were laid
+   out at — refreshed only by a genuine arrangement change (a
+   hand move, theater entry, a scene return, a car joining or
+   leaving), never by a tab resize, so narrowing can squeeze
+   the stage without overwriting the wide arrangement and
+   widening back restores it exactly, the way the regular
+   floor's arranged snapshot snaps back */
+var theaterArrangedSnap = null;
+function rememberTheaterArranged(autoWOverride){
+  if (typeof theaterOn === 'undefined' || !theaterOn || theaterWallpaper) return;
+  if (!arranged) return;
+  theaterArrangedSnap = {
+    autoW: autoWOverride || theaterAutoW || theaterStockW(),
+    spots: floorCards.map(function(fc){ return [fc.el, fc.el.style.left, fc.el.style.top]; })
+  };
+}
+/* a car joining an arranged stage joins the remembered
+   arrangement at the spot it landed, converted back to the
+   snapshot's stock width — the spots already remembered stand,
+   so a car added on a narrow tab does not overwrite the wide
+   arrangement with the squeezed one on screen */
+function noteTheaterCardJoined(el){
+  if (typeof theaterOn === 'undefined' || !theaterOn || theaterWallpaper) return;
+  if (!arranged) return;
+  var snap = theaterArrangedSnap;
+  var curAuto = theaterAutoW || theaterStockW();
+  if (!snap || !snap.autoW || !curAuto){ rememberTheaterArranged(); return; }
+  var ratio = curAuto / snap.autoW;
+  snap.spots.push([el,
+    Math.round((parseFloat(el.style.left) || 0) / ratio) + 'px',
+    Math.round((parseFloat(el.style.top) || 0) / ratio) + 'px']);
+}
+function noteTheaterCardLeft(el){
+  if (!theaterArrangedSnap) return;
+  theaterArrangedSnap.spots = theaterArrangedSnap.spots.filter(function(rec){ return rec[0] !== el; });
+}
+function noteTheaterHandMove(arrangementChanged){
+  if (typeof theaterOn !== 'undefined' && theaterOn){
+    theaterHandArranged = true;
+    /* a press that moved nothing (a plain click on a grip or a
+       corner) still counts as a hand arrangement for the exit
+       restore, as before — but it must not overwrite the
+       remembered arrangement with the squeezed spots a narrow
+       tab is showing */
+    if (arrangementChanged !== false) rememberTheaterArranged();
+  }
+}
+function theaterStockW(){
+  return (typeof standardFloorCardWidth === 'function') ? standardFloorCardWidth() : 0;
+}
+function noteTheaterHandResize(el){
+  if (typeof theaterOn === 'undefined' || !theaterOn) return;
+  var w = parseFloat(el.style.width) || el.offsetWidth;
+  if (!w) return;
+  /* sized back to the stock width: the card rejoins the
+     responsive set and follows the tab again */
+  if (theaterAutoW && Math.abs(w - theaterAutoW) <= 1){
+    theaterHandWidths.delete(el);
+    el.style.width = '';
+  } else {
+    theaterHandWidths.set(el, w);
+  }
+  noteTheaterHandMove();
 }
 /* ============ THEATER OPENS CENTERED — AS A WHOLE ==============
    On entry the photos keep the arrangement they had before
@@ -19089,14 +19278,20 @@ function noteTheaterHandMove(){
    photos automatically, and every one of those paths ends in
    this pass (through centerTheaterPhotos, or directly on the
    scene return). It walks the photos in floor order and moves
-   only the later photo of an overlapping pair — sideways inside
-   the middle band when that is the shorter move and it fits,
-   otherwise straight down below the other photo — until no two
-   photos overlap. Manual moves are deliberately NOT routed
+   one photo of an overlapping pair — the right-hand one
+   sideways inside the middle band when that is the shorter
+   move and it fits, otherwise the lower one straight down
+   below the other — until no two photos overlap. Manual moves
+   are deliberately NOT routed
    through here: dragging or resizing a photo by hand never
    triggers it, so a person can still overlap photos on purpose
-   and the overlap stays. */
-function separateTheaterPhotos(){
+   and the overlap stays. A tab resize passes the pairs that
+   already overlapped (or sat closer than the separation gap)
+   in the remembered arrangement as allowedPairs: those are
+   the person's own overlaps, and only overlaps the resize
+   itself created are separated — widening back restores the
+   arrangement exactly instead of pushing it apart. */
+function separateTheaterPhotos(allowedPairs){
   if (!theaterCanvasActive()) return;
   if (floorCards.length < 2) return;
   var band = theaterBand();
@@ -19114,20 +19309,33 @@ function separateTheaterPhotos(){
     var moved = false;
     for (var i = 0; i < floorCards.length; i++){
       for (var j = i + 1; j < floorCards.length; j++){
+        if (allowedPairs && allowedPairs[i + ':' + j]) continue;
         var a = rectOf(floorCards[i]);
         var b = rectOf(floorCards[j]);
         if (!a.w || !b.w || !a.h || !b.h) continue;
         var ox = Math.min(a.l + a.w, b.l + b.w) - Math.max(a.l, b.l);
         var oy = Math.min(a.t + a.h, b.t + b.h) - Math.max(a.t, b.t);
         if (ox <= -SEP || oy <= -SEP) continue;
-        var pushRight = (a.l + a.w + SEP) - b.l;
-        var pushDown = (a.t + a.h + SEP) - b.t;
-        var el = floorCards[j].el;
-        if (pushRight < pushDown && b.l + pushRight + b.w <= band.r + 1){
-          el.style.left = clampBandX(b.l + pushRight, b.w, band) + 'px';
+        /* the card that moves is the right-hand one for a
+           sideways push and the lower one for a downward push,
+           whichever of the pair that is: pushing the later card
+           down even when it stands above the earlier one shoved
+           it through the pair below and left the two overlapped
+           (an arranged floor compacted at phone width, where
+           every left clamps to the edge, hit exactly that) */
+        var rightFc = b.l >= a.l ? floorCards[j] : floorCards[i];
+        var rightRect = b.l >= a.l ? b : a;
+        var leftRect = b.l >= a.l ? a : b;
+        var pushRight = (leftRect.l + leftRect.w + SEP) - rightRect.l;
+        var lowerFc = b.t >= a.t ? floorCards[j] : floorCards[i];
+        var lowerRect = b.t >= a.t ? b : a;
+        var upperRect = b.t >= a.t ? a : b;
+        var pushDown = (upperRect.t + upperRect.h + SEP) - lowerRect.t;
+        if (pushRight < pushDown && rightRect.l + pushRight + rightRect.w <= band.r + 1){
+          rightFc.el.style.left = clampBandX(rightRect.l + pushRight, rightRect.w, band) + 'px';
         } else {
-          el.style.top = (b.t + pushDown) + 'px';
-          el.style.left = clampBandX(b.l, b.w, band) + 'px';
+          lowerFc.el.style.top = (lowerRect.t + pushDown) + 'px';
+          lowerFc.el.style.left = clampBandX(lowerRect.l, lowerRect.w, band) + 'px';
         }
         moved = true;
       }
@@ -19231,6 +19439,134 @@ function placeTheaterPhotosClosest(){
   if (target > floorEl.clientHeight) floorEl.style.height = target + 'px';
   floorCards.forEach(function(fc){ clampCard(fc.el); });
 }
+/* ============ THEATER FOLLOWS THE TAB SIZE ===================
+   Theater photos take the regular floor's stock width from the
+   stylesheet, so as the tab is resized they change size live,
+   exactly like regular cards — this pass moves them to match,
+   on every window resize (the live-resize class keeps the
+   cards' transitions off, so the pack tracks the drag) and on
+   a full-screen change, which resizes the stage the same way.
+   An untouched stage re-packs tight at the new width: rows
+   break and cards shift as the width crosses each breakpoint,
+   and widening back restores the earlier pack. An arranged
+   stage keeps its shape instead: every spot scales by the
+   ratio the stock width changed by, so gaps grow and shrink
+   with the photos and widening back lands them where they
+   stood; the clamp and separation passes behind it only settle
+   what a breakpoint jump (cards suddenly wider, fewer to a
+   row) leaves overlapping or past an edge. A card resized by
+   hand keeps its chosen width, capped at the stage width so a
+   narrow tab never clips it and restored as the tab widens.
+   In a scene the cards are hidden and their stage fractions
+   already scale with the frame — only the stock-width baseline
+   and the fractions are refreshed. A hidden stage (another tab
+   up) is left exactly as it stands, baseline included, so the
+   next visible resize still scales from the width the spots
+   were laid out at. */
+function theaterResponsiveRelayout(){
+  if (typeof theaterOn === 'undefined' || !theaterOn) return;
+  if (!floorEl.clientWidth || !floorEl.clientHeight){
+    /* no measurable stage: leaving native full screen reports
+       zero height for a frame, and a stage hidden behind
+       another tab reports no size at all. Defer a few frames
+       for the transient case — the baseline and the spots
+       stand untouched meanwhile — and give up on the hidden
+       case, which the return to the room view re-checks */
+    if (theaterRelayoutRetries < 12){
+      theaterRelayoutRetries++;
+      requestAnimationFrame(function(){ theaterResponsiveRelayout(); });
+    }
+    return;
+  }
+  theaterRelayoutRetries = 0;
+  var newAuto = theaterStockW();
+  if (theaterWallpaper){
+    if (newAuto) theaterAutoW = newAuto;
+    applyStagePos();
+    return;
+  }
+  if (!theaterCanvasActive()) return;
+  var oldAuto = theaterAutoW;
+  if (newAuto) theaterAutoW = newAuto;
+  var W = floorEl.clientWidth;
+  theaterHandWidths.forEach(function(desired, el){
+    el.style.width = Math.min(desired, W) + 'px';
+  });
+  if (!arranged){ placeTheaterPhotosClosest(); return; }
+  /* scale from the remembered arrangement, not from wherever
+     the last resize left the photos: a narrow tab's clamp and
+     separation pushes are recomputed from the snapshot every
+     time, so they never accumulate, and widening back to the
+     snapshot's width restores the arrangement exactly. A card
+     with no remembered spot (joined since) scales from where
+     it stands by this resize's own ratio */
+  /* an arranged stage with no remembered arrangement yet (a
+     plain click on a grip made it arranged without moving
+     anything) baselines here, at the size its spots were laid
+     out at, so this resize and the widening back both scale
+     from a fixed arrangement instead of drifting */
+  if (!theaterArrangedSnap && oldAuto) rememberTheaterArranged(oldAuto);
+  var snap = theaterArrangedSnap;
+  var snapRatio = (snap && snap.autoW && newAuto) ? newAuto / snap.autoW : null;
+  var ratio = (oldAuto && newAuto) ? newAuto / oldAuto : 1;
+  floorCards.forEach(function(fc){
+    var rec = null;
+    if (snapRatio !== null && isFinite(snapRatio)){
+      for (var i = 0; i < snap.spots.length; i++){
+        if (snap.spots[i][0] === fc.el){ rec = snap.spots[i]; break; }
+      }
+    }
+    if (rec){
+      fc.el.style.left = Math.round((parseFloat(rec[1]) || 0) * snapRatio) + 'px';
+      fc.el.style.top = Math.round((parseFloat(rec[2]) || 0) * snapRatio) + 'px';
+    } else if (ratio !== 1 && isFinite(ratio)){
+      fc.el.style.left = Math.round((parseFloat(fc.el.style.left) || 0) * ratio) + 'px';
+      fc.el.style.top = Math.round((parseFloat(fc.el.style.top) || 0) * ratio) + 'px';
+    }
+  });
+  /* the stage height follows the scaled arrangement: the
+     drag-room pad below the lowest photo, no taller — set
+     before the clamp, so the clamp's bottom never pulls a
+     scaled photo up into its neighbour */
+  var lowest = 0;
+  floorCards.forEach(function(fc){
+    lowest = Math.max(lowest, (parseFloat(fc.el.style.top) || 0) + fc.el.offsetHeight);
+  });
+  floorEl.style.height = (lowest + GAP + THEATER_BOTTOM_PAD) + 'px';
+  floorCards.forEach(function(fc){ clampCard(fc.el); });
+  /* pairs that already overlapped in the remembered
+     arrangement are the person's own — separation only
+     settles overlaps this resize created */
+  var allowedPairs = null;
+  if (snap && snap.autoW && newAuto){
+    allowedPairs = {};
+    var snapRects = floorCards.map(function(fc){
+      var rec = null;
+      for (var i = 0; i < snap.spots.length; i++){
+        if (snap.spots[i][0] === fc.el){ rec = snap.spots[i]; break; }
+      }
+      if (!rec) return null;
+      var handW = theaterHandWidths.get(fc.el);
+      return {
+        l: parseFloat(rec[1]) || 0,
+        t: parseFloat(rec[2]) || 0,
+        w: handW || snap.autoW,
+        h: handW ? fc.el.offsetHeight : fc.el.offsetHeight * snap.autoW / newAuto
+      };
+    });
+    for (var a = 0; a < snapRects.length; a++){
+      for (var b = a + 1; b < snapRects.length; b++){
+        var ra = snapRects[a], rb = snapRects[b];
+        if (!ra || !rb) continue;
+        var ox = Math.min(ra.l + ra.w, rb.l + rb.w) - Math.max(ra.l, rb.l);
+        var oy = Math.min(ra.t + ra.h, rb.t + rb.h) - Math.max(ra.t, rb.t);
+        if (ox > -10 && oy > -10) allowedPairs[a + ':' + b] = true;
+      }
+    }
+  }
+  separateTheaterPhotos(allowedPairs);
+  floorCards.forEach(function(fc){ clampCard(fc.el); });
+}
 function centerTheaterPhotos(){
   if (!theaterCanvasActive()) return;
   if (!floorCards.length) return;
@@ -19323,58 +19659,74 @@ function setTheater(on){
     if (on && !isOnly) b.click();
     if (!on && isOnly) b.click();
   });
-  /* Theater opens at one uniform photo size: every photo takes
-     336px (capped by the stage width, so a phone never clips) —
-     a touch larger than the old 300px, same GAP spacing — so the
-     scene is free space to arrange in instead of full-size photos
-     already overlapping. The corner handle's own 300px resize
-     floor is unchanged. Widths from before theater come back on
-     exit for cards still at the entry width; a card resized by
+  /* Theater opens at one uniform photo size: the regular
+     floor's stock width at the current tab size, carried by the
+     stylesheet — so the photos already stand at the size the
+     regular cards had, and resizing the tab from here moves and
+     resizes them exactly as it does in regular mode (see
+     theaterResponsiveRelayout). The corner handle's own 300px
+     resize floor is unchanged. Widths from before theater come
+     back on exit for every untouched card; a card resized by
      hand while in theater keeps the width it was given there. */
   if (on){
     theaterSavedWidths = [];
-    /* the entry size is capped by the middle band as well; the
-       photos then take their stage spots (see
-       placeTheaterPhotosClosest) — close together at the top of
-       the stage rather than at their floor tops, which are
-       spaced for full cards: an untouched floor packs tight, a
-       hand-arranged floor keeps its rows closed up to photo
-       height. No centering shift. The floor's saved positions
-       are never written back to. */
-    var minW = Math.min(336, theaterMaxCardW(floorEl.clientWidth));
-    theaterEntryMinW = minW;
+    theaterHandWidths.clear();
+    theaterAutoW = theaterStockW();
+    theaterEntryMinW = theaterAutoW;
+    /* clearing each inline width lands every photo on the stock
+       width (a card already at stock does not animate; a
+       hand-sized floor card eases to it); the photos then take
+       their stage spots (see placeTheaterPhotosClosest) — close
+       together at the top of the stage rather than at their
+       floor tops, which are spaced for full cards: an untouched
+       floor packs tight, a hand-arranged floor keeps its rows
+       closed up to photo height. No centering shift. The floor's
+       saved positions are never written back to. */
     floorCards.forEach(function(fc){
       theaterSavedWidths.push([fc.el, fc.el.style.width]);
-      fc.el.style.width = minW + 'px';
+      fc.el.style.width = '';
     });
     /* a hand-arranged floor keeps its rows but closes them up
        to photo height (see compactTheaterRows); an untouched
        floor packs tight inside placeTheaterPhotosClosest */
     if (theaterEntryArranged) compactTheaterRows();
     placeTheaterPhotosClosest();
+    /* an arranged stage's opening spots are the arrangement a
+       tab resize scales from — and widening back restores */
+    theaterArrangedSnap = null;
+    rememberTheaterArranged();
     /* the Photos · black stage as it now stands is the AI
        reference for every scene — record it on entry */
     captureSceneReference();
-    /* once the width transition settles, one separation pass at
-       the photos' true 336px size: a hand-arranged floor whose
-       cards stood closer than the entry width (a card shrunk to
-       the 300px resize floor, say) must not open with photos
-       overlapping. A hand move in the meantime stands the pass
-       down — a deliberate overlap stays deliberate. */
+    /* once the width transition settles, one more pass at the
+       photos' true stock size: an untouched floor re-packs (the
+       entry pack measured any hand-sized card mid-flight), and
+       a hand-arranged floor whose cards stood closer than the
+       stock width must not open with photos overlapping. A hand
+       move in the meantime stands the pass down — a deliberate
+       overlap stays deliberate. */
     setTimeout(function(){
       if (!theaterOn || theaterWallpaper || theaterHandArranged) return;
-      separateTheaterPhotos();
-      floorCards.forEach(function(fc){ clampCard(fc.el); });
+      if (!arranged) placeTheaterPhotosClosest();
+      else {
+        separateTheaterPhotos();
+        floorCards.forEach(function(fc){ clampCard(fc.el); });
+        rememberTheaterArranged();
+      }
       captureSceneReference();
     }, 680);
   } else if (theaterSavedWidths){
-    /* widths: a card still at the forced entry width gets its
-       pre-theater width back; a card the user resized by hand
-       in theater keeps the width it was given there (only when
-       a hand arrangement is being kept — otherwise every width
+    /* widths: every untouched card gets its pre-theater width
+       back; a card the user resized by hand in theater keeps
+       the width it was given there, at its full chosen size
+       even if a narrow tab had it capped (only when a hand
+       arrangement is being kept — otherwise every width
        restores exactly as before) */
     theaterSavedWidths.forEach(function(pair){
-      if (theaterHandArranged && theaterEntryMinW !== null && pair[0].style.width !== theaterEntryMinW + 'px') return;
+      if (theaterHandArranged && theaterHandWidths.has(pair[0])){
+        pair[0].style.width = theaterHandWidths.get(pair[0]) + 'px';
+        return;
+      }
       pair[0].style.width = pair[1];
     });
     theaterSavedWidths = null;
@@ -19398,8 +19750,8 @@ function setTheater(on){
     /* the restored spots can still land cards on top of each
        other — a card added mid-theater has no remembered spot,
        the window may have narrowed while theater was up, and
-       the widths are still animating back from their 336px
-       theater size, so this first pass measures mid-flight.
+       the widths are still animating back from their theater
+       stock size, so this first pass measures mid-flight.
        Walk the floor in order and settle every overlapping
        card at its closest free spot, keeping the order, then
        clamp once more — and run the same pass again once the
@@ -19424,6 +19776,15 @@ function setTheater(on){
       floorCards.forEach(function(fc){ clampCard(fc.el); });
       rememberArrangedFloor();
     }, 650);
+  }
+  if (!on){
+    /* the responsive baseline and hand-sized set belong to the
+       stage session that just ended — the next entry starts
+       from the stock width at whatever size the tab is then */
+    theaterHandWidths.clear();
+    theaterAutoW = null;
+    theaterEntryMinW = null;
+    theaterArrangedSnap = null;
   }
   buildSceneFx();
   /* leaving theater hands the floor its exact entry spots back
@@ -19550,14 +19911,12 @@ function enterTheaterFsPseudo(){
   moveShapeBarToFloor();
   syncTheaterFsBtn();
   wakeTheaterFs();
-  /* the stage just changed size and full screen lifts the middle
-     band: re-clamp the photos against the stage's own edges —
-     photos already inside the screen keep their exact spots */
-  if (typeof theaterOn !== 'undefined' && theaterOn) floorCards.forEach(clampCardEntry);
-  /* an automatic size change must not leave photos overlapped
-     either (manual positions are untouched by the clamp, and
-     this pass only moves a photo that actually overlaps) */
-  if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos();
+  /* the stage just changed size: the photos take the stock
+     width at the new size and move to match — re-packed if the
+     stage is untouched, scaled if it is arranged — clamped
+     inside the stage's own edges and separated, so an automatic
+     size change never leaves a photo overlapped or clipped */
+  if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
 }
 function exitTheaterFs(){
   if (document.fullscreenElement){
@@ -19568,8 +19927,11 @@ function exitTheaterFs(){
     theaterFsPseudo = false;
     floorEl.classList.remove('theater-fs-pseudo');
     document.body.classList.remove('theater-fs-lock');
-    if (typeof theaterOn !== 'undefined' && theaterOn) floorCards.forEach(clampCardEntry);
-    if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos();
+    /* back at the stage's page size: photos resize and move
+       back with it, the same pass that took them full screen
+       (a no-op when theater itself is being left — the exit
+       restore in setTheater owns the spots then) */
+    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
   }
   /* full screen is over by either route — the picker goes back
      to the floor head (for the native route the fullscreenchange
@@ -19611,18 +19973,19 @@ if (btnTheaterFs){
        back in the floor head once it ends (Esc included) */
     syncAddWrapFs();
     syncShapeBarFs();
-    /* native full screen changes the stage's size too — entering
-       lifts the middle band (photos re-clamp against the stage's
-       own edges and keep their spots); leaving restores the band
-       and the photos re-clamp into it */
-    if (typeof theaterOn !== 'undefined' && theaterOn) floorCards.forEach(clampCardEntry);
-    if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos();
+    /* native full screen changes the stage's size too — the
+       photos take the stock width at the new size and move to
+       match, entering and leaving alike (the window resize
+       that comes with it runs the same pass; whichever lands
+       second finds the baseline already current) */
+    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
   });
   document.addEventListener('webkitfullscreenchange', function(){
     syncTheaterFsBtn();
     if (theaterFsActive()) wakeTheaterFs(); else clearTheaterFsIdle();
     syncAddWrapFs();
     syncShapeBarFs();
+    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
   });
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && theaterFsPseudo) exitTheaterFs();
@@ -19654,6 +20017,9 @@ function restoreStockFloor(){
      theater keeps the reset instead of restoring over it */
   if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
   if (typeof theaterHandArranged !== 'undefined') theaterHandArranged = false;
+  if (typeof theaterHandWidths !== 'undefined' && theaterHandWidths) theaterHandWidths.clear();
+  if (typeof theaterArrangedSnap !== 'undefined') theaterArrangedSnap = null;
+  if (typeof theaterOn !== 'undefined' && theaterOn) theaterAutoW = theaterStockW();
   /* the widths clear and the floor packs with the card
      transitions suppressed, so the pack measures the stock
      widths the cards settle at — never the wide widths they
@@ -19708,9 +20074,14 @@ function resetFloorKeepCars(){
   arranged = false;
   /* a Reset is a deliberate floor arrangement, even in theater:
      it replaces the spots remembered on theater entry, so leaving
-     theater keeps the reset instead of restoring over it */
+     theater keeps the reset instead of restoring over it — and
+     every card rejoins the responsive stock width, hand-sized
+     widths included, at the tab's current size */
   if (typeof theaterSavedPos !== 'undefined') theaterSavedPos = null;
   if (typeof theaterHandArranged !== 'undefined') theaterHandArranged = false;
+  if (typeof theaterHandWidths !== 'undefined' && theaterHandWidths) theaterHandWidths.clear();
+  if (typeof theaterArrangedSnap !== 'undefined') theaterArrangedSnap = null;
+  if (typeof theaterOn !== 'undefined' && theaterOn) theaterAutoW = theaterStockW();
   /* the widths clear and the floor packs with the card
      transitions suppressed, so the pack measures the stock
      widths the cards settle at — never the wide widths they
@@ -19782,22 +20153,34 @@ function repackForWindowSize(){
   resizeRaf = 0;
   /* keep the floor fitted edge-to-edge at the new size in every
      view — the theater canvas with its pre-allocated band of
-     space below the cars, the regular floor with fitFloorCanvas */
-  if (typeof theaterOn !== 'undefined' && theaterOn) fitTheaterCanvas();
+     space below the cars, the regular floor with fitFloorCanvas.
+     The theater fit skips its clamp here: the responsive pass
+     below moves the photos first and clamps behind that */
+  if (typeof theaterOn !== 'undefined' && theaterOn) fitTheaterCanvas(true);
   else fitFloorCanvas();
-  if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){ floorEl.style.height = wallpaperHeight(); applyStagePos(); buildSceneFx(); return; }
-  if (!arranged){ if (theaterCanvasActive()) placeTheaterPhotosClosest(); else layoutFloor(); }
+  if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper){
+    floorEl.style.height = wallpaperHeight();
+    /* hidden cards, fraction spots: refresh the stock-width
+       baseline and write the fractions out at the new frame */
+    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+    else applyStagePos();
+    buildSceneFx();
+    return;
+  }
+  /* theater follows the tab size like the regular floor: the
+     photos already changed size with the stylesheet's stock
+     width, and this pass moves them to match — re-packed when
+     untouched, scaled when arranged */
+  if (theaterCanvasActive()){ theaterResponsiveRelayout(); return; }
+  if (!arranged) layoutFloor();
   else {
     /* an arranged floor on the regular view: once the floor is
        back at (or wider than) the width the arrangement was
        laid out at, hand the remembered positions back before
        clamping — narrowing only ever clamped the cards in, and
-       this restore is what snaps them back on widening. On the
-       theater canvas there is no restore: stage positions are
-       not the floor arrangement. */
-    if (!theaterCanvasActive()) restoreArrangedFloorSnap();
+       this restore is what snaps them back on widening */
+    restoreArrangedFloorSnap();
     floorCards.forEach(clampCardEntry);
-    if (typeof separateTheaterPhotos === 'function') separateTheaterPhotos();
   }
 }
 window.addEventListener('resize', function(){
