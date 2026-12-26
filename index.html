@@ -1018,12 +1018,14 @@
      drag the same way, and edit in place. Car photographs place
      the same way. The board itself floats: script places it with an
      explicit left/top (see snapShapeBar / placeShapeBar) and it
-     drags by its label or any non-interactive patch of it. The
-     orientation toggle snaps it to a corner — horizontal to the
-     bottom-left, clear of the Suggest a Car button in the
+     drags by its label or any non-interactive patch of it —
+     always inside the floor, the area the cards move in (the
+     visible part of it; see shapeBarArea). The orientation
+     toggle snaps it to a corner of that area — horizontal to
+     the bottom-left, clear of the Suggest a Car button in the
      bottom-right, vertical to the top-left just below The Floor
      header line, clear of the Trophy Room buttons and header text
-     — and from either corner it drags anywhere again. Vertical is
+     — and from either corner it drags anywhere in the area. Vertical is
      one slim column, a single tool to a row, never two columns.
      The × in the board's top corner folds it away to a small tab
      that sits to the left of the Exit theater control; the tab
@@ -1063,8 +1065,9 @@
   .shape-bar .shape-car-list{touch-action:pan-y}
   /* vertical layout: the same floating board as one slim column —
      a single tool to a row, never two columns; its height is
-     capped inside the viewport (script tightens the cap further
-     when it snaps below The Floor line) and the column scrolls
+     capped inside the viewport (script tightens the cap to
+     the visible card area when it snaps or the window
+     shrinks) and the column scrolls
      inside itself. Touch keeps pan-y here so the column itself
      can be scrolled by touch; the label stays the touch drag
      handle (touch-action:none on it below), and a mouse drags
@@ -20203,8 +20206,10 @@ function clampCardEntry(fc){ clampCard(fc.el); }
    deletes from its ×; a text box edits in place on a plain click.
    A selected item wears the Slides-style selection outline: a fine
    line drawn around it through its resize dots, dot to dot. The
-   board floats and drags anywhere; its orientation toggle snaps
-   it to a corner (horizontal bottom-left, clear of Suggest a
+   board floats inside the floor — the area the cards are
+   allowed to move in — and drags anywhere in the visible
+   part of it; its orientation toggle snaps it to a corner
+   of that area (horizontal bottom-left, clear of Suggest a
    Car; vertical top-left below The Floor line, as one slim
    column), and it folds away from the × in its corner to a
    small tab beside the Exit theater control.
@@ -20260,7 +20265,7 @@ function ensureShapeLayer(){
    hand — and it survives collapse/reopen, scene switches and
    exit/re-enter theater for the session (in memory only, never
    stored). Null until its first appearance, which snaps
-   horizontal to the bottom-left corner. */
+   horizontal to the card area's bottom-left corner. */
 var shapeBarCollapsed = false;
 var shapeBarPos = null;
 var SHAPE_BAR_MARGIN = 14;
@@ -20274,17 +20279,60 @@ function shapeBarViewport(){
     h: document.documentElement.clientHeight || window.innerHeight || 0
   };
 }
-/* place the board at a viewport spot, clamped whole inside the
-   viewport (an 8px breathing margin at the closest), and
-   remember the spot it actually landed in */
+/* the board's roaming ground: the floor — the area the cards
+   are allowed to move in — intersected with the viewport, in
+   viewport coordinates. The board is fixed, so this is the
+   region it may occupy: never over the header, the nav or
+   anything else outside the card area, and never off screen
+   while that area is on screen. When the floor is scrolled
+   wholly below the fold the intersection is empty with its
+   top edge at the floor's own top, below the viewport, so
+   the clamp below pins the board to that edge and it rides
+   in with the floor as the page scrolls; scrolled wholly
+   above, the top edge is the viewport's and the board pins
+   there instead of chasing the floor off screen. A floor
+   with no measurable size (another view up) leaves the
+   viewport itself as the ground, so a remembered spot is
+   never rewritten against a zero rect. */
+function shapeBarArea(){
+  var vp = shapeBarViewport();
+  var area = { left: 0, top: 0, right: vp.w, bottom: vp.h };
+  if (floorEl){
+    var fr = floorEl.getBoundingClientRect();
+    if (fr.width > 0 && fr.height > 0){
+      area.left = Math.max(fr.left, 0);
+      area.top = Math.max(fr.top, 0);
+      area.right = Math.min(fr.right, vp.w);
+      area.bottom = Math.min(fr.bottom, vp.h);
+    }
+  }
+  return area;
+}
+/* place the board at a viewport spot, clamped whole inside
+   the card area above — an 8px breathing margin at the
+   closest where the area is large enough for it, the margin
+   shrinking to fit where it is not — and remember the spot
+   it actually landed in. Where the area is smaller than the
+   board in a dimension (a sliver of floor at the fold, the
+   floor not yet scrolled into view), the board pins to the
+   area's start edge in that dimension rather than being
+   pushed out of the opposite edge any further than its own
+   size makes necessary; its CSS max-width / max-height caps
+   and internal scroll still apply. Every route that moves
+   or restores the board — drag, corner snap, collapse /
+   reopen, resize, scroll, full screen — comes through here,
+   so the clamp holds for all of them. */
 function placeShapeBar(x, y){
   if (!shapeBarEl) return null;
-  var vp = shapeBarViewport();
   var w = shapeBarEl.offsetWidth, h = shapeBarEl.offsetHeight;
-  var maxX = Math.max(8, vp.w - w - 8);
-  var maxY = Math.max(8, vp.h - h - 8);
-  var px = Math.round(Math.min(Math.max(8, x), maxX));
-  var py = Math.round(Math.min(Math.max(8, y), maxY));
+  if (!w && !h) return shapeBarPos;   /* not laid out: keep the remembered spot */
+  var area = shapeBarArea();
+  var marginX = Math.min(8, Math.max(0, (area.right - area.left - w) / 2));
+  var marginY = Math.min(8, Math.max(0, (area.bottom - area.top - h) / 2));
+  var minX = area.left + marginX, minY = area.top + marginY;
+  var maxX = area.right - w - marginX, maxY = area.bottom - h - marginY;
+  var px = Math.round(Math.min(Math.max(minX, x), Math.max(minX, maxX)));
+  var py = Math.round(Math.min(Math.max(minY, y), Math.max(minY, maxY)));
   shapeBarEl.style.left = px + 'px';
   shapeBarEl.style.top = py + 'px';
   shapeBarEl.style.right = 'auto';
@@ -20292,22 +20340,29 @@ function placeShapeBar(x, y){
   shapeBarPos = { x: px, y: py };
   return shapeBarPos;
 }
-/* the orientation toggle's corner snap. Horizontal lands
-   bottom-left with a small edge margin — the panel's CSS
-   max-width already reserves the bottom-right corner, so the
-   Suggest a Car button there is never under or behind it.
-   Vertical lands top-left just below The Floor header line,
+/* the orientation toggle's corner snap — both corners of
+   the card area (see shapeBarArea), never of the viewport
+   alone. Horizontal lands at the area's bottom-left with a
+   small edge margin — the panel's CSS max-width already
+   reserves the bottom-right corner, so the Suggest a Car
+   button there is never under or behind it. Vertical lands
+   at the area's top-left, just below The Floor header line,
    measured live (the floor head's bottom, and the sticky
    toolbar's when the page is scrolled past the head) rather
    than a hardcoded offset, so it clears the Trophy Room
-   buttons and header text at any width or scroll spot; in full
-   screen it instead clears the stage's top-left + control.
-   The vertical column's height cap tightens to the room below
-   that line, so the whole board stands below it and scrolls
-   inside itself. After either snap the board drags anywhere. */
+   buttons and header text at any width or scroll spot; in
+   full screen it instead clears the stage's top-left +
+   control. The vertical column's height cap tightens to
+   the room inside the area below that line, so the whole
+   board stands inside the card area and scrolls inside
+   itself. placeShapeBar clamps either target into the area,
+   so a snap taken with only a sliver of floor on screen
+   pins to the area's edge instead of landing outside it.
+   After either snap the board drags anywhere in the area. */
 function snapShapeBar(vertical){
   if (!shapeBarEl || shapeBarEl.hidden) return;
   var vp = shapeBarViewport();
+  var area = shapeBarArea();
   if (vertical){
     var top;
     if (typeof theaterFsActive === 'function' && theaterFsActive()){
@@ -20320,17 +20375,32 @@ function snapShapeBar(vertical){
       if (bar) bottom = Math.max(bottom, bar.getBoundingClientRect().bottom);
       top = Math.max(SHAPE_BAR_MARGIN, bottom + 10);
     }
-    var avail = vp.h - top - SHAPE_BAR_MARGIN;
-    /* The Floor line below the fold leaves no room under it in
-       the viewport: the column then takes a usable height and
-       the clamp stands it at the bottom instead of a sliver */
+    /* the snap spot itself never starts above the card area,
+       and the column's cap is the room inside the area below
+       that spot, less the bottom margin */
+    top = Math.max(top, area.top + 8);
+    var avail = area.bottom - top - SHAPE_BAR_MARGIN;
+    /* The Floor line below the fold leaves no room under it
+       in the visible card area: the column then takes a
+       usable height and the clamp pins it to the area's top
+       edge instead of squeezing it to a sliver — scrolling
+       the floor into view clamps it whole inside */
     shapeBarEl.style.maxHeight = (avail < 160 ? Math.min(vp.h - 28, 520) : avail) + 'px';
     shapeBarEl.style.width = '';
-    placeShapeBar(SHAPE_BAR_MARGIN, top);
+    placeShapeBar(area.left + SHAPE_BAR_MARGIN, top);
   } else {
     shapeBarEl.style.maxHeight = '';
     shapeBarEl.style.width = '';
-    placeShapeBar(SHAPE_BAR_MARGIN, vp.h - shapeBarEl.offsetHeight - SHAPE_BAR_MARGIN);
+    /* land at the snap's left edge first, then measure: a
+       fit-content panel left near the area's right edge is
+       wrapped tall by the little room beside it, and a
+       bottom target computed from that transient height
+       would strand the snapped board mid-area once it
+       re-wraps wide at the left. The first place clamps to
+       the area's bottom, the second takes the true
+       bottom-left corner at the height it stands there. */
+    placeShapeBar(area.left + SHAPE_BAR_MARGIN, area.bottom - SHAPE_BAR_MARGIN);
+    placeShapeBar(area.left + SHAPE_BAR_MARGIN, area.bottom - shapeBarEl.offsetHeight - SHAPE_BAR_MARGIN);
     /* freeze the snapped width: a fit-content fixed panel
        re-wraps as its left edge moves, so without this the board
        would change shape mid-drag instead of travelling whole.
@@ -20343,22 +20413,34 @@ function snapShapeBar(vertical){
    of the stage — moves inside #floor for the duration, exactly
    like the + picker (moveAddWrapToFloor), and back to its home
    spot after. Its fixed left/top are viewport coordinates either
-   way, so the move itself never shifts it; the .shape-bar-fs
-   class lifts it above the stage's photos and corner controls. */
+   way; the .shape-bar-fs class lifts it above the stage's
+   photos and corner controls. Both directions re-place the
+   board through the card-area clamp — even when the node is
+   already on the right side of the stage wall, as it is when
+   native full screen actually starts after the move that
+   preceded the request — because the floor's rect, and with
+   it the area the board may occupy, is exactly what full
+   screen changes: entering, the area is the whole screen;
+   leaving, it is the floor's page rect again, and a spot
+   taken at the top of the screen clamps back down inside it. */
 var shapeBarHome = null;
 function moveShapeBarToFloor(){
-  if (!shapeBarEl || !floorEl || shapeBarEl.parentNode === floorEl) return;
-  if (!shapeBarHome) shapeBarHome = { parent: shapeBarEl.parentNode, next: shapeBarEl.nextSibling };
-  floorEl.appendChild(shapeBarEl);
+  if (!shapeBarEl || !floorEl) return;
+  if (shapeBarEl.parentNode !== floorEl){
+    if (!shapeBarHome) shapeBarHome = { parent: shapeBarEl.parentNode, next: shapeBarEl.nextSibling };
+    floorEl.appendChild(shapeBarEl);
+  }
   shapeBarEl.classList.add('shape-bar-fs');
   if (shapeBarPos && !shapeBarEl.hidden) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
 }
 function restoreShapeBar(){
-  if (!shapeBarEl || !shapeBarHome) return;
+  if (!shapeBarEl) return;
   shapeBarEl.classList.remove('shape-bar-fs');
-  if (shapeBarHome.next && shapeBarHome.next.parentNode === shapeBarHome.parent) shapeBarHome.parent.insertBefore(shapeBarEl, shapeBarHome.next);
-  else if (shapeBarHome.parent) shapeBarHome.parent.appendChild(shapeBarEl);
-  shapeBarHome = null;
+  if (shapeBarHome){
+    if (shapeBarHome.next && shapeBarHome.next.parentNode === shapeBarHome.parent) shapeBarHome.parent.insertBefore(shapeBarEl, shapeBarHome.next);
+    else if (shapeBarHome.parent) shapeBarHome.parent.appendChild(shapeBarEl);
+    shapeBarHome = null;
+  }
   if (shapeBarPos && !shapeBarEl.hidden) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
 }
 function syncShapeBarFs(){
@@ -20368,9 +20450,11 @@ function syncShapeBarFs(){
 function refreshShapeUI(){
   var active = (typeof theaterOn !== 'undefined' && theaterOn && !theaterWallpaper);
   if (shapeBarEl) shapeBarEl.hidden = !active || shapeBarCollapsed;
-  /* showing the board puts it where it was left (clamped to the
-     viewport as it now stands); its first appearance snaps to
-     the bottom-left corner in its resting horizontal layout */
+  /* showing the board puts it where it was left (clamped into
+     the card area as it now stands — a collapse, a scene
+     switch or a scroll since it was left may have moved that
+     area); its first appearance snaps to the area's
+     bottom-left corner in its resting horizontal layout */
   if (active && !shapeBarCollapsed && shapeBarEl){
     if (shapeBarPos) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
     else snapShapeBar(shapeBarEl.classList.contains('vertical'));
@@ -20723,26 +20807,69 @@ function addTextBox(){
     window.addEventListener('pointercancel', up);
     shapeBarEl.addEventListener('lostpointercapture', up);
   });
+  /* re-clamp the board where it stands: the card area moves
+     under a fixed board whenever the page scrolls, the window
+     changes size or the floor itself changes size, and each
+     of those re-runs the clamp so the board ends up back
+     inside the visible part of the area. A board with no
+     layout box (another view up over the room) keeps its
+     remembered spot untouched. */
+  function reclampShapeBar(){
+    if (shapeBarEl.hidden || !shapeBarPos) return;
+    if (!shapeBarEl.offsetWidth && !shapeBarEl.offsetHeight) return;
+    placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+  }
+  var shapeBarReclampRaf = 0;
+  function queueShapeBarReclamp(){
+    if (shapeBarReclampRaf) return;
+    shapeBarReclampRaf = requestAnimationFrame(function(){
+      shapeBarReclampRaf = 0;
+      reclampShapeBar();
+    });
+  }
+  /* scrolling moves the floor under the fixed board: without
+     this, scrolling up would leave the board standing over
+     the header and scrolling down past the floor's bottom
+     would leave it below the card area. One re-clamp a frame
+     is enough to ride the scroll. */
+  window.addEventListener('scroll', queueShapeBarReclamp, { passive: true });
   /* the window changing size (or the phone rotating) re-clamps
-     the board whole inside the new viewport; a vertical column
-     taller than the new height gets its cap tightened first */
+     the board whole inside the card area at its new size; a
+     vertical column taller than the new visible area gets
+     its cap tightened to that area first, where the area is
+     tall enough to hold a usable column — a sliver of floor
+     at the fold pins the board to its edge instead of
+     squeezing the column to the sliver */
   function clampShapeBarToViewport(){
     if (shapeBarEl.hidden || !shapeBarPos) return;
-    var vp = shapeBarViewport();
-    if (shapeBarEl.classList.contains('vertical') && shapeBarEl.offsetHeight > vp.h - 28){
-      shapeBarEl.style.maxHeight = Math.max(120, vp.h - 28) + 'px';
+    if (shapeBarEl.classList.contains('vertical')){
+      var vp = shapeBarViewport();
+      var area = shapeBarArea();
+      var limit = vp.h - 28;
+      if (area.bottom - area.top >= 176) limit = Math.min(limit, area.bottom - area.top - 16);
+      if (shapeBarEl.offsetHeight > limit){
+        shapeBarEl.style.maxHeight = Math.max(120, limit) + 'px';
+      }
     }
-    placeShapeBar(shapeBarPos.x, shapeBarPos.y);
+    reclampShapeBar();
+    /* the floor's own refit for the new size runs on an
+       animation frame queued ahead of this one (the live
+       repack's resize listener registered first) and can
+       move the floor's bottom edge after the clamp above —
+       re-clamp once more behind it, at the settled rect */
+    queueShapeBarReclamp();
   }
   window.addEventListener('resize', clampShapeBarToViewport);
   window.addEventListener('orientationchange', clampShapeBarToViewport);
   /* the board changing size under its own spot — the car list
-     opening inside it, the orientation flipping — re-clamps it
-     the same way, so growth never pushes it off an edge */
+     opening inside it, the orientation flipping — re-clamps
+     it the same way, so growth never pushes it out of the
+     card area; and the floor changing size — its height
+     following a repack, a reset, a card dropped lower —
+     re-clamps it against the area's new edges */
   if (window.ResizeObserver){
-    new ResizeObserver(function(){
-      if (!shapeBarEl.hidden && shapeBarPos) placeShapeBar(shapeBarPos.x, shapeBarPos.y);
-    }).observe(shapeBarEl);
+    new ResizeObserver(reclampShapeBar).observe(shapeBarEl);
+    if (floorEl) new ResizeObserver(reclampShapeBar).observe(floorEl);
   }
 })();
 
