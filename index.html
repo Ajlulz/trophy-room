@@ -1589,6 +1589,25 @@
     .theater-fs-wrap{transition:border-color .3s var(--ease),background .3s var(--ease),opacity .01s}
     .theater-fs,.theater-fs-btn{transition:none}
   }
+  /* native full screen: the stage fills the screen exactly.
+     The theater canvas carries an inline width, negative left
+     margin and height from its page fit, and inline styles win
+     over the browser's own :fullscreen sizing — left alone, the
+     stage kept its page height inside full screen (a band of
+     backdrop below it) and the car group centered in that
+     shorter box, not on the screen. The !important sizes below
+     hand the whole screen to the stage, the same treatment the
+     pseudo fallback under them already had; transition:none
+     keeps the floor's height easing from measuring the stage
+     mid-grow when script centers the group on entry. */
+  #floor:fullscreen{
+    width:100% !important;height:100% !important;
+    margin:0 !important;border-radius:0;border:0;transition:none;
+  }
+  #floor:-webkit-full-screen{
+    width:100% !important;height:100% !important;
+    margin:0 !important;border-radius:0;border:0;transition:none;
+  }
   /* full-screen fallback: where the browser refuses the stage's
      native fullscreen — an embedded frame without the fullscreen
      permission, or a phone webview with no element fullscreen at
@@ -1604,7 +1623,7 @@
        stage (and its exit pill, at its top-right) that many
        pixels off the right edge of the screen */
     width:100% !important;height:100vh !important;height:100dvh !important;
-    margin:0 !important;border-radius:0;border:0;
+    margin:0 !important;border-radius:0;border:0;transition:none;
   }
   body.theater-fs-lock{overflow:hidden}
   /* while the stage is full screen the + / Replace picker rides
@@ -12946,6 +12965,10 @@ function layoutFloor(){
      empty space below the cards, instead of closing the floor up
      to the last row */
   floorEl.style.height = (y + (theaterCanvasActive() ? THEATER_BOTTOM_PAD : 0)) + 'px';
+  /* a pack laid out while the stage is full screen (Reset, a car
+     removed from an untouched floor) centers as a whole group on
+     the screen, like every other automatic placement there */
+  if (typeof centerTheaterFsGroup === 'function') centerTheaterFsGroup();
 }
 
 /* Clear-and-pack passes (Reset, the stock layout, a snapshot's
@@ -14172,6 +14195,10 @@ function removeFloorCard(entry){
   if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
   if (!arranged) layoutFloor();
   floorChanged();
+  /* in full screen the smaller group re-centers as a whole
+     (an untouched floor's pack above already did; an arranged
+     floor keeps its shape and only shifts) */
+  if (typeof centerTheaterFsGroup === 'function') centerTheaterFsGroup();
 }
 function addCarToFloor(id, quiet){
   if (!DB[id]) return null;
@@ -14246,7 +14273,9 @@ function addCarToFloor(id, quiet){
          row can fit it does it fall back to under the lowest
          photo, at the band's left edge — and every photo already
          on the stage keeps its spot exactly: no re-pack, no
-         re-center */
+         re-center (in full screen the whole group then shifts
+         together to stay centered on the screen — relative
+         spots untouched, see centerTheaterFsGroup) */
       var joinBand = theaterBand();
       var joinLeft = joinBand ? joinBand.l : 0;
       var joinRight = joinBand ? joinBand.r : floorEl.clientWidth;
@@ -14315,6 +14344,11 @@ function addCarToFloor(id, quiet){
   }
   if (typeof noteTheaterCardJoined === 'function') noteTheaterCardJoined(c.el);
   floorChanged();
+  /* in full screen the joined group re-centers as a whole —
+     after the snapshot note above, so the remembered spot is
+     the unshifted one and leaving full screen restores the
+     group where it stood outside */
+  if (typeof centerTheaterFsGroup === 'function') centerTheaterFsGroup();
   return entry;
 }
 floorChanged();
@@ -19491,7 +19525,7 @@ function placeTheaterPhotosClosest(){
   /* an untouched floor packs close together at the top of the
      stage (see packTheaterPhotosTight) — only a hand-arranged
      floor keeps its spots, clamped at their closest */
-  if (!arranged){ packTheaterPhotosTight(); return; }
+  if (!arranged){ packTheaterPhotosTight(); centerTheaterFsGroup(); return; }
   /* room to stand in first: the canvas keeps its empty band
      below the lowest photo, so the clamp below never has to pull
      a low photo up into the pack */
@@ -19502,6 +19536,67 @@ function placeTheaterPhotosClosest(){
   var target = lowest + GAP + THEATER_BOTTOM_PAD;
   if (target > floorEl.clientHeight) floorEl.style.height = target + 'px';
   floorCards.forEach(function(fc){ clampCard(fc.el); });
+  centerTheaterFsGroup();
+}
+/* ============ THEATER FULL SCREEN — GROUP CENTERED AS A WHOLE =
+   Outside full screen the stage wraps the cars: the pack spans
+   the stage's width and the floor's height closes around the
+   rows, so the group reads centered. Full screen hands the
+   stage the whole screen instead — taller than the rows, and
+   wider than a scaled-down pack — and the same top-left pack
+   sat high and to the left with the empty screen below and
+   beside it. So while full screen is up, every automatic
+   placement ends with this pass: the bounding box of every car
+   on the stage is measured and the whole group shifts by one
+   amount, sideways and down, until the box's center lands on
+   the screen's center — the same centered read as outside,
+   at any card size the corner plus / minus chooses. No car
+   moves relative to another, and a group bigger than the
+   screen aligns to the top-left instead of centering its
+   overflow off both edges. It is an automatic-placement
+   default, not a lock: dragging or resizing a photo by hand
+   in full screen moves it and nothing snaps it back — only
+   the next automatic pass (a scale step, a resize, a car
+   joining or leaving, re-entering full screen) re-centers the
+   group as a whole. The shift is never remembered as an
+   arrangement: the arranged snapshot keeps the spots from
+   outside full screen, so leaving full screen scales or
+   re-packs from those and the group stands exactly where it
+   stood before. Outside full screen this pass does nothing. */
+function centerTheaterFsGroup(){
+  if (!theaterCanvasActive()) return;
+  if (typeof theaterFsOn === 'function' ? !theaterFsOn() : !document.fullscreenElement) return;
+  if (!floorCards.length) return;
+  var W = floorEl.clientWidth, H = floorEl.clientHeight;
+  if (!W || !H) return;
+  var minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+  floorCards.forEach(function(fc){
+    var w = fc.el.offsetWidth, h = fc.el.offsetHeight;
+    if (!w || !h) return;
+    var l = parseFloat(fc.el.style.left) || 0;
+    var t = parseFloat(fc.el.style.top) || 0;
+    minL = Math.min(minL, l);
+    minT = Math.min(minT, t);
+    maxR = Math.max(maxR, l + w);
+    maxB = Math.max(maxB, t + h);
+  });
+  if (!isFinite(minL) || !isFinite(minT)) return;
+  var dx = Math.round(Math.max(0, (W - (maxR - minL)) / 2) - minL);
+  var dy = Math.round(Math.max(0, (H - (maxB - minT)) / 2) - minT);
+  if (!dx && !dy) return;
+  /* the shift lands at once, never as a glide: some automatic
+     passes that end here run with the cards' left/top
+     transitions live (a queued layout after a photo loads),
+     and a group easing toward center reads off-center for the
+     whole .6s — suppressing transitions for the shift snaps
+     every card to its centered spot, pack glide included */
+  var noAnim = !floorEl.classList.contains('pack-noanim');
+  if (noAnim) floorEl.classList.add('pack-noanim');
+  floorCards.forEach(function(fc){
+    fc.el.style.left = ((parseFloat(fc.el.style.left) || 0) + dx) + 'px';
+    fc.el.style.top = ((parseFloat(fc.el.style.top) || 0) + dy) + 'px';
+  });
+  if (noAnim){ void floorEl.offsetWidth; floorEl.classList.remove('pack-noanim'); }
 }
 /* ============ THEATER FOLLOWS THE TAB SIZE ===================
    Theater photos take the regular floor's stock width from the
@@ -19531,12 +19626,16 @@ function theaterResponsiveRelayout(){
   if (typeof theaterOn === 'undefined' || !theaterOn) return;
   if (!floorEl.clientWidth || !floorEl.clientHeight){
     /* no measurable stage: leaving native full screen reports
-       zero height for a frame, and a stage hidden behind
-       another tab reports no size at all. Defer a few frames
-       for the transient case — the baseline and the spots
-       stand untouched meanwhile — and give up on the hidden
-       case, which the return to the room view re-checks */
-    if (theaterRelayoutRetries < 12){
+       zero height while the exit runs (longer than a frame or
+       two — the browser's own exit animation), and a stage
+       hidden behind another tab reports no size at all. Defer
+       for the transient case, up to a couple of seconds of
+       frames — the baseline and the spots stand untouched
+       meanwhile, and the pass that finally measures the stage
+       is the one that hands the group back its outside spots
+       after full screen centered it — and give up on the
+       hidden case, which the return to the room view re-checks */
+    if (theaterRelayoutRetries < 120){
       theaterRelayoutRetries++;
       requestAnimationFrame(function(){ theaterResponsiveRelayout(); });
     }
@@ -19630,6 +19729,12 @@ function theaterResponsiveRelayout(){
   }
   separateTheaterPhotos(allowedPairs);
   floorCards.forEach(function(fc){ clampCard(fc.el); });
+  /* in full screen the scaled arrangement then centers as a
+     whole group on the screen (see centerTheaterFsGroup) —
+     entering, leaving by the resize that follows, a tab resize
+     and the corner plus / minus all land here or in the pack
+     above, so the group stays centered at every size */
+  centerTheaterFsGroup();
 }
 function centerTheaterPhotos(){
   if (!theaterCanvasActive()) return;
@@ -19991,9 +20096,13 @@ function enterTheaterFsPseudo(){
   /* the stage just changed size: the photos take the stock
      width at the new size and move to match — re-packed if the
      stage is untouched, scaled if it is arranged — clamped
-     inside the stage's own edges and separated, so an automatic
-     size change never leaves a photo overlapped or clipped */
-  if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+     inside the stage's own edges, separated, and centered as a
+     whole group on the screen, so an automatic size change
+     never leaves a photo overlapped, clipped or off-center.
+     Transitions suppressed for the pass, so the pack and the
+     centering measure the photos' final widths, never
+     mid-flight ones. */
+  if (typeof theaterResponsiveRelayout === 'function') floorPackNoAnim(theaterResponsiveRelayout);
 }
 function exitTheaterFs(){
   if (document.fullscreenElement){
@@ -20007,8 +20116,9 @@ function exitTheaterFs(){
     /* back at the stage's page size: photos resize and move
        back with it, the same pass that took them full screen
        (a no-op when theater itself is being left — the exit
-       restore in setTheater owns the spots then) */
-    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+       restore in setTheater owns the spots then), transitions
+       suppressed so it measures final widths like entry did */
+    if (typeof theaterResponsiveRelayout === 'function') floorPackNoAnim(theaterResponsiveRelayout);
   }
   /* full screen is over by either route — the picker goes back
      to the floor head (for the native route the fullscreenchange
@@ -20191,17 +20301,20 @@ if (btnTheaterFs){
     syncShapeBarFs();
     /* native full screen changes the stage's size too — the
        photos take the stock width at the new size and move to
-       match, entering and leaving alike (the window resize
-       that comes with it runs the same pass; whichever lands
-       second finds the baseline already current) */
-    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+       match, entering and leaving alike, centered as a whole
+       group on the screen while full screen holds (the window
+       resize that comes with it runs the same pass; whichever
+       lands second finds the baseline already current).
+       Transitions suppressed for the pass, so the pack and the
+       centering measure final widths, never mid-flight ones. */
+    if (typeof theaterResponsiveRelayout === 'function') floorPackNoAnim(theaterResponsiveRelayout);
   });
   document.addEventListener('webkitfullscreenchange', function(){
     syncTheaterFsBtn();
     if (theaterFsActive()) wakeTheaterFs(); else clearTheaterFsIdle();
     syncAddWrapFs();
     syncShapeBarFs();
-    if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+    if (typeof theaterResponsiveRelayout === 'function') floorPackNoAnim(theaterResponsiveRelayout);
   });
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && theaterFsPseudo) exitTheaterFs();
