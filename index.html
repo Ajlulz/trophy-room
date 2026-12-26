@@ -1029,8 +1029,9 @@
      The × in the board's top corner folds it away to a small tab
      that sits to the left of the Exit theater control; the tab
      brings it back in the orientation and spot it was left in. A
-     selected item wears the Slides-style selection outline (see
-     .ci-outline below). Clicking anything other than the selected
+     selected item is outlined in its own shape, its resize dots
+     on that outline (see SHAPE_DOTS). Clicking anything other
+     than the selected
      item clears its selection. All of it lives in memory for this
      session only. */
   .shape-bar{
@@ -1145,23 +1146,33 @@
     font:500 16px/1.45 'Archivo',sans-serif;color:var(--text);white-space:pre-wrap;word-break:break-word;
     cursor:text;outline:none;user-select:text;-webkit-user-select:text;
   }
-  /* selection, Google Slides style: a fine gold line is drawn
-     around the selected item, running through the centres of its
-     resize dots so the line connects dot to dot all the way round
-     — never dotted or dashed, a single quiet stroke with a soft
-     shadow lifting it off the black canvas. The item's own marks
-     stay as well: a shape's own edge takes the stronger gold
-     stroke, a text box gets a solid ring on its own edge, a
-     photograph's own border turns full gold — and the resize dots
-     below show for every kind while it is selected or hovered */
-  .ci-outline{
-    position:absolute;inset:0;z-index:2;pointer-events:none;display:none;
-    border:1.5px solid rgba(217,164,65,.95);border-radius:2px;
-    box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 16px rgba(217,164,65,.16);
+  /* selection traces the item itself — never a square box around
+     it. A shape's own SVG edge carries the selection: its stroke
+     strengthens to a fine bright gold following the exact
+     geometry, with a soft halo cast by the shape's own silhouette
+     lifting it off the black canvas. A text box and a photograph
+     are rectangles by nature, so their own edge is the outline —
+     a solid ring on the text box's edge, the photograph's own
+     border turning full gold, nothing drawn beyond the item. An
+     emoji gets a circle around its glyph. The resize dots below
+     sit on that same outline (see SHAPE_DOTS) and show while the
+     item is selected or hovered */
+  .canvas-item:hover svg g{stroke-width:3}
+  .canvas-item.selected svg g{stroke:#e6bc6a;stroke-width:3.6;fill-opacity:.26}
+  .canvas-item.selected svg{
+    filter:drop-shadow(0 0 1.5px rgba(217,164,65,.9)) drop-shadow(0 0 7px rgba(217,164,65,.32));
   }
-  .canvas-item.selected .ci-outline{display:block}
-  .canvas-item.selected svg g{stroke-width:4.5;fill-opacity:.26}
+  .canvas-item.is-emoji.selected svg{filter:none}
+  .canvas-item.is-emoji::after{
+    content:'';position:absolute;inset:1%;z-index:2;pointer-events:none;
+    border:1.5px solid rgba(217,164,65,.95);border-radius:50%;
+    box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 14px rgba(217,164,65,.18);
+    opacity:0;transition:opacity .15s;
+  }
+  .canvas-item.is-emoji:hover::after,.canvas-item.is-emoji.selected::after{opacity:1}
+  .canvas-item.is-text:hover{box-shadow:inset 0 0 0 1px rgba(217,164,65,.45)}
   .canvas-item.is-text.selected{box-shadow:inset 0 0 0 1.5px rgba(217,164,65,.95)}
+  .canvas-item:hover img{border-color:rgba(217,164,65,.75)}
   .canvas-item.selected img{border-color:var(--gold)}
   .ci-del{
     position:absolute;top:-11px;right:-11px;z-index:3;width:22px;height:22px;border-radius:50%;
@@ -1169,15 +1180,20 @@
     font:600 13px/1 'Archivo',sans-serif;display:none;align-items:center;justify-content:center;padding:0;
   }
   .canvas-item:hover .ci-del,.canvas-item.selected .ci-del{display:flex}
-  /* resize handles: one round dot centered on every side and every
-     corner, Slides-style — each drags its own edge (or corner) of
-     the item, and the selection outline above runs through them */
+  /* resize handles: one round dot on the item's own outline for
+     every direction — a shape's dots sit on its vertices, edges
+     and curve (placed per shape by SHAPE_DOTS, inline), a text
+     box's and a photograph's on their own rectangular edge (the
+     defaults below), an emoji's on its circle. Each dot drags
+     its own direction: horizontal, vertical or diagonal */
   .ci-resize{
-    position:absolute;z-index:3;width:13px;height:13px;margin:-7px 0 0 -7px;
+    position:absolute;z-index:3;width:12px;height:12px;margin:-6px 0 0 -6px;
     background:#f7f2e7;border:1.5px solid var(--gold);border-radius:50%;
-    box-shadow:0 1px 5px rgba(0,0,0,.5);
+    box-shadow:0 1px 5px rgba(0,0,0,.55);
     display:none;touch-action:none;
   }
+  .ci-resize:hover{transform:scale(1.18)}
+  .ci-resize[data-dir="c"]{cursor:grab}
   .ci-resize[data-dir="nw"]{left:0;top:0;cursor:nwse-resize}
   .ci-resize[data-dir="n"]{left:50%;top:0;cursor:ns-resize}
   .ci-resize[data-dir="ne"]{left:100%;top:0;cursor:nesw-resize}
@@ -20299,7 +20315,11 @@ function addTheaterEmoji(emoji){
   var el = placeCanvasItem(
     '<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="54" font-size="76" ' +
     'text-anchor="middle" dominant-baseline="central">' + emoji + '</text></svg>',
-    84, 84, 'Emoji ' + emoji);
+    84, 84, 'Emoji ' + emoji,
+    /* dots on the circle around the glyph (see .is-emoji::after),
+       cardinal and diagonal points of that circle — no square */
+    {nw:[15.4,15.4], n:[50,1], ne:[84.6,15.4], e:[99,50],
+     se:[84.6,84.6], s:[50,99], sw:[15.4,84.6], w:[1,50]});
   el.classList.add('is-emoji');
   /* an emoji shows on whatever stage it was added to — the shape
      layer's scene gate must not swallow it */
@@ -20637,8 +20657,9 @@ function clampCardEntry(fc){ clampCard(fc.el); }
    the same way. Every placed item drags — a text box from anywhere
    on it, its text included — resizes from any side or corner, and
    deletes from its ×; a text box edits in place on a plain click.
-   A selected item wears the Slides-style selection outline: a fine
-   line drawn around it through its resize dots, dot to dot. The
+   A selected item is outlined in its own shape — a shape's own
+   edge carries the gold stroke, never a square box around it —
+   with its resize dots sitting on that outline (SHAPE_DOTS). The
    board floats inside the floor — the area the cards are
    allowed to move in — and drags anywhere in the visible
    part of it; its orientation toggle snaps it to a corner
@@ -20680,6 +20701,44 @@ var SHAPE_DEFS = [
   ['plus','Plus','<polygon points="38,8 62,8 62,38 92,38 92,62 62,62 62,92 38,92 38,62 8,62 8,38 38,38"/>',95,95],
   ['line','Line','<line x1="6" y1="94" x2="94" y2="6"/>',140,90]
 ];
+/* where each shape's resize dots sit: on the shape's own outline,
+   never on a square around it. Coordinates are the shape's 0–100
+   viewBox geometry, which is also percent of the placed item
+   (the SVG stretches to fill it), so a dot stays on the outline
+   at any size. Each direction keeps its resize meaning — the
+   dot for a direction sits at the outline point nearest that
+   direction: vertices for polygons, cardinal and diagonal
+   points on the ellipse's curve, a star's outer points, the
+   sun's ray tips, a rectangle's own corners and edges. The line
+   carries only its two endpoints (which resize) and its midpoint
+   (which drags the line). */
+var SHAPE_DOTS = {
+  'rect':          {nw:[8,20],   n:[50,20],  ne:[92,20],  e:[92,50],  se:[92,80],  s:[50,80],  sw:[8,80],   w:[8,50]},
+  'rounded':       {nw:[12.7,24.7], n:[50,20], ne:[87.3,24.7], e:[92,50], se:[87.3,75.3], s:[50,80], sw:[12.7,75.3], w:[8,50]},
+  'ellipse':       {nw:[20.3,28.8], n:[50,20], ne:[79.7,28.8], e:[92,50], se:[79.7,71.2], s:[50,80], sw:[20.3,71.2], w:[8,50]},
+  'triangle':      {nw:[35,37],  n:[50,10],  ne:[65,37],  e:[71,49],  se:[92,88],  s:[50,88],  sw:[8,88],   w:[29,49]},
+  'rtriangle':     {nw:[12,12],  n:[25,25],  ne:[50,50],  e:[75,75],  se:[88,88],  s:[50,88],  sw:[12,88],  w:[12,50]},
+  'diamond':       {nw:[28,28],  n:[50,6],   ne:[72,28],  e:[94,50],  se:[72,72],  s:[50,94],  sw:[28,72],  w:[6,50]},
+  'parallelogram': {nw:[24,22],  n:[59,22],  ne:[94,22],  e:[85,50],  se:[76,78],  s:[41,78],  sw:[6,78],   w:[15,50]},
+  'trapezoid':     {nw:[28,24],  n:[50,24],  ne:[72,24],  e:[82,50],  se:[92,76],  s:[50,76],  sw:[8,76],   w:[18,50]},
+  'pentagon':      {nw:[28,24],  n:[50,8],   ne:[72,24],  e:[94,40],  se:[77,90],  s:[50,90],  sw:[23,90],  w:[6,40]},
+  'hexagon':       {nw:[26,10],  n:[50,10],  ne:[74,10],  e:[94,50],  se:[74,90],  s:[50,90],  sw:[26,90],  w:[6,50]},
+  'octagon':       {nw:[20,20],  n:[50,8],   ne:[80,20],  e:[92,50],  se:[80,80],  s:[50,92],  sw:[20,80],  w:[8,50]},
+  'star5':         {nw:[4,37],   n:[50,5],   ne:[96,37],  e:[82,47],  se:[79,91],  s:[50,70],  sw:[21,91],  w:[18,47]},
+  'star6':         {nw:[10,32],  n:[50,4],   ne:[90,32],  e:[79,40],  se:[75,80],  s:[50,62],  sw:[25,80],  w:[21,40]},
+  'heart':         {nw:[14,18],  n:[50,20],  ne:[86,18],  e:[90,34],  se:[76,62],  s:[50,88],  sw:[24,62],  w:[10,34]},
+  'cloud':         {nw:[22,42],  n:[55,23],  ne:[82,47],  e:[92,60],  se:[73,78],  s:[50,78],  sw:[28,78],  w:[10,58]},
+  'sun':           {nw:[19,19],  n:[50,6],   ne:[81,19],  e:[94,50],  se:[81,81],  s:[50,94],  sw:[19,81],  w:[6,50]},
+  'moon':          {nw:[30,16],  n:[58,6],   ne:[61,17],  e:[68,42],  se:[94,64],  s:[62,84],  sw:[32,76],  w:[15,48]},
+  'lightning':     {nw:[38,30],  n:[56,4],   ne:[68,40],  e:[80,40],  se:[57,68],  s:[34,96],  sw:[38,76],  w:[20,56]},
+  'callout':       {nw:[11.5,13.5], n:[50,10], ne:[88.5,13.5], e:[92,39], se:[88.5,64.5], s:[30,88], sw:[11.5,64.5], w:[8,39]},
+  'callout-rect':  {nw:[8,10],   n:[50,10],  ne:[92,10],  e:[92,39],  se:[84,88],  s:[50,68],  sw:[8,68],   w:[8,39]},
+  'arrow-r':       {nw:[6,38],   n:[56,20],  ne:[75,35],  e:[94,50],  se:[75,65],  s:[56,80],  sw:[6,62],   w:[6,50]},
+  'arrow-u':       {nw:[35,25],  n:[50,6],   ne:[65,25],  e:[80,44],  se:[62,94],  s:[50,94],  sw:[38,94],  w:[20,44]},
+  'arrow-2':       {nw:[28,30],  n:[50,42],  ne:[72,30],  e:[94,50],  se:[72,70],  s:[50,58],  sw:[28,70],  w:[6,50]},
+  'plus':          {nw:[38,8],   n:[50,8],   ne:[62,8],   e:[92,50],  se:[62,92],  s:[50,92],  sw:[38,92],  w:[8,50]},
+  'line':          {ne:[94,6],   c:[50,50],  sw:[6,94]}
+};
 var shapeLayerEl = null, shapeCount = 0, shapeTopZ = 1, shapeSelected = null;
 var shapeBarEl = document.getElementById('shapeBar');
 function shapeSvg(inner, isLine){
@@ -20919,10 +20978,11 @@ function wireCanvasItem(el){
     el.remove();
   });
   del.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
-  /* every side and every corner carries a resize handle; each one
-     drags its own edge of the item — the e / s handles grow the
-     width / height from the fixed top-left, the w / n handles move
-     the left / top edge (and the position with it), the corners do
+  /* every direction carries a resize dot on the item's own
+     outline; each one drags its own direction — the e / s dots
+     grow the width / height from the fixed top-left, the w / n
+     dots move the left / top edge (and the position with it),
+     the corners do
      both — with the same minimum sizes the old single corner kept.
      A resize lives in one session object per handle, and ending it
      is a single guarded step shared by every way a press can
@@ -20975,6 +21035,14 @@ function wireCanvasItem(el){
       var dir = drag.dir, sx = drag.sx, sy = drag.sy;
       var sw = drag.sw, sh = drag.sh, sl = drag.sl, st = drag.st;
       var dx = e.clientX - sx, dy = e.clientY - sy;
+      /* the line's midpoint dot drags the whole line, clamped to
+         the floor exactly like a drag-move of the item itself */
+      if (dir === 'c'){
+        var W = floorEl.clientWidth, H = floorEl.clientHeight;
+        el.style.left = Math.max(-20, Math.min(sl + dx, Math.max(0, W - 30))) + 'px';
+        el.style.top = Math.max(-10, Math.min(st + dy, Math.max(0, H - 20))) + 'px';
+        return;
+      }
       var nw = sw, nh = sh, nl = sl, nt = st;
       if (dir.indexOf('e') >= 0) nw = sw + dx;
       if (dir.indexOf('s') >= 0) nh = sh + dy;
@@ -21064,7 +21132,7 @@ function wireCanvasItem(el){
     el.addEventListener('lostpointercapture', up);
   });
 }
-function placeCanvasItem(content, w, h, label){
+function placeCanvasItem(content, w, h, label, dots){
   var layer = ensureShapeLayer();
   floorEl.appendChild(layer);
   var el = document.createElement('div');
@@ -21077,12 +21145,25 @@ function placeCanvasItem(content, w, h, label){
   el.style.top = (36 + (shapeCount * 30) % 180) + 'px';
   el.style.zIndex = ++shapeTopZ;
   el.style.color = 'var(--gold)';
-  el.innerHTML = '<button type="button" class="ci-del" aria-label="Delete this item">&times;</button>' + content +
-    '<span class="ci-outline" aria-hidden="true"></span>' +
-    '<span class="ci-resize" data-dir="nw" aria-hidden="true"></span><span class="ci-resize" data-dir="n" aria-hidden="true"></span>' +
-    '<span class="ci-resize" data-dir="ne" aria-hidden="true"></span><span class="ci-resize" data-dir="e" aria-hidden="true"></span>' +
-    '<span class="ci-resize" data-dir="se" aria-hidden="true"></span><span class="ci-resize" data-dir="s" aria-hidden="true"></span>' +
-    '<span class="ci-resize" data-dir="sw" aria-hidden="true"></span><span class="ci-resize" data-dir="w" aria-hidden="true"></span>';
+  /* the resize dots: with a dots map (shapes, emoji) each dot is
+     placed inline on the item's own outline at that percent of
+     the item, so it rides the outline through every resize;
+     without one (text box, photograph — rectangles by nature)
+     the eight default edge positions in the CSS apply. No
+     selection box is drawn around any of them */
+  var handles = '';
+  if (dots){
+    for (var dir in dots){
+      handles += '<span class="ci-resize" data-dir="' + dir + '" aria-hidden="true" style="left:' +
+        dots[dir][0] + '%;top:' + dots[dir][1] + '%"></span>';
+    }
+  } else {
+    handles = '<span class="ci-resize" data-dir="nw" aria-hidden="true"></span><span class="ci-resize" data-dir="n" aria-hidden="true"></span>' +
+      '<span class="ci-resize" data-dir="ne" aria-hidden="true"></span><span class="ci-resize" data-dir="e" aria-hidden="true"></span>' +
+      '<span class="ci-resize" data-dir="se" aria-hidden="true"></span><span class="ci-resize" data-dir="s" aria-hidden="true"></span>' +
+      '<span class="ci-resize" data-dir="sw" aria-hidden="true"></span><span class="ci-resize" data-dir="w" aria-hidden="true"></span>';
+  }
+  el.innerHTML = '<button type="button" class="ci-del" aria-label="Delete this item">&times;</button>' + content + handles;
   layer.appendChild(el);
   shapeCount++;
   wireCanvasItem(el);
@@ -21099,7 +21180,7 @@ function addShape(key){
   for (var i = 0; i < SHAPE_DEFS.length; i++){
     if (SHAPE_DEFS[i][0] !== key) continue;
     var d = SHAPE_DEFS[i];
-    placeCanvasItem(shapeSvg(d[2], key === 'line'), d[3], d[4], d[1]);
+    placeCanvasItem(shapeSvg(d[2], key === 'line'), d[3], d[4], d[1], SHAPE_DOTS[key]);
     return;
   }
 }
