@@ -576,6 +576,9 @@
      snapshot's unarranged restore) the card transitions are off,
      so widths are measured at their final values, never mid-flight */
   #floor.pack-noanim .spot{transition:none !important}
+  /* the floor's own height snaps with the pack too — easing it
+     would clip a row the zoom just wrapped down for .3s */
+  #floor.pack-noanim,#floor.ms-noanim{transition:none}
   /* while the browser window itself is being resized, the floor
      repacks live (see the window resize handler): the cards and
      the floor's own height track the drag exactly instead of
@@ -13035,6 +13038,139 @@ function layoutFloor(){
   if (typeof centerTheaterFsGroup === 'function') centerTheaterFsGroup();
 }
 
+/* ================= ZOOM REFLOW — NEVER OVERLAP =================
+   Growing or shrinking cards — the Theater pill's plus / minus
+   and Shift+plus / minus on a selection, on the regular floor
+   and in Theater alike — must never leave one card sitting on
+   another. A card that no longer fits its row wraps down to
+   the next row; zooming back out re-packs the rows so cards
+   move up and fill the space again. The reflow is plain
+   row-fill, left to right and top to bottom, in the reading
+   order the cards stood in before the size changed, so their
+   relative order never changes.
+   A hand-arranged layout is preserved as far as it can be:
+   while a size step leaves every card clear of its neighbours
+   and inside the floor, the arranged spots stand exactly as
+   they are (in Theater they scale with the stage, as before).
+   The first step that would overlap a neighbour or push a
+   card past an edge switches the layout to row-fill instead —
+   and from there zooming either way keeps re-packing the rows
+   (zoomRowFill) until a card is moved by hand again, which
+   hands the layout back to the arrangement. An untouched
+   line-up is row-fill already, so it simply re-packs at the
+   new size on every step. Full screen ends the reflow with
+   the usual whole-group centering. */
+var zoomRowFill = false;
+var zoomReflowSettleT = null;
+/* the cards in reading order — rows top to bottom, left to
+   right inside a row; tops within 40px count as one row, the
+   same tolerance Reset uses, so a hand-placed row that sits a
+   few px uneven still reads left to right */
+function zoomReadingOrder(){
+  return floorCards.map(function(fc){ return fc.el; }).sort(function(a, b){
+    var aTop = parseFloat(a.style.top) || 0, bTop = parseFloat(b.style.top) || 0;
+    if (Math.abs(aTop - bTop) > 40) return aTop - bTop;
+    var aLeft = parseFloat(a.style.left) || 0, bLeft = parseFloat(b.style.left) || 0;
+    if (aLeft !== bLeft) return aLeft - bLeft;
+    return aTop - bTop;
+  });
+}
+/* would the cards as they stand right now overlap each other
+   or hang past the floor's sides? */
+function zoomCardsOverlap(){
+  var W = floorEl.clientWidth;
+  var rects = [];
+  for (var i = 0; i < floorCards.length; i++){
+    var el = floorCards[i].el;
+    var w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) continue;
+    var r = { l: parseFloat(el.style.left) || 0, t: parseFloat(el.style.top) || 0, w: w, h: h };
+    if (r.l < -1 || r.t < -1 || (W && r.l + r.w > W + 1)) return true;
+    rects.push(r);
+  }
+  for (var a = 0; a < rects.length; a++){
+    for (var b = a + 1; b < rects.length; b++){
+      var ox = Math.min(rects[a].l + rects[a].w, rects[b].l + rects[b].w) -
+               Math.max(rects[a].l, rects[b].l);
+      var oy = Math.min(rects[a].t + rects[a].h, rects[b].t + rects[b].h) -
+               Math.max(rects[a].t, rects[b].t);
+      if (ox > 1 && oy > 1) return true;
+    }
+  }
+  return false;
+}
+/* row-fill the cards in the given order at their current
+   sizes: as many to a row as fit inside the floor, the first
+   card that does not fit opens the next row GAP below the
+   tallest card above it. Rows center as a group on the
+   regular floor and pack from the left edge in Theater,
+   exactly as layoutFloor / packTheaterPhotosTight place them. */
+function zoomReflowRows(order){
+  if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper) return;
+  var W = floorEl.clientWidth;
+  if (!W || !order.length) return;
+  var band = theaterBandActive() ? theaterBand() : null;
+  var leftEdge = band ? band.l : 0;
+  var rightEdge = band ? band.r : W;
+  var rows = [], rowCards = [], rowWidth = 0, rowHeight = 0;
+  order.forEach(function(el){
+    var w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    if (rowCards.length && rowWidth + GAP + w > rightEdge - leftEdge){
+      rows.push({ cards: rowCards, width: rowWidth, height: rowHeight });
+      rowCards = []; rowWidth = 0; rowHeight = 0;
+    }
+    if (rowCards.length) rowWidth += GAP;
+    rowWidth += w;
+    rowCards.push(el);
+    if (h > rowHeight) rowHeight = h;
+  });
+  if (rowCards.length) rows.push({ cards: rowCards, width: rowWidth, height: rowHeight });
+  var y = GAP, maxCols = 0;
+  rows.forEach(function(row){
+    if (row.cards.length > maxCols) maxCols = row.cards.length;
+    var x = band ? leftEdge
+                 : leftEdge + Math.max(0, (rightEdge - leftEdge - row.width) / 2);
+    row.cards.forEach(function(el){
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      x += el.offsetWidth + GAP;
+    });
+    y += row.height + GAP;
+  });
+  floorPackedCols = maxCols;
+  floorEl.style.height = (y + (theaterCanvasActive() ? THEATER_BOTTOM_PAD : 0)) + 'px';
+  if (typeof centerTheaterFsGroup === 'function') centerTheaterFsGroup();
+}
+/* card heights can still be settling after a size step (the
+   stage's aspect transition, a photo landing) — once they
+   have, a row-fill layout that an overlap crept back into
+   re-packs one last time. A hand move in the meantime clears
+   zoomRowFill and stands this down. */
+function zoomSettleRecheck(){
+  if (zoomReflowSettleT) clearTimeout(zoomReflowSettleT);
+  zoomReflowSettleT = setTimeout(function(){
+    zoomReflowSettleT = null;
+    if (!zoomRowFill) return;
+    if (typeof theaterWallpaper !== 'undefined' && theaterWallpaper) return;
+    if (!zoomCardsOverlap()) return;
+    floorPackNoAnim(function(){ zoomReflowRows(zoomReadingOrder()); });
+    if (typeof theaterOn !== 'undefined' && theaterOn && arranged &&
+        typeof rememberTheaterArranged === 'function') rememberTheaterArranged();
+  }, 720);
+}
+/* the shared tail of both zoom paths, run after the new sizes
+   stand: reflow when the layout was an untouched line-up,
+   when it already switched to row-fill, or when this step
+   would leave cards overlapping / past an edge — otherwise a
+   hand arrangement stands exactly as it was */
+function zoomAfterResize(order, wasArranged){
+  if (wasArranged && !zoomRowFill && !zoomCardsOverlap()) return false;
+  zoomRowFill = true;
+  zoomReflowRows(order);
+  zoomSettleRecheck();
+  return true;
+}
+
 /* Clear-and-pack passes (Reset, the stock layout, a snapshot's
    unarranged restore) must measure FINAL card widths: clearing
    an inline width animates the card back to stock over the .spot
@@ -13098,11 +13234,13 @@ function clampCard(el){
        it — a card already inside keeps its exact spot. */
     var tH = floorEl.clientHeight;
     /* clamp against the canvas's inline target height, not its
-       mid-transition size (see the scene clamp above) — full
-       screen excepted, where the screen is the limit */
-    if (!document.fullscreenElement && !floorEl.classList.contains('theater-fs-pseudo')){
-      tH = Math.max(tH, parseFloat(floorEl.style.height) || 0);
-    }
+       mid-transition size (see the scene clamp above). Full
+       screen keeps the taller of the two as well: zoomed in
+       far enough the wrapped rows run below the screen, and
+       clamping their bottoms to the screen stacked every lower
+       row onto the last visible one — overlapping photos the
+       zoom had just wrapped apart */
+    tH = Math.max(tH, parseFloat(floorEl.style.height) || 0);
     var tx = parseFloat(el.style.left) || 0;
     var ty = parseFloat(el.style.top) || 0;
     var tBand = theaterBand();
@@ -13444,6 +13582,7 @@ function attachCardChrome(el){
        drop is what a later window widening snaps back to (the
        helper itself no-ops in theater, where the drop was a
        stage move, not a floor arrangement) */
+    if (fx !== homeL || fy !== homeT) zoomRowFill = false;
     noteTheaterHandMove(fx !== homeL || fy !== homeT);
     rememberArrangedFloor();
   }
@@ -13476,7 +13615,7 @@ function attachCardChrome(el){
     else if (e.key === 'ArrowUp') y -= step;
     else if (e.key === 'ArrowDown') y += step;
     else moved = false;
-    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; noteTheaterHandMove(); rememberArrangedFloor(); }
+    if (moved){ e.preventDefault(); if (!e.repeat) pushFloorUndo(); el.style.left = x + 'px'; el.style.top = y + 'px'; clampCard(el); if (floorSeparationActive()){ resolveFloorOverlap(el); clampCard(el); } arranged = true; zoomRowFill = false; noteTheaterHandMove(); rememberArrangedFloor(); }
   });
   /* Corner resize: pull a corner of the card to shrink or grow
      it — the photo stage follows the width, so the car scales
@@ -13522,6 +13661,7 @@ function attachCardChrome(el){
          untouched photo follows the stock width like the
          regular floor; a plain click on the corner records
          nothing but the hand arrangement, as before */
+      if (wasResized) zoomRowFill = false;
       if (wasResized && typeof noteTheaterHandResize === 'function') noteTheaterHandResize(el);
       else noteTheaterHandMove(false);
       rememberArrangedFloor();
@@ -19868,6 +20008,7 @@ function setTheater(on){
     theaterHandArranged = false;
   }
   theaterOn = on;
+  zoomRowFill = false;
   theaterWallpaper = false;
   floorCards.forEach(function(fc){ if (fc.refreshTwins) fc.refreshTwins(); });
   document.body.classList.toggle('theater', on);
@@ -20295,6 +20436,11 @@ function stepTheaterScale(dir){
   if (Math.abs(newScale - oldScale) < 0.0001) return;
   var ratio = newScale / oldScale;
   theaterScale = newScale;
+  /* reading order and arranged-ness as they stand before the
+     size changes — the reflow below preserves the one and
+     respects the other (see ZOOM REFLOW) */
+  var zoomOrder = zoomReadingOrder();
+  var zoomWasArranged = !!arranged;
   floorPackNoAnim(function(){
     floorEl.style.setProperty('--theater-scale', String(newScale));
     theaterHandWidths.forEach(function(desired, el){
@@ -20302,6 +20448,13 @@ function stepTheaterScale(dir){
     });
     void floorEl.offsetWidth;
     if (typeof theaterResponsiveRelayout === 'function') theaterResponsiveRelayout();
+    /* the responsive pass scales an arranged stage's spots and
+       separates what it can, but a grown photo that no longer
+       fits its row must wrap to the next row, never overlap —
+       and a hand-made overlap the pass deliberately kept is
+       still an overlap a zoom may not leave standing */
+    if (zoomAfterResize(zoomOrder, zoomWasArranged) && arranged)
+      rememberTheaterArranged();
   });
 }
 if (btnTheaterSmaller){
@@ -21780,6 +21933,7 @@ document.addEventListener('keydown', function(e){
       return;
     }
     if (!g.moved){ setSelection([g.card]); return; }   /* plain click collapses to one */
+    zoomRowFill = false;
     g.items.forEach(function(it){ clampCard(it.el); });
     afterArrangement(true);
   }
@@ -21904,6 +22058,7 @@ document.addEventListener('keydown', function(e){
     var d = clampedDelta(dx, dy, rects);
     if (!d.dx && !d.dy) return;
     if (!repeat) pushFloorUndo();
+    zoomRowFill = false;
     noAnimBriefly();
     selected.forEach(function(el, i){
       el.style.left = (rects[i].l + d.dx) + 'px';
@@ -21924,6 +22079,10 @@ document.addEventListener('keydown', function(e){
     });
     if (!plan.some(function(p){ return p.w !== p.w0; })) return;
     if (!repeat) pushFloorUndo();
+    /* reading order and arranged-ness before the widths change
+       (see ZOOM REFLOW) */
+    var zoomOrder = zoomReadingOrder();
+    var zoomWasArranged = !!arranged;
     noAnimBriefly();
     plan.forEach(function(p){ p.el.style.width = p.w + 'px'; });
     plan.forEach(function(p){
@@ -21931,6 +22090,13 @@ document.addEventListener('keydown', function(e){
       if (typeof theaterOn !== 'undefined' && theaterOn && typeof noteTheaterHandResize === 'function')
         noteTheaterHandResize(p.el);
     });
+    /* grown cards wrap to the next row instead of overlapping
+       their neighbours; shrinking re-packs the rows */
+    if (zoomAfterResize(zoomOrder, zoomWasArranged) &&
+        typeof theaterOn !== 'undefined' && theaterOn){
+      arranged = true;
+      if (typeof rememberTheaterArranged === 'function') rememberTheaterArranged();
+    }
     markHeights(selected.slice());
     afterArrangement(false);
   }
