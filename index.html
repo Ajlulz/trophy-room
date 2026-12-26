@@ -413,10 +413,9 @@
   }
   .montage-close:hover{color:var(--text);border-color:var(--faint)}
   .montage-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  /* the montage button in the floor-actions bar: a ghost button
-     like its neighbours, but icon-only */
-  .floor-actions .montage-btn{padding:8px 10px;display:inline-flex;align-items:center;justify-content:center}
-  .floor-actions .montage-btn svg{width:16px;height:16px;display:block}
+  /* the collage (montage) button lives in the theater full-screen
+     pill now — its only home; there is no standalone button in
+     the floor-actions bar any more */
   /* ---------- editing: remove + replace on every floor ----------
      There is no separate Edit mode. Every card's ✕ Remove pill and
      Replace pill sit in its gold handle on the regular floor as
@@ -1522,9 +1521,10 @@
      just the full-screen icon in a round dark-gold pill; hovering
      it (or keyboard focus inside it, or a tap on touch — script
      adds .is-open) opens the pill leftward to reveal the stage
-     controls beside the icon: auto-rotate for every Theater card,
-     then minus and plus to shrink or grow every Theater card by
-     the same step. The icon itself stays at the corner and still
+     controls beside the icon: collage mode, the emoji picker,
+     auto-rotate for every Theater card, then minus and plus to
+     shrink or grow every Theater card by the same step. Collage
+     and emoji live only here — no standalone buttons anywhere. The icon itself stays at the corner and still
      takes the stage full screen and back; its name lives on in
      aria-label / title (set in the markup, flipped by
      syncTheaterFsBtn). */
@@ -1567,6 +1567,29 @@
   .theater-fs-rotate:not(.is-stopped){border-color:var(--gold)}
   .theater-fs-rotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
   .theater-fs-rotate.is-stopped:hover{background:var(--gold);color:#141005}
+  /* the emoji picker the pill's emoji button opens: a dark-gold
+     panel under the pill, inside the stage so it works the same
+     in Theater and in full screen. Picking an emoji places it on
+     the canvas like a shape — drag, resize and delete included.
+     The pill button is the only emoji button; no standalone one
+     exists anywhere else. */
+  .theater-emoji-picker{
+    position:absolute;top:52px;right:12px;z-index:650;
+    display:grid;grid-template-columns:repeat(6,38px);gap:4px;padding:10px;
+    background:rgba(8,8,10,.92);border:1px solid rgba(200,164,104,.5);
+    border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);
+    backdrop-filter:blur(8px);
+  }
+  .theater-emoji-picker[hidden]{display:none}
+  body:not(.theater) .theater-emoji-picker{display:none}
+  .theater-emoji-choice{
+    appearance:none;cursor:pointer;background:transparent;border:1px solid transparent;
+    border-radius:10px;width:38px;height:38px;padding:0;
+    font-size:21px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
+    transition:background .2s var(--ease),border-color .2s var(--ease);
+  }
+  .theater-emoji-choice:hover{background:rgba(200,164,104,.16);border-color:rgba(200,164,104,.45)}
+  .theater-emoji-choice:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
   /* full-screen idle fade: while the stage is full screen and
      the cursor has stopped moving, script adds .fs-idle to
      #floor (and takes it off again on the next move, tap or
@@ -3196,7 +3219,7 @@
       <span class="add-list cmp-pick-list shape-car-list" id="shapeCarList" role="menu" aria-label="Car photographs to place on the canvas" hidden></span>
     </div>
     <button type="button" class="shape-tab" id="shapeTab" hidden>Shapes</button>
-    <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn montage-btn" id="btnMontage" type="button" title="Montage" aria-label="Montage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M14 3v18"/><path d="M3 10h11"/><path d="M14 15h7"/></svg></button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
+    <div class="floor-head"><h2>The Floor</h2><span class="add-wrap"><button class="add-plus" id="btnAddPlus" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu" title="Add another car" aria-label="Add another car">+</button><span class="add-menu" id="addMenu" hidden><input class="add-search" id="addSearch" type="search" placeholder="Search cars — try &lsquo;bmw&rsquo;" aria-label="Search cars to add" autocomplete="off"><span class="add-list" id="addList" role="menu" aria-label="Cars you can add"></span><span class="add-menu-note">Added cars join the stage as photos, like the rest — drag them anywhere, and hover any photo for the Replace button or the &#10005; that takes it back off the floor.</span></span></span><span class="floor-actions"><button class="ghost-btn" id="btnTheater" aria-pressed="false">Theater mode</button><button class="ghost-btn" id="btnLayouts" aria-expanded="false" aria-controls="layoutPanel">Floor layouts</button><button class="ghost-btn" id="btnReset">Reset the floor</button></span></div>
     <div class="layout-panel" id="layoutPanel" hidden>
       <div class="layout-head"><span class="layout-title">Floor layouts</span><span class="layout-note">Five named arrangements, saved in this browser.</span><button type="button" class="layout-close" id="btnLayoutClose" aria-label="Close the floor layouts panel">&times;</button></div>
       <div class="layout-row layout-stock-row">
@@ -3211,7 +3234,7 @@
         <span class="layout-msg" id="layoutMsg" aria-live="polite"></span>
       </div>
     </div>
-    <div id="floor"><div class="theater-fs-wrap" id="theaterFsWrap"><button type="button" class="theater-fs-btn theater-fs-rotate" id="btnTheaterRotate" aria-pressed="true" aria-label="Pause auto-rotate on all Theater cards" title="Pause auto-rotate on all Theater cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterSmaller" aria-label="Make all Theater cards smaller" title="Make all Theater cards smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterBigger" aria-label="Make all Theater cards bigger" title="Make all Theater cards bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button></div></div>
+    <div id="floor"><div class="theater-fs-wrap" id="theaterFsWrap"><button type="button" class="theater-fs-btn" id="btnMontage" title="Collage mode" aria-label="Collage mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M14 3v18"/><path d="M3 10h11"/><path d="M14 15h7"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterEmoji" title="Add an emoji" aria-label="Add an emoji" aria-haspopup="true" aria-expanded="false" aria-controls="theaterEmojiPicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.9 3.5 1.9s2.6-.7 3.5-1.9"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/></svg></button><button type="button" class="theater-fs-btn theater-fs-rotate" id="btnTheaterRotate" aria-pressed="true" aria-label="Pause auto-rotate on all Theater cards" title="Pause auto-rotate on all Theater cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterSmaller" aria-label="Make all Theater cards smaller" title="Make all Theater cards smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs-btn" id="btnTheaterBigger" aria-label="Make all Theater cards bigger" title="Make all Theater cards bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button><button type="button" class="theater-fs" id="btnTheaterFs" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button></div><div class="theater-emoji-picker" id="theaterEmojiPicker" hidden role="dialog" aria-label="Add an emoji to the theater canvas"></div></div>
     <div class="kicker">The Final Lineup</div>
   </main>
 
@@ -14494,6 +14517,7 @@ document.addEventListener('keydown', function(e){
    the single-photo overlay above), so resolve it lazily on first
    use and bind its close paths at that same moment */
 var montageOverlay = null;
+var montageHome = null;   /* the overlay's page home while it rides inside the stage in full screen */
 var montageGrid = null;
 var montageItems = [];   /* { src, ratio, fc } in floor order — the ratio
    is the photo's REAL natural w/h once loaded, 1.6 until then;
@@ -14849,6 +14873,15 @@ function openMontage(){
   var pending = montageItems.length, opened = false;
   function openSolved(){
     if (opened) return; opened = true;
+    /* in full screen the overlay must be a stage descendant to be
+       seen at all (native full screen renders only #floor and its
+       children; the pseudo stage covers the page) — move it in,
+       closeMontage puts it back */
+    if (typeof theaterFsActive === 'function' && theaterFsActive() &&
+        typeof floorEl !== 'undefined' && floorEl && montageOverlay.parentNode !== floorEl){
+      montageHome = { parent: montageOverlay.parentNode, next: montageOverlay.nextSibling };
+      floorEl.appendChild(montageOverlay);
+    }
     renderMontage();
     montageOverlay.hidden = false;
     montageStartPoll();   /* row 39: tiles mirror the floor's live turn while open */
@@ -14873,6 +14906,12 @@ function closeMontage(){
   montageEndDrag(true);   /* a gesture in flight ends with the overlay — never outlives it */
   montageStopPoll();
   if (montageOverlay) montageOverlay.hidden = true;
+  if (montageOverlay && montageHome){
+    if (montageHome.next && montageHome.next.parentNode === montageHome.parent)
+      montageHome.parent.insertBefore(montageOverlay, montageHome.next);
+    else if (montageHome.parent) montageHome.parent.appendChild(montageOverlay);
+    montageHome = null;
+  }
   var b = document.getElementById('btnMontage');
   if (b) b.focus();
 }
@@ -20014,7 +20053,9 @@ function syncTheaterFsBtn(){
 var theaterFsIdleTimer = null;
 var THEATER_FS_IDLE_MS = 2500;
 function theaterFsMenuOpen(){
-  return !!(typeof addMenu !== 'undefined' && addMenu && !addMenu.hidden);
+  if (typeof addMenu !== 'undefined' && addMenu && !addMenu.hidden) return true;
+  var ep = document.getElementById('theaterEmojiPicker');
+  return !!(ep && !ep.hidden);
 }
 function clearTheaterFsIdle(){
   if (theaterFsIdleTimer){ clearTimeout(theaterFsIdleTimer); theaterFsIdleTimer = null; }
@@ -20232,6 +20273,72 @@ if (btnTheaterBigger){
   btnTheaterBigger.addEventListener('click', function(e){
     e.stopPropagation(); stepTheaterScale(1);
     if (e.detail && btnTheaterBigger.blur) btnTheaterBigger.blur();
+  });
+}
+/* Collage + emoji live in the pill now, nowhere else: the collage
+   button (moved here from the floor-actions bar, same id and the
+   same openMontage wiring) and the emoji button, which opens the
+   picker panel under the pill. The picker lives inside the stage,
+   so it works in Theater and in full screen alike; picking an
+   emoji places it on the canvas as a canvas item, exactly like a
+   shape — drag, resize from any side or corner, delete from its
+   x. Outside tap or Escape closes the picker; leaving Theater
+   closes it too (refreshShapeUI). */
+var btnTheaterEmoji = document.getElementById('btnTheaterEmoji');
+var theaterEmojiPicker = document.getElementById('theaterEmojiPicker');
+var THEATER_EMOJIS = ['\u{1F525}','\u{1F60E}','\u{1F3C6}','\u{1F451}','\u{1F48E}','\u{1F680}',
+  '\u2764\uFE0F','\u2B50','\u{1F389}','\u{1F44D}','\u{1F602}','\u{1F60D}',
+  '\u{1F92F}','\u{1F976}','\u{1F4AF}','\u2728','\u{1F3C1}','\u{1F697}'];
+function setEmojiPicker(open){
+  if (!theaterEmojiPicker) return;
+  theaterEmojiPicker.hidden = !open;
+  if (btnTheaterEmoji) btnTheaterEmoji.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function addTheaterEmoji(emoji){
+  if (typeof placeCanvasItem !== 'function') return;
+  var el = placeCanvasItem(
+    '<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="54" font-size="76" ' +
+    'text-anchor="middle" dominant-baseline="central">' + emoji + '</text></svg>',
+    84, 84, 'Emoji ' + emoji);
+  el.classList.add('is-emoji');
+  /* an emoji shows on whatever stage it was added to — the shape
+     layer's scene gate must not swallow it */
+  var layer = document.getElementById('shapeLayer');
+  if (layer) layer.classList.remove('off');
+}
+if (btnTheaterEmoji && theaterEmojiPicker){
+  THEATER_EMOJIS.forEach(function(emoji){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'theater-emoji-choice';
+    b.textContent = emoji;
+    b.setAttribute('aria-label', 'Add emoji ' + emoji);
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      addTheaterEmoji(emoji);
+      setEmojiPicker(false);
+      if (e.detail && btnTheaterEmoji.blur) btnTheaterEmoji.blur();
+    });
+    theaterEmojiPicker.appendChild(b);
+  });
+  btnTheaterEmoji.addEventListener('click', function(e){
+    e.stopPropagation();
+    setEmojiPicker(theaterEmojiPicker.hidden);
+    if (!theaterEmojiPicker.hidden){
+      var first = theaterEmojiPicker.querySelector('.theater-emoji-choice');
+      if (first && !e.detail) first.focus();   /* keyboard open lands in the picker */
+    }
+  });
+  /* a tap or click anywhere else closes the picker */
+  document.addEventListener('pointerdown', function(e){
+    if (theaterEmojiPicker.hidden) return;
+    if (theaterEmojiPicker.contains(e.target) || btnTheaterEmoji.contains(e.target)) return;
+    setEmojiPicker(false);
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !theaterEmojiPicker.hidden){
+      setEmojiPicker(false);
+      btnTheaterEmoji.focus();
+    }
   });
 }
 if (theaterFsWrap){
@@ -20775,6 +20882,14 @@ function syncShapeBarFs(){
 }
 function refreshShapeUI(){
   var active = (typeof theaterOn !== 'undefined' && theaterOn && !theaterWallpaper);
+  if (typeof theaterOn !== 'undefined' && !theaterOn){
+    var ep = document.getElementById('theaterEmojiPicker');
+    if (ep && !ep.hidden){
+      ep.hidden = true;
+      var eb = document.getElementById('btnTheaterEmoji');
+      if (eb) eb.setAttribute('aria-expanded', 'false');
+    }
+  }
   if (shapeBarEl) shapeBarEl.hidden = !active || shapeBarCollapsed;
   /* showing the board puts it where it was left (clamped into
      the card area as it now stands — a collapse, a scene
