@@ -547,6 +547,31 @@
     box-shadow:0 14px 34px rgba(0,0,0,.35);
   }
   #floor .spot.dragging{transition:none;box-shadow:0 26px 54px rgba(0,0,0,.6);border-color:var(--gold)}
+  /* ---------- multi-select (marquee / group) ---------- */
+  #floor .spot.ms-selected{
+    border-color:var(--gold);
+    box-shadow:0 0 0 2px var(--gold),0 0 0 5px rgba(217,164,65,.28),0 18px 44px rgba(0,0,0,.55);
+  }
+  body.theater #floor .spot.ms-selected{
+    border-color:var(--gold);
+    box-shadow:0 0 0 2px var(--gold),0 0 0 5px rgba(217,164,65,.30),0 18px 44px rgba(0,0,0,.6);
+  }
+  #floor .spot.ms-group-dragging{transition:none !important;cursor:grabbing}
+  #floor.ms-noanim .spot{transition:none !important}
+  #floor.ms-marqueeing{cursor:crosshair;user-select:none;-webkit-user-select:none}
+  .ms-marquee{
+    position:absolute;z-index:200000;pointer-events:none;border-radius:6px;
+    border:1.5px solid var(--gold);background:rgba(217,164,65,.14);
+    box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 24px rgba(217,164,65,.10);
+  }
+  .ms-count{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200001;
+    pointer-events:none;padding:8px 16px;border-radius:999px;
+    background:rgba(10,10,12,.92);border:1px solid rgba(217,164,65,.65);color:var(--gold);
+    font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;white-space:nowrap;box-shadow:0 14px 36px rgba(0,0,0,.55);
+  }
+  .ms-count[hidden]{display:none}
   /* while a clear-and-pack pass runs (Reset, the stock layout, a
      snapshot's unarranged restore) the card transitions are off,
      so widths are measured at their final values, never mid-flight */
@@ -21493,6 +21518,478 @@ document.addEventListener('keydown', function(e){
   el.style.top = nt + 'px';
 });
 
+/* ================= MULTI-SELECT — marquee, group, shortcuts =====
+   Desktop-style selection on the floor stage (regular floor and
+   Theater Photos, full screen included — the same #floor cards;
+   a scene/wallpaper stage stands down, its cards are hidden).
+   - Drag on dark empty floor: marquee; cards it touches select
+     live (gold ring). Shift+drag adds to the selection. A plain
+     click on empty floor clears; a plain click on a card selects
+     just it; Shift+click toggles one card.
+   - Dragging a selected card by its grip / top move band moves
+     the whole group together (the face still rotates the single
+     car, colour dots and buttons keep their own jobs).
+   - Cmd/Ctrl+A select all, arrows nudge (Shift = bigger step),
+     Shift+plus / Shift+minus grows / shrinks the selection,
+     Cmd/Ctrl+C / V copy / paste duplicates offset down-right
+     (30-car cap: paste fills what fits and says so), Escape
+     clears, Cmd/Ctrl+Z is the floor undo above.
+   Shortcuts only fire in floor context: the room view is up, no
+   overlay or picker is open, the press is not aimed at a text
+   field / contenteditable, and for select-all / copy / paste the
+   floor was the last thing pressed or focused (or a selection is
+   standing) — everywhere else the browser defaults stand. A
+   selected shape/text box keeps its own shortcuts. Every group
+   change snapshots for undo first and runs the normal save path. */
+(function(){
+  if (!floorEl) return;
+  var selected = [];        // card elements, floor order not guaranteed
+  var clipboard = [];       // copied card records
+  var pasteCount = 0;
+  var armed = false;        // floor is the current context
+  var marquee = null, groupDrag = null, plainPress = null;
+  var noAnimTimer = null;
+
+  var countPill = document.createElement('div');
+  countPill.className = 'ms-count';
+  countPill.hidden = true;
+  countPill.setAttribute('role', 'status');
+  floorEl.appendChild(countPill);
+
+  function entryOf(el){
+    for (var i = 0; i < floorCards.length; i++) if (floorCards[i].el === el) return floorCards[i];
+    return null;
+  }
+  function prune(){
+    selected = selected.filter(function(el){ return !!entryOf(el) && document.contains(el); });
+  }
+  function overlayOpen(){
+    var ids = ['cardFsOverlay', 'montageOverlay', 'feedOverlay'];
+    for (var i = 0; i < ids.length; i++){
+      var o = document.getElementById(ids[i]);
+      if (!o) continue;
+      if (o.hidden) continue;
+      if (window.getComputedStyle && getComputedStyle(o).display === 'none') continue;
+      if (o.offsetWidth || o.offsetHeight) return true;
+    }
+    if (document.querySelector('.sheet-overlay.open')) return true;
+    var menu = document.getElementById('addMenu');
+    if (menu && !menu.hidden) return true;
+    return false;
+  }
+  function floorActive(){
+    if (typeof roomView !== 'undefined' && roomView && roomView.classList.contains('hide')) return false;
+    if (!floorEl.clientWidth) return false;
+    if (typeof sceneStageActive === 'function' && sceneStageActive()) return false;
+    if (overlayOpen()) return false;
+    return true;
+  }
+  function refreshPill(){
+    prune();
+    var show = selected.length > 0 && floorActive();
+    countPill.hidden = !show;
+    if (show) countPill.textContent = selected.length + (selected.length === 1 ? ' car selected' : ' cars selected');
+  }
+  function setSelection(els){
+    prune();
+    selected.forEach(function(el){ el.classList.remove('ms-selected'); el.removeAttribute('aria-selected'); });
+    var seen = [];
+    (els || []).forEach(function(el){
+      if (el && entryOf(el) && seen.indexOf(el) < 0) seen.push(el);
+    });
+    selected = seen;
+    selected.forEach(function(el){ el.classList.add('ms-selected'); el.setAttribute('aria-selected', 'true'); });
+    if (selected.length && typeof selectCanvasItem === 'function') selectCanvasItem(null);
+    refreshPill();
+  }
+  function isSelected(el){ return selected.indexOf(el) >= 0; }
+  function rectOf(el){
+    return { l: parseFloat(el.style.left) || 0, t: parseFloat(el.style.top) || 0,
+             w: el.offsetWidth, h: el.offsetHeight };
+  }
+  function clampedDelta(dx, dy, rects){
+    var fw = floorEl.clientWidth;
+    var minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+    rects.forEach(function(r){
+      minL = Math.min(minL, r.l); minT = Math.min(minT, r.t);
+      maxR = Math.max(maxR, r.l + r.w); maxB = Math.max(maxB, r.t + r.h);
+    });
+    if (minL + dx < 0) dx = -minL;
+    if (maxR + dx > fw) dx = fw - maxR;
+    if (minL + dx < 0) dx = -minL;   /* group wider than the floor: left edge wins */
+    if (minT + dy < 0) dy = -minT;
+    if (typeof theaterCanvasActive === 'function' && theaterCanvasActive()){
+      var fh = floorEl.clientHeight;
+      if (fh && maxB + dy > fh) dy = fh - maxB;
+      if (minT + dy < 0) dy = -minT;
+    }
+    return { dx: dx, dy: dy };
+  }
+  function growFloorToFit(){
+    if (typeof theaterCanvasActive === 'function' && theaterCanvasActive()) return;
+    var need = 0;
+    floorCards.forEach(function(fc){
+      need = Math.max(need, (parseFloat(fc.el.style.top) || 0) + fc.el.offsetHeight + GAP);
+    });
+    if (need > floorEl.clientHeight) floorEl.style.height = need + 'px';
+  }
+  function afterArrangement(useFloorChanged){
+    arranged = true;
+    if (typeof noteTheaterHandMove === 'function') noteTheaterHandMove(true);
+    if (typeof rememberArrangedFloor === 'function') rememberArrangedFloor();
+    growFloorToFit();
+    if (useFloorChanged) floorChanged();
+    else if (typeof scheduleLocalSave === 'function') scheduleLocalSave();
+  }
+  /* a pasted / resized card's height is already accounted for:
+     record it on its floor entry so the height-change hook does
+     not later read the overlap a paste deliberately makes (offset
+     over its original) as a growing card and shove the cards
+     under it down a row */
+  function markHeights(els){
+    function mark(){ els.forEach(function(el){ var en = entryOf(el); if (en) en._h = el.offsetHeight; }); }
+    mark();
+    setTimeout(mark, 700);
+  }
+  function noAnimBriefly(){
+    floorEl.classList.add('ms-noanim');
+    if (noAnimTimer) clearTimeout(noAnimTimer);
+    noAnimTimer = setTimeout(function(){ floorEl.classList.remove('ms-noanim'); }, 400);
+  }
+  function floorPoint(e){
+    var r = floorEl.getBoundingClientRect();
+    return { x: e.clientX - r.left - floorEl.clientLeft,
+             y: e.clientY - r.top - floorEl.clientTop };
+  }
+  function isControl(t){
+    return !!(t && t.closest && t.closest('button, a, input, select, textarea, .sw, .colorway-row, .dots-arrow, [contenteditable]'));
+  }
+
+  /* ---- pointer: marquee, shift-click, group drag, click-select ---- */
+  floorEl.addEventListener('pointerdown', function(e){
+    if (!floorActive()) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('.theater-fs-wrap, .add-wrap, .theater-emoji-picker, .montage-overlay, .card-fs-overlay')) return;
+    armed = true;
+    if (t && t.closest && t.closest('.canvas-item')){
+      setSelection([]);   /* a shape/text box takes the stage */
+      return;
+    }
+    var card = (t && t.closest) ? t.closest('.spot') : null;
+    if (card && !entryOf(card)) card = null;
+    if (card){
+      if (e.shiftKey && !isControl(t) && !(t.closest && t.closest('.resize-handle'))){
+        e.preventDefault(); e.stopPropagation();
+        var next = selected.slice();
+        var ix = next.indexOf(card);
+        if (ix >= 0) next.splice(ix, 1); else next.push(card);
+        setSelection(next);
+        plainPress = null;
+        return;
+      }
+      var onMoveSurface = !!(t.closest && t.closest('.grip, .stage-move-zone')) && !isControl(t) &&
+                          !(t.closest && t.closest('.resize-handle'));
+      if (onMoveSurface && isSelected(card) && selected.length >= 2){
+        e.preventDefault(); e.stopPropagation();
+        groupDrag = {
+          id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, undoPushed: false,
+          card: card,
+          items: selected.map(function(el){ var r = rectOf(el); return { el: el, l: r.l, t: r.t, w: r.w, h: r.h }; }),
+          lastX: e.clientX, lastY: e.clientY, edgeRaf: null
+        };
+        plainPress = null;
+        return;
+      }
+      if (!isControl(t)){
+        if (!isSelected(card)) setSelection([card]);
+        else plainPress = { el: card, x: e.clientX, y: e.clientY, t: performance.now() };
+      } else if (t.closest && t.closest('.resize-handle') && !isSelected(card)){
+        setSelection([card]);
+      }
+      return;
+    }
+    /* dark empty floor: marquee (mouse / pen — touch keeps scrolling) */
+    if (t !== floorEl) return;
+    if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    e.preventDefault();
+    var p = floorPoint(e);
+    var box = document.createElement('div');
+    box.className = 'ms-marquee';
+    box.hidden = true;
+    floorEl.appendChild(box);
+    marquee = { id: e.pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, box: box,
+                base: e.shiftKey ? selected.slice() : [], moved: false, shift: !!e.shiftKey };
+    floorEl.classList.add('ms-marqueeing');
+    try { floorEl.setPointerCapture(e.pointerId); } catch(err){}
+  }, true);
+
+  function marqueeSelect(){
+    var l = Math.min(marquee.x0, marquee.x1), r = Math.max(marquee.x0, marquee.x1);
+    var tp = Math.min(marquee.y0, marquee.y1), bt = Math.max(marquee.y0, marquee.y1);
+    marquee.box.hidden = false;
+    marquee.box.style.left = l + 'px'; marquee.box.style.top = tp + 'px';
+    marquee.box.style.width = (r - l) + 'px'; marquee.box.style.height = (bt - tp) + 'px';
+    var hits = marquee.base.slice();
+    floorCards.forEach(function(fc){
+      var c = rectOf(fc.el);
+      if (c.l < r && l < c.l + c.w && c.t < bt && tp < c.t + c.h && hits.indexOf(fc.el) < 0) hits.push(fc.el);
+    });
+    setSelection(hits);
+  }
+  function endMarquee(cancelled){
+    if (!marquee) return;
+    var m = marquee; marquee = null;
+    if (m.box.parentNode) m.box.parentNode.removeChild(m.box);
+    floorEl.classList.remove('ms-marqueeing');
+    if (cancelled) { setSelection(m.base); return; }
+    if (!m.moved && !m.shift) setSelection([]);   /* plain click on empty floor clears */
+  }
+
+  function groupApply(clientX, clientY){
+    var d = clampedDelta(clientX - groupDrag.sx, clientY - groupDrag.sy, groupDrag.items);
+    groupDrag.items.forEach(function(it){
+      it.el.style.left = (it.l + d.dx) + 'px';
+      it.el.style.top = (it.t + d.dy) + 'px';
+    });
+    growFloorToFit();
+  }
+  function groupEdgeTick(){
+    if (!groupDrag) return;
+    groupDrag.edgeRaf = null;
+    if (typeof theaterCanvasActive === 'function' && theaterCanvasActive()) return;
+    var vh = window.innerHeight || 0, dy = 0;
+    if (groupDrag.lastY < 72) dy = -14;
+    else if (vh && groupDrag.lastY > vh - 72) dy = 14;
+    if (!dy) return;
+    var before = window.pageYOffset || document.documentElement.scrollTop || 0;
+    try { window.scrollTo({ left: window.pageXOffset || 0, top: Math.max(0, before + dy), behavior: 'instant' }); }
+    catch(err){ document.documentElement.scrollTop = Math.max(0, before + dy); }
+    var actual = (window.pageYOffset || document.documentElement.scrollTop || 0) - before;
+    if (actual){ groupDrag.sy -= actual; groupApply(groupDrag.lastX, groupDrag.lastY); }
+    else if (dy > 0){ groupDrag.sy -= dy; groupApply(groupDrag.lastX, groupDrag.lastY); }
+    if (groupDrag) groupDrag.edgeRaf = requestAnimationFrame(groupEdgeTick);
+  }
+  function endGroupDrag(cancelled){
+    if (!groupDrag) return;
+    var g = groupDrag; groupDrag = null;
+    if (g.edgeRaf != null) cancelAnimationFrame(g.edgeRaf);
+    g.items.forEach(function(it){ it.el.classList.remove('ms-group-dragging', 'dragging'); });
+    if (cancelled){
+      g.items.forEach(function(it){ it.el.style.left = it.l + 'px'; it.el.style.top = it.t + 'px'; });
+      return;
+    }
+    if (!g.moved){ setSelection([g.card]); return; }   /* plain click collapses to one */
+    g.items.forEach(function(it){ clampCard(it.el); });
+    afterArrangement(true);
+  }
+
+  window.addEventListener('pointermove', function(e){
+    if (marquee && e.pointerId === marquee.id){
+      if (e.buttons !== undefined && (e.buttons & 1) === 0){ endMarquee(false); return; }
+      var p = floorPoint(e);
+      marquee.x1 = p.x; marquee.y1 = p.y;
+      if (Math.abs(p.x - marquee.x0) > 4 || Math.abs(p.y - marquee.y0) > 4) marquee.moved = true;
+      if (marquee.moved) marqueeSelect();
+      return;
+    }
+    if (groupDrag && e.pointerId === groupDrag.id){
+      if (e.buttons !== undefined && (e.buttons & 1) === 0){ endGroupDrag(false); return; }
+      groupDrag.lastX = e.clientX; groupDrag.lastY = e.clientY;
+      if (!groupDrag.moved){
+        if (Math.max(Math.abs(e.clientX - groupDrag.sx), Math.abs(e.clientY - groupDrag.sy)) <= 4) return;
+        groupDrag.moved = true;
+        arranged = true;
+        groupDrag.items.forEach(function(it){ it.el.classList.add('ms-group-dragging', 'dragging'); });
+      }
+      if (!groupDrag.undoPushed){ groupDrag.undoPushed = true; pushFloorUndo(); }
+      groupApply(e.clientX, e.clientY);
+      if (groupDrag.edgeRaf == null) groupDrag.edgeRaf = requestAnimationFrame(groupEdgeTick);
+    }
+  }, true);
+  window.addEventListener('pointerup', function(e){
+    if (marquee && e.pointerId === marquee.id) endMarquee(false);
+    else if (groupDrag && e.pointerId === groupDrag.id) endGroupDrag(false);
+    else if (plainPress){
+      var pp = plainPress; plainPress = null;
+      if (Math.max(Math.abs(e.clientX - pp.x), Math.abs(e.clientY - pp.y)) <= 6 &&
+          performance.now() - pp.t < 700 && entryOf(pp.el)) setSelection([pp.el]);
+    }
+  }, true);
+  window.addEventListener('pointercancel', function(e){
+    if (marquee && e.pointerId === marquee.id) endMarquee(true);
+    if (groupDrag && e.pointerId === groupDrag.id) endGroupDrag(true);
+    plainPress = null;
+  }, true);
+  window.addEventListener('blur', function(){ endMarquee(true); endGroupDrag(true); plainPress = null; });
+
+  /* context tracking: pressing or focusing outside the floor hands
+     the shortcuts back to the browser */
+  document.addEventListener('pointerdown', function(e){
+    var t = e.target;
+    if (t && floorEl.contains(t)) return;
+    if (t && t.closest && t.closest('.shape-bar')) return;
+    armed = false;
+  }, true);
+  document.addEventListener('focusin', function(e){
+    var t = e.target;
+    if (t && floorEl.contains(t)) armed = true;
+    else if (!(t && t.closest && t.closest('.shape-bar'))) armed = false;
+  }, true);
+  if (window.MutationObserver && typeof roomView !== 'undefined' && roomView){
+    new MutationObserver(refreshPill).observe(roomView, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* ---- copy / paste ---- */
+  function copySelection(){
+    prune();
+    clipboard = [];
+    floorCards.forEach(function(fc){
+      if (!isSelected(fc.el)) return;
+      var r = rectOf(fc.el);
+      clipboard.push({ id: fc.getId(), spec: (fc.getSpecName ? fc.getSpecName() : null) || null,
+                       l: r.l, t: r.t, w: r.w, imageOnly: fc.el.classList.contains('image-only') });
+    });
+    pasteCount = 0;
+  }
+  function pasteClipboard(){
+    if (!clipboard.length) return;
+    var room = FLOOR_MAX - floorCards.length;
+    if (room <= 0){ showFloorFullToast(); return; }
+    var count = Math.min(clipboard.length, room);
+    pushFloorUndo();
+    pasteCount++;
+    var off = 28 * pasteCount;
+    arranged = true;
+    var made = [];
+    for (var i = 0; i < count; i++){
+      var rec = clipboard[i];
+      var entry = addCarToFloor(rec.id, true);
+      if (!entry) continue;
+      if (rec.spec && entry.setSpecName) entry.setSpecName(rec.spec);
+      var inTheater = (typeof theaterOn !== 'undefined' && theaterOn);
+      if (!inTheater && rec.imageOnly && !entry.el.classList.contains('image-only')){
+        var db = entry.el.querySelector('.details-btn');
+        if (db) db.click();
+      }
+      if (rec.w) entry.el.style.width = rec.w + 'px';
+      entry.el.style.left = (rec.l + off) + 'px';
+      entry.el.style.top = (rec.t + off) + 'px';
+      topZ++; entry.el.style.zIndex = topZ;
+      clampCard(entry.el);
+      if (inTheater && typeof noteTheaterHandResize === 'function') noteTheaterHandResize(entry.el);
+      made.push(entry.el);
+    }
+    if (made.length){ setSelection(made); markHeights(made); }
+    afterArrangement(true);
+    if (count < clipboard.length) showFloorFullToast();
+  }
+
+  /* ---- keyboard ---- */
+  function typingTarget(e){
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return true;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && ae.closest && ae.closest('input, textarea, select, [contenteditable]')) return true;
+    return false;
+  }
+  function shapeHasStage(){
+    return !!(typeof shapeSelected !== 'undefined' && shapeSelected &&
+              typeof shapeLayerEl !== 'undefined' && shapeLayerEl && shapeLayerEl.contains(shapeSelected));
+  }
+  function nudge(dx, dy, repeat){
+    prune();
+    if (!selected.length) return;
+    var rects = selected.map(rectOf);
+    var d = clampedDelta(dx, dy, rects);
+    if (!d.dx && !d.dy) return;
+    if (!repeat) pushFloorUndo();
+    noAnimBriefly();
+    selected.forEach(function(el, i){
+      el.style.left = (rects[i].l + d.dx) + 'px';
+      el.style.top = (rects[i].t + d.dy) + 'px';
+    });
+    afterArrangement(false);
+  }
+  function resizeSelection(factor, repeat){
+    prune();
+    if (!selected.length) return;
+    var fw = floorEl.clientWidth;
+    var maxW = (typeof theaterMaxCardW === 'function') ? theaterMaxCardW(fw) : fw;
+    var minW = Math.min(300, maxW);
+    var plan = selected.map(function(el){
+      var w0 = el.offsetWidth;
+      var w = Math.max(minW, Math.min(maxW, Math.round(w0 * factor)));
+      return { el: el, w0: w0, w: w };
+    });
+    if (!plan.some(function(p){ return p.w !== p.w0; })) return;
+    if (!repeat) pushFloorUndo();
+    noAnimBriefly();
+    plan.forEach(function(p){ p.el.style.width = p.w + 'px'; });
+    plan.forEach(function(p){
+      clampCard(p.el);
+      if (typeof theaterOn !== 'undefined' && theaterOn && typeof noteTheaterHandResize === 'function')
+        noteTheaterHandResize(p.el);
+    });
+    markHeights(selected.slice());
+    afterArrangement(false);
+  }
+  document.addEventListener('keydown', function(e){
+    if (typingTarget(e)) return;
+    if (!floorActive()) return;
+    var key = (e.key || '').toLowerCase();
+    var mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (mod && key === 'z'){ setTimeout(refreshPill, 0); return; }   /* the floor undo handler owns it */
+    if (shapeHasStage()) return;
+    prune();
+    if (mod && key === 'a'){
+      if (!armed && !selected.length) return;
+      e.preventDefault(); e.stopPropagation();
+      setSelection(floorCards.map(function(fc){ return fc.el; }));
+      return;
+    }
+    if (mod && key === 'c'){
+      if (!selected.length) return;
+      e.preventDefault(); e.stopPropagation();
+      copySelection();
+      return;
+    }
+    if (mod && key === 'v'){
+      if (!clipboard.length || (!armed && !selected.length)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) pasteClipboard();
+      return;
+    }
+    if (mod || e.altKey) return;
+    if (key === 'escape'){
+      if (selected.length) setSelection([]);
+      return;
+    }
+    if (!selected.length) return;
+    if (key.indexOf('arrow') === 0){
+      /* a single selected card whose grip / corner holds focus
+         keeps its own keyboard move / resize exactly as before */
+      var t = e.target;
+      if (selected.length === 1 && t && t.closest && t.closest('.grip, .resize-handle')) return;
+      var step = e.shiftKey ? 24 : 6, dx = 0, dy = 0;
+      if (key === 'arrowleft') dx = -step;
+      else if (key === 'arrowright') dx = step;
+      else if (key === 'arrowup') dy = -step;
+      else if (key === 'arrowdown') dy = step;
+      else return;
+      e.preventDefault(); e.stopPropagation();
+      nudge(dx, dy, !!e.repeat);
+      return;
+    }
+    if (e.key === '+' || (e.shiftKey && e.key === '=')){
+      e.preventDefault(); e.stopPropagation();
+      resizeSelection(1.06, !!e.repeat);
+    } else if (e.key === '_' || (e.shiftKey && e.key === '-')){
+      e.preventDefault(); e.stopPropagation();
+      resizeSelection(1 / 1.06, !!e.repeat);
+    }
+  }, true);
+})();
 /* ================= EAGER IMAGE LOADING — everything, up front =======
    The room used to fetch a photo only when something asked for it:
    each turntable requested just the two frames sitting on its layers
