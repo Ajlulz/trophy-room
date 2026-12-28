@@ -136,7 +136,7 @@
     /* the view tabs breathe slowly on hover — a long, soft ease
        rather than a snap, so moving across Trophy Room / Full
        Garage / Compare / Stages feels unhurried */
-    transition:background 1s cubic-bezier(.22,1,.36,1),color 1s cubic-bezier(.22,1,.36,1);
+    transition:background 1.8s cubic-bezier(.22,1,.36,1),color 1.8s cubic-bezier(.22,1,.36,1);
   }
   .seg button:hover{color:var(--text)}
   .seg button[aria-pressed="true"]:hover{color:#141005}
@@ -5075,100 +5075,101 @@ var SPECS_PHOTOS = {
     { name:'Giallo Modena — the yellow car', img:'assets/010/img-2027.jpg',
       angles:['Front'] },
     { name:'Blu Tour De France — metallic blue', img:'assets/010/img-2028.jpg',
-      angles:['Side'] }
+      frames:['assets/010/img-2028.jpg','assets/010/img-2029.jpg','assets/010/img-2030.jpg','assets/010/img-2031.jpg','assets/010/img-2032.jpg','assets/010/img-2033.jpg','assets/010/img-2034.jpg','assets/010/img-2035.jpg'],
+      angles:['Side','Front','Side','Rear ¾','Rear','Rear ¾','Front ¾','Front ¾'] }
   ],
   'ferrari-296-speciale': [
-    { name:'Rosso Corsa', img:'assets/010/img-2029.jpg',
-      frames:['assets/010/img-2029.jpg','assets/010/img-2030.jpg','assets/010/img-2031.jpg','assets/010/img-2032.jpg','assets/010/img-2033.jpg','assets/010/img-2034.jpg','assets/010/img-2035.jpg','assets/010/img-2036.jpg','assets/010/img-2037.jpg'],
+    { name:'Rosso Corsa', img:'assets/010/img-2036.jpg',
+      frames:['assets/010/img-2036.jpg','assets/010/img-2037.jpg','assets/010/img-2038.jpg','assets/010/img-2039.jpg','assets/010/img-2040.jpg','assets/010/img-2041.jpg','assets/010/img-2042.jpg','assets/010/img-2043.jpg','assets/010/img-2044.jpg'],
       angles:['Front ¾','Front','Rear ¾','Rear','Front ¾ · alt','Front ¾ · close','Fender detail','Side skirt detail','Interior · cockpit'] },
-    { name:'Giallo Modena', img:'assets/010/img-2038.jpg',
-      frames:['assets/010/img-2038.jpg','assets/010/img-2039.jpg','assets/010/img-2040.jpg','assets/010/img-2041.jpg','assets/010/img-2042.jpg','assets/010/img-2043.jpg','assets/010/img-2044.jpg','assets/010/img-2045.jpg','assets/010/img-2046.jpg','assets/010/img-2047.jpg'],
+    { name:'Giallo Modena', img:'assets/010/img-2045.jpg',
+      frames:['assets/010/img-2045.jpg','assets/010/img-2046.jpg','assets/010/img-2047.jpg','assets/010/img-2048.jpg','assets/010/img-2049.jpg','assets/010/img-2050.jpg','assets/010/img-2051.jpg','assets/010/img-2052.jpg','assets/010/img-2053.jpg','assets/010/img-2054.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · alt','Top','Top · front ¾','Interior','Rear detail'] },
-    { name:'Nero Purosangue', img:'assets/010/img-2048.jpg',
-      frames:['assets/010/img-2048.jpg','assets/010/img-2049.jpg','assets/010/img-2050.jpg','assets/010/img-2051.jpg','assets/010/img-2052.jpg','assets/010/img-2053.jpg','assets/010/img-2054.jpg','assets/010/img-2055.jpg','assets/010/img-2056.jpg','assets/010/img-2057.jpg'],
+    { name:'Nero Purosangue', img:'assets/010/img-2055.jpg',
+      frames:['assets/010/img-2055.jpg','assets/010/img-2056.jpg','assets/010/img-2057.jpg','assets/010/img-2058.jpg','assets/010/img-2059.jpg','assets/010/img-2060.jpg','assets/010/img-2061.jpg','assets/010/img-2062.jpg','assets/010/img-2063.jpg','assets/010/img-2064.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear','Front ¾ · alt','Side · alt','Rear ¾ · alt','Interior · cockpit','Interior · seats','Hood detail'] },
-    { name:'Teal-green', img:'assets/010/img-2058.jpg',
-      frames:['assets/010/img-2058.jpg','assets/010/img-2059.jpg'],
+    { name:'Teal-green', img:'assets/010/img-2065.jpg',
+      frames:['assets/010/img-2065.jpg','assets/010/img-2066.jpg'],
       angles:['Front ¾','Rear'] }
   ],
   'sf90-xx': [
-    { name:'Rosso Corsa Metallizzato — Grigio Silverstone livery', img:'assets/010/img-2060.jpg',
-      frames:['assets/010/img-2060.jpg','assets/010/img-2061.jpg','assets/010/img-2062.jpg','assets/010/img-2063.jpg','assets/010/img-2064.jpg','assets/010/img-2065.jpg','assets/010/img-2066.jpg','assets/010/img-2067.jpg','assets/010/img-2068.jpg','assets/010/img-2069.jpg'],
+    { name:'Rosso Corsa Metallizzato — Grigio Silverstone livery', img:'assets/010/img-2067.jpg',
+      frames:['assets/010/img-2067.jpg','assets/010/img-2068.jpg','assets/010/img-2069.jpg','assets/010/img-2070.jpg','assets/010/img-2071.jpg','assets/010/img-2072.jpg','assets/010/img-2073.jpg','assets/010/img-2074.jpg','assets/010/img-2075.jpg','assets/010/img-2076.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear','Front','Front detail','Interior · seat','Dash plaque','Limited Edition plaque','Hood vent detail'],
       note:'Rosso Corsa Metallizzato with a Grigio Silverstone livery — grey centre stripes and a black roof, red calipers, Nero Alcantara interior with Rosso FX accents. Delivered via Ferrari SF Grand Est, previously owned in Monaco — 2,285 km, listed at €1,300,000. Honest flag: mixed session — the straight Front is a track-side shot; the other four turn frames are at the dealer. Two settings, one car.' },
-    { name:'Silver-grey', img:'assets/010/img-2070.jpg',
-      frames:['assets/010/img-2070.jpg','assets/010/img-2071.jpg'],
+    { name:'Silver-grey', img:'assets/010/img-2077.jpg',
+      frames:['assets/010/img-2077.jpg','assets/010/img-2078.jpg'],
       angles:['Front ¾','Rear'] }
   ],
   'ferrari-458': [
-    { name:'Grigio Titanio', img:'assets/010/img-2072.jpg',
-      frames:['assets/010/img-2072.jpg','assets/010/img-2073.jpg','assets/010/img-2074.jpg','assets/010/img-2075.jpg','assets/010/img-2076.jpg'],
+    { name:'Grigio Titanio', img:'assets/010/img-2079.jpg',
+      frames:['assets/010/img-2079.jpg','assets/010/img-2080.jpg','assets/010/img-2081.jpg','assets/010/img-2082.jpg','assets/010/img-2083.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Daytona', img:'assets/010/img-2077.jpg',
-      frames:['assets/010/img-2077.jpg','assets/010/img-2078.jpg','assets/010/img-2079.jpg','assets/010/img-2080.jpg','assets/010/img-2081.jpg'],
+    { name:'Nero Daytona', img:'assets/010/img-2084.jpg',
+      frames:['assets/010/img-2084.jpg','assets/010/img-2085.jpg','assets/010/img-2086.jpg','assets/010/img-2087.jpg','assets/010/img-2088.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'Nero Opaco', img:'assets/010/img-2082.jpg',
-      frames:['assets/010/img-2082.jpg','assets/010/img-2083.jpg','assets/010/img-2084.jpg','assets/010/img-2085.jpg','assets/010/img-2086.jpg'],
+    { name:'Nero Opaco', img:'assets/010/img-2089.jpg',
+      frames:['assets/010/img-2089.jpg','assets/010/img-2090.jpg','assets/010/img-2091.jpg','assets/010/img-2092.jpg','assets/010/img-2093.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'] },
-    { name:'458 Speciale — Bianco Avus — 597 hp · ~$900,000', img:'assets/010/img-2087.jpg',
-      frames:['assets/010/img-2087.jpg','assets/010/img-2088.jpg','assets/010/img-2089.jpg','assets/010/img-2090.jpg','assets/010/img-2091.jpg','assets/010/img-2092.jpg','assets/010/img-2093.jpg'],
+    { name:'458 Speciale — Bianco Avus — 597 hp · ~$900,000', img:'assets/010/img-2094.jpg',
+      frames:['assets/010/img-2094.jpg','assets/010/img-2095.jpg','assets/010/img-2096.jpg','assets/010/img-2097.jpg','assets/010/img-2098.jpg','assets/010/img-2099.jpg','assets/010/img-2100.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear','Front ¾ · alt','Rear ¾ · alt'] }
   ],
   'ferrari-812': [
-    { name:'Rosso Corsa', img:'assets/010/img-2094.jpg',
-      frames:['assets/010/img-2094.jpg','assets/010/img-2095.jpg','assets/010/img-2096.jpg'],
+    { name:'Rosso Corsa', img:'assets/010/img-2101.jpg',
+      frames:['assets/010/img-2101.jpg','assets/010/img-2102.jpg','assets/010/img-2103.jpg'],
       angles:['Front ¾','Side','Rear ¾'] }
   ],
   'ferrari-f40': [
-    { name:'Nero — the black car', img:'assets/010/img-2097.jpg',
+    { name:'Nero — the black car', img:'assets/010/img-2104.jpg',
       angles:['Front ¾'] },
-    { name:'Aqua Blue Metallic — the blue car, restored to road spec by Zanasi', img:'assets/010/img-2098.jpg',
+    { name:'Aqua Blue Metallic — the blue car, restored to road spec by Zanasi', img:'assets/010/img-2105.jpg',
       angles:['Front ¾'] },
-    { name:'Azzurro Hyperion — the light-blue car', img:'assets/010/img-2099.jpg',
+    { name:'Azzurro Hyperion — the light-blue car', img:'assets/010/img-2106.jpg',
       angles:['Front ¾'] }
   ],
   'mclaren-765lt': [
-    { name:'Vermillion Red — coupé #355 of 765', img:'assets/010/img-2100.jpg', angles:['Front ¾'] },
-    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2101.jpg', angles:['Front ¾'] },
-    { name:'Silica White — the white car', img:'assets/010/img-2102.jpg', angles:['Front'] }
+    { name:'Vermillion Red — coupé #355 of 765', img:'assets/010/img-2107.jpg', angles:['Front ¾'] },
+    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2108.jpg', angles:['Front ¾'] },
+    { name:'Silica White — the white car', img:'assets/010/img-2109.jpg', angles:['Front'] }
   ],
   'mclaren-720s': [
-    { name:'Onyx Black — the black car', img:'assets/010/img-2103.jpg', angles:['Front ¾'] },
-    { name:'Papaya Spark — the orange car', img:'assets/010/img-2104.jpg', angles:['Front ¾'] },
-    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2105.jpg', angles:['Front ¾'] }
+    { name:'Onyx Black — the black car', img:'assets/010/img-2110.jpg', angles:['Front ¾'] },
+    { name:'Papaya Spark — the orange car', img:'assets/010/img-2111.jpg', angles:['Front ¾'] },
+    { name:'McLaren Orange — the orange coupé', img:'assets/010/img-2112.jpg', angles:['Front ¾'] }
   ],
   'mclaren-gt': [
-    { name:'Amaranth Red Metallic — the deep red car', img:'assets/010/img-2106.jpg', angles:['Front ¾'] },
-    { name:'Vermillion Red — the red car', img:'assets/010/img-2107.jpg', angles:['Side'] },
-    { name:'McLaren Orange — the orange car', img:'assets/010/img-2108.jpg', angles:['Side'] },
-    { name:'Silica White — the white car', img:'assets/010/img-2109.jpg', angles:['Front ¾'] }
+    { name:'Amaranth Red Metallic — the deep red car', img:'assets/010/img-2113.jpg', angles:['Front ¾'] },
+    { name:'Vermillion Red — the red car', img:'assets/010/img-2114.jpg', angles:['Side'] },
+    { name:'McLaren Orange — the orange car', img:'assets/010/img-2115.jpg', angles:['Side'] },
+    { name:'Silica White — the white car', img:'assets/010/img-2116.jpg', angles:['Front ¾'] }
   ],
   'mclaren-senna': [
-    { name:'Stealth Cosmos Black — the black car', img:'assets/010/img-2110.jpg', angles:['Front ¾'] },
-    { name:'MSO Nerello Red Metallic — the red car', img:'assets/010/img-2111.jpg', angles:['Rear'] },
-    { name:'Burton Blue — the blue car', img:'assets/010/img-2112.jpg', angles:['Front'] },
-    { name:'Pure White — the white car, MSO livery stripe', img:'assets/010/img-2113.jpg', angles:['Rear ¾'] }
+    { name:'Stealth Cosmos Black — the black car', img:'assets/010/img-2117.jpg', angles:['Front ¾'] },
+    { name:'MSO Nerello Red Metallic — the red car', img:'assets/010/img-2118.jpg', angles:['Rear'] },
+    { name:'Burton Blue — the blue car', img:'assets/010/img-2119.jpg', angles:['Front'] },
+    { name:'Pure White — the white car, MSO livery stripe', img:'assets/010/img-2120.jpg', angles:['Rear ¾'] }
   ],
   'ford-gt': [
-    { name:'Standard GT', img:'assets/010/img-2114.jpg',
-      frames:['assets/010/img-2114.jpg'],
+    { name:'Standard GT', img:'assets/010/img-2121.jpg',
+      frames:['assets/010/img-2121.jpg'],
       angles:['Side · 3D render by Khyzyl Saleem — not a real photo'],
       note:'This dot\u2019s single frame is a 3D render by digital artist Khyzyl Saleem \u2014 his Ford GT \u201CWidebody Wrestler\u201D render, signed KHYZL SALEEM at the bottom of the frame. It is not a real photograph.' }
   ],
   'venom-f5': [
-    { name:'Steel Grey — Revolution Roadster, chassis 2 of 12', img:'assets/010/img-2115.jpg',
-      frames:['assets/010/img-2115.jpg','assets/010/img-2116.jpg','assets/010/img-2117.jpg'],
+    { name:'Steel Grey — Revolution Roadster, chassis 2 of 12', img:'assets/010/img-2122.jpg',
+      frames:['assets/010/img-2122.jpg','assets/010/img-2123.jpg','assets/010/img-2124.jpg'],
       angles:['Front ¾','Front','Rear'] },
-    { name:'Revolution Coupe — white, red/white/blue stripe', img:'assets/010/img-2118.jpg',
-      frames:['assets/010/img-2118.jpg','assets/010/img-2119.jpg','assets/010/img-2120.jpg','assets/010/img-2121.jpg'],
+    { name:'Revolution Coupe — white, red/white/blue stripe', img:'assets/010/img-2125.jpg',
+      frames:['assets/010/img-2125.jpg','assets/010/img-2126.jpg','assets/010/img-2127.jpg','assets/010/img-2128.jpg'],
       angles:['Front ¾','Side','Rear ¾','Rear · top-down'] },
-    { name:'Roadster — red · front ¾ + rear ¾ only', img:'assets/010/img-2122.jpg',
-      frames:['assets/010/img-2122.jpg','assets/010/img-2123.jpg'],
+    { name:'Roadster — red · front ¾ + rear ¾ only', img:'assets/010/img-2129.jpg',
+      frames:['assets/010/img-2129.jpg','assets/010/img-2130.jpg'],
       angles:['Front ¾','Rear ¾'] }
   ],
   'tuatara': [
-    { name:'Striker — Dark Olive Green + Vibrant Orange', img:'assets/010/img-2124.jpg',
-      frames:['assets/010/img-2124.jpg','assets/010/img-2125.jpg'],
+    { name:'Striker — Dark Olive Green + Vibrant Orange', img:'assets/010/img-2131.jpg',
+      frames:['assets/010/img-2131.jpg','assets/010/img-2132.jpg'],
       angles:['Front ¾','Front ¾ · doors open'] }
   ]
 };
@@ -5183,7 +5184,7 @@ var SPECS_PHOTOS = {
 var OPTION_PHOTOS = {
   'zr1x': { aero: { match:'Carbon aero pack', img:'assets/008/img-1677.jpg',
                    cap:'the ZTK track pack on a real black ZR1X — the big carbon wing, dive planes and red centre stripe' } },
-  'zr1': { aero: { match:'Carbon aero pack', img:'assets/010/img-2126.jpg',
+  'zr1': { aero: { match:'Carbon aero pack', img:'assets/010/img-2133.jpg',
                    cap:'the ZTK track pack on a real Red Mist ZR1 — the big carbon wing and dive planes' } },
   'grandsport': { aero: { match:'Carbon aero pack', img:'assets/008/img-1683.jpg',
                    cap:'Chevrolet\u2019s own visualizer car in the track-pack spec — big wing, dive planes, hash marks' } },
@@ -8544,7 +8545,7 @@ var PHOTO_POS = {
   'assets/004/img-940.jpg': 'center 60%',               /* Veneno Grigio Metalluro, Rear — portrait file, car band sits below centre */
   'assets/004/img-938.jpg': 'center 46%',        /* Veneno Grigio Metalluro, Front — portrait top-down file; bias up so the nose and splitter stay in frame */
   'assets/004/img-941.jpg': 'center 57%',             /* Veneno Grigio Metalluro, Rear ¾ — TikTok video frame (@luisncars), Las Vegas Concours 2024, plate blurred */
-  'assets/010/img-2127.jpg': 'center 58%',                /* Grigio Revuelto (stock car, filed under Revuelto · Stock) — portrait file, car band sits below centre */
+  'assets/010/img-2134.jpg': 'center 58%',                /* Grigio Revuelto (stock car, filed under Revuelto · Stock) — portrait file, car band sits below centre */
   'assets/005/img-1200.jpg': 'center 52%',               /* Grigio 1016, Front — portrait file, car band sits just below centre */
   'assets/006/img-1205.jpg': 'center 54%',           /* Grigio 1016, Front · hero — portrait file, car band sits below centre */
   'assets/006/img-1203.jpg': 'center 66%',                 /* Grigio 1016, Rear ¾ — portrait file, the car stands in its lower half under the garage roof */
@@ -8552,30 +8553,30 @@ var PHOTO_POS = {
   'assets/006/img-1207.jpg': 'center 55%',    /* Grigio 1016, Rear side · detail — portrait file, car band sits below centre */
   'assets/005/img-1145.jpg': 'center 45%',    /* Tourbillon Équipe Pur Sang, Rear (kit) — md5 58665400fec39484092cc35dfa9a9ea3 — wing + "Tourbillon" script clipped at top */
   'assets/006/img-1275.jpg': 'center 45%',            /* Chiron Pur Sport Rouge / Noir (Monaco car) — md5 353e2ce01fa16b653e32d394c9b01c39 — rear wing clipped at top */
-  'assets/010/img-2128.jpg': 'center 58%',          /* Chiron Pur Sport Atlantic Blue — md5 f122716c9950fc8aec95b5b2f322a6f0 — front wheel + splitter clipped at bottom */
+  'assets/010/img-2135.jpg': 'center 58%',          /* Chiron Pur Sport Atlantic Blue — md5 f122716c9950fc8aec95b5b2f322a6f0 — front wheel + splitter clipped at bottom */
   'assets/006/img-1279.jpg': 'center 58%',  /* flipped to nose-left — same crop bias as the original */
-  'assets/010/img-2129.jpg': 'center 85%',            /* Vision GT Blue, Front ¾ at SEMA — md5 9c0bf32c35d215c4cb4154c6f743def2 — square file, the car band sits in its lower half (y .53–.87); centred cover crop cut the splitter and wheels */
+  'assets/010/img-2136.jpg': 'center 85%',            /* Vision GT Blue, Front ¾ at SEMA — md5 9c0bf32c35d215c4cb4154c6f743def2 — square file, the car band sits in its lower half (y .53–.87); centred cover crop cut the splitter and wheels */
   'assets/007/img-1443.jpg': 'center 85%',    /* flipped to nose-left — same crop bias as the original */
   'assets/007/img-1445.jpg': 'center 80%',            /* Vision GT Blue, Front at SEMA — md5 668d19b8072dde8044e171ea249b1e2d — square file, the car band sits in its lower half (y .45–.86); bias down so the whole car stays in frame */
   'assets/005/img-1118.jpg': 'center 75%',   /* 750S Papaya Spark, Front — square file, the car band sits low (y .38–.88, doors up); bias down so the splitter stays in frame */
   'assets/005/img-1119.jpg': 'center 72%', /* 750S Papaya Spark, Front ¾ — square wide shot, the car band sits low (y .42–.86); bias down so the wheels stay in frame */
-  'assets/010/img-2130.jpg': 'center 70%',    /* 750S Papaya Spark, Side — square wide shot, the car is a low band (y .58–.79) under empty wall; bias down so it reads in the stage */
+  'assets/010/img-2137.jpg': 'center 70%',    /* 750S Papaya Spark, Side — square wide shot, the car is a low band (y .58–.79) under empty wall; bias down so it reads in the stage */
   'assets/005/img-1120.jpg': 'center 70%', /* flipped to nose-left — same crop bias as the original */
   'assets/005/img-1122.jpg': 'center 78%',    /* 750S Papaya Spark, Rear — square file, the car band sits low (y .57–.90); bias down so the diffuser and tyres stay in frame */
-  'assets/010/img-2131.jpg': 'center 68%',   /* 750S Papaya Spark, Rear ¾ — square file, the car band sits in its lower half; bias down so the wheels stay in frame */
+  'assets/010/img-2138.jpg': 'center 68%',   /* 750S Papaya Spark, Rear ¾ — square file, the car band sits in its lower half; bias down so the wheels stay in frame */
   'assets/005/img-1121.jpg': 'center 68%', /* flipped to nose-left — same crop bias as the original */
   'assets/003/img-643.jpg': 'center 62%',   /* EB110 Chameleon, Front — portrait file, the car band sits mid-frame (wing to splitter); bias down so the splitter stays in frame */
-  'assets/010/img-2132.jpg': 'center 70%', /* EB110 Chameleon, Front ¾ — portrait file, the car band sits in its lower half above the blue carpet; bias down so the wheels stay in frame */
+  'assets/010/img-2139.jpg': 'center 70%', /* EB110 Chameleon, Front ¾ — portrait file, the car band sits in its lower half above the blue carpet; bias down so the wheels stay in frame */
   'assets/003/img-644.jpg': 'center 70%', /* flipped to nose-left — same crop bias as the original */
-  'assets/010/img-2133.jpg': 'center 65%',    /* EB110 Chameleon, Side — portrait file, the car is a small band mid-frame, shot through a stack of Toyo tyres; bias down onto the car */
+  'assets/010/img-2140.jpg': 'center 65%',    /* EB110 Chameleon, Side — portrait file, the car is a small band mid-frame, shot through a stack of Toyo tyres; bias down onto the car */
   'assets/003/img-645.jpg': 'center 65%', /* flipped to nose-left — same crop bias as the original */
   'assets/003/img-646.jpg': 'center 72%',   /* EB110 Chameleon, Front · wider — portrait file, the car band sits in its lower half; bias down so the splitter stays in frame */
   'assets/004/img-829.jpg': 'center 46%',            /* Essenza Black (showroom car), Front — md5 690e1d33c66a9df655bb3bbffc1ec5c8 — square file, the car stands tall (y .13–.89) with both scissor doors up, taller than the 16:9.6 window can hold whole; bias up so the raised doors keep their tips and the nose stays in frame */
-  'assets/010/img-2134.jpg': 'center 45%',           /* Essenza Black (showroom car), Rear ¾ — md5 25131d026752aeb9a8e9569543b8419c — square file, the car sits in the upper half (y .30–.69) over a deep run of showroom floor; slight up-bias centres the car in the window, wing and diffuser kept */
+  'assets/010/img-2141.jpg': 'center 45%',           /* Essenza Black (showroom car), Rear ¾ — md5 25131d026752aeb9a8e9569543b8419c — square file, the car sits in the upper half (y .30–.69) over a deep run of showroom floor; slight up-bias centres the car in the window, wing and diffuser kept */
   'assets/004/img-830.jpg': 'center 45%',   /* flipped to nose-left — same crop bias as the original */
   'assets/001/img-341.jpg': 'center 100%',          /* LBWK Doze, Front ¾ (second) — square file, the car stands in the lower half (y .55–.97); bottom-align the cover window so the splitter stays in frame */
   'assets/000/img-124.jpg': 'center 100%',                    /* STO Viola Pasifae — 3:2 file, the car band sits low (y .40–.95) under a tall run of empty brick wall and spans nearly the full width, so no tighter re-crop can hold the whole car in the 16:9.6 stage; bottom-align the cover window instead — the wall is cut from the top, the car rides as high as the frame allows, nose, wing and tyres all kept */
-  'assets/010/img-2135.jpg': 'center 100%',                    /* Agera One:1 · KNC, Rear — md5 ff8567b42bca1d51b863a25ac1905823 — portrait file (1440×1800), the car sits in its lower half on the Furkapass road; bottom-align the cover window so the whole car — wing tips, taillights, plate, diffuser — stays in frame */
+  'assets/010/img-2142.jpg': 'center 100%',                    /* Agera One:1 · KNC, Rear — md5 ff8567b42bca1d51b863a25ac1905823 — portrait file (1440×1800), the car sits in its lower half on the Furkapass road; bottom-align the cover window so the whole car — wing tips, taillights, plate, diffuser — stays in frame */
   'assets/005/img-1185.jpg': 'center 50%',   /* 1016 Silver, Rear ¾ — md5 840a9fb2c104cc4f0340f3957dc4e51e — portrait file (1440×1920), the whole car sits mid-frame under the arch bridge; centred cover crop keeps it nose to tail, wing endplates to diffuser */
   /* X6M · Larte, Front — the portrait original (1440×1800) now ships
      pre-cropped to a 1440×910 band (x6m-larte-front-crop.jpg, see
@@ -8661,8 +8662,8 @@ var PHOTO_FIT = {
      all 9 are tall portraits (~0.80:1, 1439×1795 / 1440×1920), so
      contain keeps the whole car in frame, never cropped. */
   'assets/000/img-004.jpg': 'contain',
-  'assets/010/img-2136.jpg': 'contain',
-  'assets/010/img-2137.jpg': 'contain',
+  'assets/010/img-2143.jpg': 'contain',
+  'assets/010/img-2144.jpg': 'contain',
   'assets/000/img-010.jpg': 'contain',
   'assets/000/img-011.jpg': 'contain',
   'assets/000/img-012.jpg': 'contain',
@@ -8711,7 +8712,7 @@ var PHOTO_FIT = {
   /* Agera One:1 KNC (#7107) Rear ¾ — portrait file (1080×1339)
      in the wide 1.67:1 stage; whole-frame contain, letterboxed
      on black, so the whole car stays in frame. */
-  'assets/010/img-2138.jpg': 'contain',
+  'assets/010/img-2145.jpg': 'contain',
   /* Rosso Efesto AI dots (Nov 26): the One:1 KNC red set's Front · alt
      and Rear ¾ copy their sources' contain treatment. */
   'assets/005/img-1066.jpg': 'contain',
@@ -8723,10 +8724,10 @@ var PHOTO_FIT = {
      whole-frame contain, letterboxed on the stage's own black.
      The straight Front (720×390, car small in frame) is an
      alternate only and gets no fit entry. */
-  'assets/010/img-2139.jpg': 'contain',
+  'assets/010/img-2146.jpg': 'contain',
   'assets/000/img-031.jpg': 'contain',
-  'assets/010/img-2140.jpg': 'contain',
-  'assets/010/img-2141.jpg': 'contain',
+  'assets/010/img-2147.jpg': 'contain',
+  'assets/010/img-2148.jpg': 'contain',
   /* Agera One:1 · KNC main-turn crop pass (Nov 28, the X6M method —
      measure first, skim only empty background, never the car):
      the lead is now the sharp slides Front ¾ (the old 602×300 lead
@@ -8756,7 +8757,7 @@ var PHOTO_FIT = {
   'assets/000/img-027.jpg': 'cover',
   'assets/000/img-033.jpg': 'contain',
   'assets/000/img-032.jpg': 'contain',
-  'assets/010/img-2142.jpg': 'contain',
+  'assets/010/img-2149.jpg': 'contain',
   'assets/005/img-1184.jpg': 'contain',   /* flipped to nose-left — same ultra-wide banner, same whole-frame treatment */
   /* Revuelto 1016 Side crops (Ajash's own crops, Nov 15): both are
      ~2.25:1 wide bands — wider than the 1.67:1 stage — so cover
@@ -9030,9 +9031,9 @@ var PHOTO_FIT = {
      1.67:1 stage, so cover would still cut the nose, tail, wing or
      splitter — whole-frame contain keeps every angle complete. The
      Side (1000×600, 1.667:1) was already fine and stays untouched. */
-  'assets/010/img-2143.jpg': 'contain',
+  'assets/010/img-2150.jpg': 'contain',
   'assets/008/img-1741.jpg': 'contain',   /* flipped twin — shares the base's whole-frame treatment */
-  'assets/010/img-2144.jpg': 'contain',
+  'assets/010/img-2151.jpg': 'contain',
   'assets/008/img-1742.jpg': 'contain', /* flipped twin — shares the base's whole-frame treatment */
   'assets/008/img-1743.jpg': 'contain',
   'assets/008/img-1745.jpg': 'contain',
@@ -9042,7 +9043,7 @@ var PHOTO_FIT = {
      car is small in a big landscape (or, for the collage, a
      five-strip frame): any cover crop loses car or strips, so
      they render whole-frame, letterboxed on the stage's black. */
-  'assets/010/img-2145.jpg': 'contain',
+  'assets/010/img-2152.jpg': 'contain',
   'assets/001/img-342.jpg': 'contain',   /* flipped to nose-left — same whole-frame treatment as the original */
   'assets/001/img-347.jpg': 'contain',
   'assets/001/img-352.jpg': 'contain',
@@ -9120,7 +9121,7 @@ var PHOTO_FIT = {
      the wheels, so every frame renders whole-frame, letterboxed
      on the stage's own black. */
   'assets/008/img-1604.jpg': 'contain',
-  'assets/010/img-2146.jpg': 'contain',
+  'assets/010/img-2153.jpg': 'contain',
   'assets/008/img-1610.jpg': 'contain',   /* flipped to nose-left — same whole-frame treatment as the original */
   'assets/008/img-1620.jpg': 'contain',
   'assets/008/img-1628.jpg': 'contain',
@@ -9167,7 +9168,7 @@ var PHOTO_FIT = {
      Green main turn's 16:9 and 3:2 frames. */
   'assets/007/img-1429.jpg': 'contain',
   'assets/007/img-1425.jpg': 'contain',
-  'assets/010/img-2147.jpg': 'contain',
+  'assets/010/img-2154.jpg': 'contain',
   /* The gloss-black Mansory Revuelto's frames are all square
      (1080×1080) shots from one lot shoot: a cover crop in the
      landscape stage would cut the nose, the raised scissor doors
@@ -9186,7 +9187,7 @@ var PHOTO_FIT = {
   'assets/005/img-1015.jpg': 'contain',
   'assets/005/img-1013.jpg': 'contain',
   'assets/005/img-1016.jpg': 'contain',
-  'assets/010/img-2148.jpg': 'contain',
+  'assets/010/img-2155.jpg': 'contain',
   /* Agera One:1 chassis dots (Nov 8): none of the seven cars'
      frames is a 1.67 file, so every frame renders whole-frame
      contain rather than losing the car to a cover crop. */
@@ -9196,8 +9197,8 @@ var PHOTO_FIT = {
   'assets/005/img-1040.jpg': 'contain',
   'assets/005/img-1041.jpg': 'contain',
   'assets/000/img-029.jpg': 'contain',
-  'assets/010/img-2149.jpg': 'contain',
-  'assets/010/img-2150.jpg': 'contain',
+  'assets/010/img-2156.jpg': 'contain',
+  'assets/010/img-2157.jpg': 'contain',
   /* JC dot RM-session frames (Nov 9): the new Front ¾ and Side
      are 1.78 files like the Rear ¾ (also contain); the new Front
      is 1.50 (doors up). All three join the contain set so no
@@ -9205,12 +9206,12 @@ var PHOTO_FIT = {
   'assets/005/img-1042.jpg': 'contain',
   'assets/005/img-1043.jpg': 'contain',
   'assets/005/img-1044.jpg': 'contain',
-  'assets/010/img-2151.jpg': 'contain',
+  'assets/010/img-2158.jpg': 'contain',
   'assets/005/img-1045.jpg': 'contain',
   'assets/005/img-1046.jpg': 'contain',
-  'assets/010/img-2152.jpg': 'contain',
-  'assets/010/img-2153.jpg': 'contain',
-  'assets/010/img-2154.jpg': 'contain',
+  'assets/010/img-2159.jpg': 'contain',
+  'assets/010/img-2160.jpg': 'contain',
+  'assets/010/img-2161.jpg': 'contain',
   'assets/005/img-1047.jpg': 'contain',
   'assets/005/img-1048.jpg': 'contain',
   'assets/005/img-1049.jpg': 'contain',
@@ -9233,11 +9234,11 @@ var PHOTO_FIT = {
      narrower — the Daytona rear ¾ is portrait — never the 1.67
      cover ratio, so all twenty-nine render whole-frame contain,
      letterboxed on the stage's own black. */
-  'assets/010/img-2072.jpg': 'contain',
-  'assets/010/img-2073.jpg': 'contain',
-  'assets/010/img-2074.jpg': 'contain',
-  'assets/010/img-2075.jpg': 'contain',
-  'assets/010/img-2076.jpg': 'contain',
+  'assets/010/img-2079.jpg': 'contain',
+  'assets/010/img-2080.jpg': 'contain',
+  'assets/010/img-2081.jpg': 'contain',
+  'assets/010/img-2082.jpg': 'contain',
+  'assets/010/img-2083.jpg': 'contain',
   'assets/002/img-551.jpg': 'contain',
   'assets/002/img-552.jpg': 'contain',
   'assets/002/img-553.jpg': 'contain',
@@ -9245,13 +9246,6 @@ var PHOTO_FIT = {
   'assets/002/img-555.jpg': 'contain',
   'assets/002/img-556.jpg': 'contain',
   'assets/002/img-557.jpg': 'contain',
-  'assets/010/img-2077.jpg': 'contain',
-  'assets/010/img-2078.jpg': 'contain',
-  'assets/010/img-2079.jpg': 'contain',
-  'assets/010/img-2080.jpg': 'contain',
-  'assets/010/img-2081.jpg': 'contain',
-  'assets/010/img-2082.jpg': 'contain',
-  'assets/010/img-2083.jpg': 'contain',
   'assets/010/img-2084.jpg': 'contain',
   'assets/010/img-2085.jpg': 'contain',
   'assets/010/img-2086.jpg': 'contain',
@@ -9262,19 +9256,19 @@ var PHOTO_FIT = {
   'assets/010/img-2091.jpg': 'contain',
   'assets/010/img-2092.jpg': 'contain',
   'assets/010/img-2093.jpg': 'contain',
+  'assets/010/img-2094.jpg': 'contain',
+  'assets/010/img-2095.jpg': 'contain',
+  'assets/010/img-2096.jpg': 'contain',
+  'assets/010/img-2097.jpg': 'contain',
+  'assets/010/img-2098.jpg': 'contain',
+  'assets/010/img-2099.jpg': 'contain',
+  'assets/010/img-2100.jpg': 'contain',
   /* Ferrari 296 Speciale colour dots (Nov 9): none of the four
      sets is a 1.67 file — Rosso Corsa is portrait 1080×1350,
      Giallo Modena square 1080×1080, Nero Purosangue 1024×683
      and Grigio Scuro 1280×853 — so every frame renders
      whole-frame contain, letterboxed on the stage's own black,
      details and interiors included, so each set reads as one. */
-  'assets/010/img-2029.jpg': 'contain',
-  'assets/010/img-2030.jpg': 'contain',
-  'assets/010/img-2031.jpg': 'contain',
-  'assets/010/img-2032.jpg': 'contain',
-  'assets/010/img-2033.jpg': 'contain',
-  'assets/010/img-2034.jpg': 'contain',
-  'assets/010/img-2035.jpg': 'contain',
   'assets/010/img-2036.jpg': 'contain',
   'assets/010/img-2037.jpg': 'contain',
   'assets/010/img-2038.jpg': 'contain',
@@ -9297,6 +9291,13 @@ var PHOTO_FIT = {
   'assets/010/img-2055.jpg': 'contain',
   'assets/010/img-2056.jpg': 'contain',
   'assets/010/img-2057.jpg': 'contain',
+  'assets/010/img-2058.jpg': 'contain',
+  'assets/010/img-2059.jpg': 'contain',
+  'assets/010/img-2060.jpg': 'contain',
+  'assets/010/img-2061.jpg': 'contain',
+  'assets/010/img-2062.jpg': 'contain',
+  'assets/010/img-2063.jpg': 'contain',
+  'assets/010/img-2064.jpg': 'contain',
   'assets/003/img-716.jpg': 'contain',
   'assets/003/img-717.jpg': 'contain',
   'assets/003/img-718.jpg': 'contain',
@@ -9311,16 +9312,16 @@ var PHOTO_FIT = {
   /* SF90 XX Rosso Corsa Metallizzato (registry car) + Nero DS
      (Hannover car): portrait dealer/IG frames and 4:3 showroom
      frames — whole-frame contain on every one. */
-  'assets/010/img-2060.jpg': 'contain',
-  'assets/010/img-2064.jpg': 'contain',
-  'assets/010/img-2065.jpg': 'contain',
-  'assets/010/img-2061.jpg': 'contain',
-  'assets/010/img-2066.jpg': 'contain',
   'assets/010/img-2067.jpg': 'contain',
+  'assets/010/img-2071.jpg': 'contain',
+  'assets/010/img-2072.jpg': 'contain',
   'assets/010/img-2068.jpg': 'contain',
+  'assets/010/img-2073.jpg': 'contain',
+  'assets/010/img-2074.jpg': 'contain',
+  'assets/010/img-2075.jpg': 'contain',
+  'assets/010/img-2076.jpg': 'contain',
   'assets/010/img-2069.jpg': 'contain',
-  'assets/010/img-2062.jpg': 'contain',
-  'assets/010/img-2063.jpg': 'contain',
+  'assets/010/img-2070.jpg': 'contain',
   'assets/003/img-680.jpg': 'contain',
   'assets/003/img-685.jpg': 'contain',
   'assets/003/img-684.jpg': 'contain',
@@ -10140,7 +10141,7 @@ var CAROUSEL_SLOTS = {
   'ferrari-296-gtb|Nero Daytona — the black car': [[6,0],[2,1],[3,0],[4,0],[5,0],[2,0],[0,0],[1,0]],
   'ferrari-296-gtb|Rosso Imola — metallic red, gold flake': [null,[0,0],null,null,null,[0,1],null,null],
   'ferrari-296-gtb|Giallo Modena — the yellow car': [null,null,null,null,null,null,null,[0,0]],
-  'ferrari-296-gtb|Blu Tour De France — metallic blue': [null,[0,1],null,null,null,[0,0],null,null],
+  'ferrari-296-gtb|Blu Tour De France — metallic blue': [[7,0],[2,0],[3,0],[4,0],[5,0],[0,0],[6,0],[1,0]],
   'ferrari-458|': [[0,0],[2,0],[3,1],[4,0],[3,0],[2,1],[0,1],[1,0]],
   'ferrari-458|Grigio Titanio': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[1,0]],
   'ferrari-458|Nero Daytona': [[0,1],[2,1],[3,0],[4,0],[3,1],[2,0],[0,0],[1,0]],
