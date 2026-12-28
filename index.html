@@ -3166,6 +3166,36 @@
     .feed-amount:active,.add-plus:active,.shape-mini:active,.sw:active{transform:none}
   }
 
+
+  /* ---------- Tecnica ST configurator demo (smooth 360) ---------- */
+  .cfg360-btn{
+    appearance:none;cursor:pointer;width:100%;margin-top:10px;
+    background:rgba(200,164,104,.08);color:var(--gold);
+    border:1px solid rgba(200,164,104,.55);border-radius:999px;padding:10px 16px;
+    font:600 13px 'Archivo',sans-serif;letter-spacing:.04em;
+    transition:background .45s var(--ease),color .45s var(--ease),border-color .45s var(--ease);
+  }
+  .cfg360-btn:hover{background:var(--gold);color:#141005}
+  .cfg360-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .cfg360-btn[hidden]{display:none}
+  .cfg360-overlay{
+    position:fixed;inset:0;z-index:6200;background:rgba(4,4,6,.92);
+    display:flex;align-items:center;justify-content:center;padding:22px 14px;overflow:auto;
+  }
+  .cfg360-overlay[hidden]{display:none}
+  .cfg360-box{max-width:920px;width:100%;text-align:center}
+  .cfg360-kicker{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+  .cfg360-title{font-size:24px;font-weight:800;margin:0 0 14px;line-height:1.15;color:var(--text)}
+  .cfg360-stage{
+    cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
+    border:1px solid rgba(200,164,104,.45);border-radius:14px;overflow:hidden;background:#000;
+  }
+  .cfg360-stage:active{cursor:grabbing}
+  .cfg360-stage img{width:100%;display:block;pointer-events:none}
+  .cfg360-row{margin-top:16px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .cfg360-deg{color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:12px;min-width:52px}
+  .cfg360-load{color:var(--faint);font-family:'JetBrains Mono',monospace;font-size:11px;min-width:86px;text-align:left}
+  .cfg360-spin[aria-pressed="true"]{background:var(--gold);color:#141005;border-color:var(--gold)}
 </style>
 </head>
 <body class="full-width tr-resolving">
@@ -11341,6 +11371,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
       (compact ? colorwayHtml : '') +
       '<div class="controls">' +
         '<div class="rot-row"><span class="rot-label">Rotate</span><input type="range" min="0" max="1000" value="200" aria-label="Rotate car view"><span class="deg">72&deg;</span></div>' +
+        '<button type="button" class="cfg360-btn" hidden>Configurator demo &middot; Smooth 360&deg;</button>' +
         '<div class="more-angles-block" hidden>' +
           '<button type="button" class="more-angles-btn" hidden aria-expanded="false"><span>More angles</span><span class="more-angles-sub"><span class="more-angles-count"></span> <span class="more-angles-chev">&#9662;</span></span></button>' +
           '<div class="more-angles-panel" hidden><div class="more-angles-grid"></div></div>' +
@@ -11381,6 +11412,15 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
   var cfgLink = card.querySelector('.cfg-link');
   cfgLink.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
   cfgLink.addEventListener('click', function(e){ e.stopPropagation(); });
+  /* Tecnica ST only: entry to the separate configurator demo
+     (smooth 360 overlay). Shown/hidden in apply() by car id;
+     every other car never sees it. */
+  var cfg360Btn = card.querySelector('.cfg360-btn');
+  cfg360Btn.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  cfg360Btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (window.openCfg360) window.openCfg360();
+  });
   /* Image only: the card becomes the photo alone — no name, note,
      price or controls under it, no banner across the top, and no
      text or buttons on the picture. All of that chrome fades back in
@@ -12299,6 +12339,7 @@ function buildCard(slotLabel, optionIds, defId, compact, hooks){
     if (metaEl) metaEl.innerHTML = catOf(id) + ' · ' + typeOf(id) + ' <span class="meta-scope">· ' + scopeOf(id) + '</span>';
     noteEl.textContent = car.note;
     if (eggEl){ if (car.egg){ eggEl.hidden = false; eggEl.textContent = car.eggText || '\u2726 this one\u2019s for blessed gigger \u2726'; } else { eggEl.hidden = true; } }
+    cfg360Btn.hidden = id !== 'tecnica-st';
     if (factoryCfgUrl(id)){ cfgLink.href = factoryCfgUrl(id); cfgLink.style.display = ''; }
     else { cfgLink.removeAttribute('href'); cfgLink.style.display = 'none'; }
     if (car.soon){ badge.textContent = 'Coming soon'; badge.className = 'badge'; badge.style.display = ''; }
@@ -23571,5 +23612,113 @@ document.addEventListener('keydown', function(e){
 
   <div class="card-fs-overlay" id="cardFsOverlay" hidden role="dialog" aria-label="Car photo, full screen — tap anywhere to close"><img id="cardFsImg" alt="Car photo, full screen"></div>
   <div class="montage-overlay" id="montageOverlay" hidden role="dialog" aria-label="Montage — every car on the floor"><div class="montage-grid" id="montageGrid"></div><button type="button" class="montage-close" id="montageClose" aria-label="Close montage">&#10005;</button></div>
+  <div class="cfg360-overlay" id="cfg360Overlay" hidden role="dialog" aria-modal="true" aria-label="Tecnica ST configurator demo, smooth 360">
+    <div class="cfg360-box">
+      <p class="cfg360-kicker">Configurator demo</p>
+      <h2 class="cfg360-title">Hurac&aacute;n Tecnica &middot; Super Trofeo Kit</h2>
+      <div class="cfg360-stage" id="cfg360Stage"><img id="cfg360Img" alt="Tecnica ST, smooth 360 configurator view"></div>
+      <div class="cfg360-row">
+        <span class="cfg360-deg" id="cfg360Deg">0&deg;</span>
+        <button type="button" class="ghost-btn cfg360-spin" id="cfg360Spin" aria-pressed="false">Auto-rotate</button>
+        <button type="button" class="ghost-btn" id="cfg360Close">Close</button>
+        <span class="cfg360-load" id="cfg360Load"></span>
+      </div>
+    </div>
+  </div>
+<script>
+/* Tecnica ST configurator demo: a separate smooth-360 mode for this
+   one car only. The real-photo turn on its card is untouched; these
+   frames load lazily the first time the demo is opened. */
+(function(){
+  var FRAMES = [
+    'assets/tecnica-st-cfg360/cfg-001.jpg','assets/tecnica-st-cfg360/cfg-002.jpg','assets/tecnica-st-cfg360/cfg-003.jpg','assets/tecnica-st-cfg360/cfg-004.jpg',
+    'assets/tecnica-st-cfg360/cfg-005.jpg','assets/tecnica-st-cfg360/cfg-006.jpg','assets/tecnica-st-cfg360/cfg-007.jpg','assets/tecnica-st-cfg360/cfg-008.jpg',
+    'assets/tecnica-st-cfg360/cfg-009.jpg','assets/tecnica-st-cfg360/cfg-010.jpg','assets/tecnica-st-cfg360/cfg-011.jpg','assets/tecnica-st-cfg360/cfg-012.jpg',
+    'assets/tecnica-st-cfg360/cfg-013.jpg','assets/tecnica-st-cfg360/cfg-014.jpg','assets/tecnica-st-cfg360/cfg-015.jpg','assets/tecnica-st-cfg360/cfg-016.jpg',
+    'assets/tecnica-st-cfg360/cfg-017.jpg','assets/tecnica-st-cfg360/cfg-018.jpg','assets/tecnica-st-cfg360/cfg-019.jpg','assets/tecnica-st-cfg360/cfg-020.jpg',
+    'assets/tecnica-st-cfg360/cfg-021.jpg','assets/tecnica-st-cfg360/cfg-022.jpg','assets/tecnica-st-cfg360/cfg-023.jpg','assets/tecnica-st-cfg360/cfg-024.jpg',
+    'assets/tecnica-st-cfg360/cfg-025.jpg','assets/tecnica-st-cfg360/cfg-026.jpg','assets/tecnica-st-cfg360/cfg-027.jpg','assets/tecnica-st-cfg360/cfg-028.jpg',
+    'assets/tecnica-st-cfg360/cfg-029.jpg','assets/tecnica-st-cfg360/cfg-030.jpg','assets/tecnica-st-cfg360/cfg-031.jpg','assets/tecnica-st-cfg360/cfg-032.jpg',
+    'assets/tecnica-st-cfg360/cfg-033.jpg','assets/tecnica-st-cfg360/cfg-034.jpg','assets/tecnica-st-cfg360/cfg-035.jpg','assets/tecnica-st-cfg360/cfg-036.jpg',
+    'assets/tecnica-st-cfg360/cfg-037.jpg','assets/tecnica-st-cfg360/cfg-038.jpg','assets/tecnica-st-cfg360/cfg-039.jpg','assets/tecnica-st-cfg360/cfg-040.jpg',
+    'assets/tecnica-st-cfg360/cfg-041.jpg','assets/tecnica-st-cfg360/cfg-042.jpg','assets/tecnica-st-cfg360/cfg-043.jpg','assets/tecnica-st-cfg360/cfg-044.jpg',
+    'assets/tecnica-st-cfg360/cfg-045.jpg','assets/tecnica-st-cfg360/cfg-046.jpg','assets/tecnica-st-cfg360/cfg-047.jpg','assets/tecnica-st-cfg360/cfg-048.jpg',
+    'assets/tecnica-st-cfg360/cfg-049.jpg','assets/tecnica-st-cfg360/cfg-050.jpg','assets/tecnica-st-cfg360/cfg-051.jpg','assets/tecnica-st-cfg360/cfg-052.jpg',
+    'assets/tecnica-st-cfg360/cfg-053.jpg','assets/tecnica-st-cfg360/cfg-054.jpg','assets/tecnica-st-cfg360/cfg-055.jpg','assets/tecnica-st-cfg360/cfg-056.jpg',
+    'assets/tecnica-st-cfg360/cfg-057.jpg','assets/tecnica-st-cfg360/cfg-058.jpg','assets/tecnica-st-cfg360/cfg-059.jpg','assets/tecnica-st-cfg360/cfg-060.jpg',
+    'assets/tecnica-st-cfg360/cfg-061.jpg','assets/tecnica-st-cfg360/cfg-062.jpg','assets/tecnica-st-cfg360/cfg-063.jpg','assets/tecnica-st-cfg360/cfg-064.jpg',
+    'assets/tecnica-st-cfg360/cfg-065.jpg','assets/tecnica-st-cfg360/cfg-066.jpg','assets/tecnica-st-cfg360/cfg-067.jpg','assets/tecnica-st-cfg360/cfg-068.jpg',
+    'assets/tecnica-st-cfg360/cfg-069.jpg','assets/tecnica-st-cfg360/cfg-070.jpg','assets/tecnica-st-cfg360/cfg-071.jpg','assets/tecnica-st-cfg360/cfg-072.jpg',
+    'assets/tecnica-st-cfg360/cfg-073.jpg','assets/tecnica-st-cfg360/cfg-074.jpg','assets/tecnica-st-cfg360/cfg-075.jpg','assets/tecnica-st-cfg360/cfg-076.jpg',
+    'assets/tecnica-st-cfg360/cfg-077.jpg','assets/tecnica-st-cfg360/cfg-078.jpg','assets/tecnica-st-cfg360/cfg-079.jpg','assets/tecnica-st-cfg360/cfg-080.jpg',
+    'assets/tecnica-st-cfg360/cfg-081.jpg','assets/tecnica-st-cfg360/cfg-082.jpg','assets/tecnica-st-cfg360/cfg-083.jpg','assets/tecnica-st-cfg360/cfg-084.jpg',
+    'assets/tecnica-st-cfg360/cfg-085.jpg','assets/tecnica-st-cfg360/cfg-086.jpg','assets/tecnica-st-cfg360/cfg-087.jpg','assets/tecnica-st-cfg360/cfg-088.jpg',
+    'assets/tecnica-st-cfg360/cfg-089.jpg','assets/tecnica-st-cfg360/cfg-090.jpg','assets/tecnica-st-cfg360/cfg-091.jpg','assets/tecnica-st-cfg360/cfg-092.jpg',
+    'assets/tecnica-st-cfg360/cfg-093.jpg','assets/tecnica-st-cfg360/cfg-094.jpg','assets/tecnica-st-cfg360/cfg-095.jpg','assets/tecnica-st-cfg360/cfg-096.jpg'
+  ];
+  var N = FRAMES.length, idx = 0, auto = false, drag = null,
+      pre = null, loaded = 0, interacted = false, timer = null;
+  var overlay = document.getElementById('cfg360Overlay');
+  var stage = document.getElementById('cfg360Stage');
+  var img = document.getElementById('cfg360Img');
+  var deg = document.getElementById('cfg360Deg');
+  var spin = document.getElementById('cfg360Spin');
+  var load = document.getElementById('cfg360Load');
+  function show(){
+    idx = ((idx % N) + N) % N;
+    img.src = FRAMES[idx];
+    deg.textContent = Math.round(idx * 360 / N) + '\u00b0';
+  }
+  function setAuto(v){
+    auto = v;
+    spin.setAttribute('aria-pressed', v ? 'true' : 'false');
+    if (timer) { clearInterval(timer); timer = null; }
+    if (v) timer = setInterval(function(){ idx++; show(); }, 50);
+  }
+  function preload(){
+    if (pre) return;
+    pre = [];
+    FRAMES.forEach(function(src){
+      var im = new Image();
+      im.onload = im.onerror = function(){
+        loaded++;
+        load.textContent = loaded < N ? ('Loading ' + Math.round(loaded / N * 100) + '%') : '';
+        if (loaded >= N && !interacted && !overlay.hidden) setAuto(true);
+      };
+      im.src = src;
+      pre.push(im);
+    });
+  }
+  window.openCfg360 = function(){
+    overlay.hidden = false;
+    interacted = false;
+    preload();
+    show();
+    if (loaded >= N) setAuto(true);
+    document.getElementById('cfg360Close').focus();
+  };
+  function close(){
+    overlay.hidden = true;
+    setAuto(false);
+  }
+  document.getElementById('cfg360Close').addEventListener('click', close);
+  overlay.addEventListener('pointerdown', function(e){ if (e.target === overlay) close(); });
+  document.addEventListener('keydown', function(e){
+    if (!overlay.hidden && e.key === 'Escape') close();
+  });
+  spin.addEventListener('click', function(){ interacted = true; setAuto(!auto); });
+  stage.addEventListener('pointerdown', function(e){
+    interacted = true;
+    drag = { x: e.clientX, i: idx };
+    if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    setAuto(false);
+  });
+  stage.addEventListener('pointermove', function(e){
+    if (drag) { idx = drag.i + Math.round((e.clientX - drag.x) / 4); show(); }
+  });
+  stage.addEventListener('pointerup', function(){ drag = null; });
+  stage.addEventListener('pointercancel', function(){ drag = null; });
+})();
+</script>
 </body>
 </html>
