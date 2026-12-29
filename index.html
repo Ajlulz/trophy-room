@@ -4684,7 +4684,16 @@ var SPECS_PHOTOS = {
     { name:'Rosso Efesto · AI render — black rims, gloss carbon', img:'assets/007/img-1478.jpg',
       frames:['assets/007/img-1478.jpg','assets/007/img-1479.jpg','assets/007/img-1480.jpg','assets/007/img-1481.jpg','assets/007/img-1482.jpg'],
       angles:['Front ¾','Front','Side','Rear ¾','Rear'],
-      note:'AI render — no real car exists in this spec: the real Super Trofeo EVO2-kitted Tecnica recolored to Rosso Efesto with black rims, and its carbon swapped for gloss carbon.' }
+      note:'AI render — no real car exists in this spec: the real Super Trofeo EVO2-kitted Tecnica recolored to Rosso Efesto with black rims, and its carbon swapped for gloss carbon.' },
+    { name:'Gloss Carbon', img:'assets/011/img-2354.jpg',
+      frames:['assets/011/img-2354.jpg','assets/011/img-2355.jpg','assets/011/img-2356.jpg','assets/011/img-2357.jpg','assets/011/img-2358.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear'],
+      note:'Super Trofeo EVO2 photos — a spec approximation: the EVO2 race car in gloss carbon standing in for the snake-eye Tecnica kit car in this finish.' }
+  ],
+  'supertrofeo': [
+    { name:'Gloss Carbon', img:'assets/011/img-2354.jpg',
+      frames:['assets/011/img-2354.jpg','assets/011/img-2355.jpg','assets/011/img-2356.jpg','assets/011/img-2357.jpg','assets/011/img-2358.jpg'],
+      angles:['Front ¾','Front','Side','Rear ¾','Rear'] }
   ],
   'tecnica': [
     { name:'Viola Pasifae over Nero Ade', img:'assets/007/img-1483.jpg',
@@ -6049,6 +6058,7 @@ var EXACT_SWATCH = {
   "stingray|Elkhart Lake Blue Metallic": {"p": "#106cd0"},
   "stingray|Accelerate Yellow Metallic": {"p": "#e8e400"},
   "supertrofeo|Dark grey-green": {"p": "#4c5149", "a": "#c76b09", "t": "ring"},
+  "supertrofeo|Gloss Carbon": {"p": "#17181a", "a": "#3a3d42", "t": "metallic"},
   "svj|Blu Emera · matt": {"p": "#283f80"},
   "svj|Blu Glauco": {"p": "#43b0c5"},
   "svj|Candy red": {"p": "#7f3440"},
@@ -6066,6 +6076,7 @@ var EXACT_SWATCH = {
   "temerario|Grigio Titans · matt": {"p": "#6d7784", "a": "#101013", "t": "matt"},
   "temerario|Blu Eleos": {"p": "#0e5992", "a": "#101013", "t": "metallic"},
   "tecnica-st|Rosso Efesto · AI render — black rims, gloss carbon": {"p": "#a1121f", "a": "#101013", "t": "ring"},
+  "tecnica-st|Gloss Carbon": {"p": "#17181a", "a": "#3a3d42", "t": "metallic"},
   "tourbillon|Steel blue": {"p": "#6f8fa3", "a": "#22252a", "t": "ring"},
   "tourbillon|Équipe Pur Sang — the car with the kit, red carbon": {"p": "#6a1a2a"},
   "tuatara|Black with red accents — record car #001": {"p": "#0e0c0c", "a": "#bb3745", "t": "ring"},
@@ -9698,7 +9709,9 @@ var PHOTO_FIT = {
   /* GSX press Rear ¾ (Dec 20): 1500×844 (1.78:1), wider than the
      1.67:1 stage — contain keeps the whole car in frame; the dealer
      frames are 1.67:1 and fill the stage cover. */
-  'assets/001/img-248.jpg': 'contain'
+  'assets/001/img-248.jpg': 'contain',
+  /* Gloss Carbon Front ¾ (Dec 28): the 1080×1080 square frame holds the whole car — contain keeps it whole in the 1.67:1 stage. */
+  'assets/011/img-2354.jpg': 'contain'
 };
 function photoFitFor(src){
   if (!src || typeof src !== 'string') return '';
@@ -9989,6 +10002,7 @@ var CAROUSEL_SLOTS = {
   'svj|Blu Emera · matt': [[0,1],null,null,null,null,null,[0,0],null],
   'svj|Rosso Efesto': [[2,0],[4,0],[7,0],[5,0],[6,0],[4,1],[3,0],[1,0]],
   'supertrofeo|': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[5,0]],
+  'supertrofeo|Gloss Carbon': [[0,0],[2,0],[3,1],[4,0],[3,0],[2,1],[0,1],[1,0]],
   'tecnica|': [[0,1],[8,1],[3,1],[7,0],[3,0],[8,0],[0,0],[2,0]],
   'tecnica|Viola Pasifae over Nero Ade': [null,[0,1],null,null,null,[0,0],null,null],
   'tecnica|Giallo Inti · black bonnet': [[0,1],null,null,null,null,null,[0,0],null],
@@ -10001,6 +10015,7 @@ var CAROUSEL_SLOTS = {
   'temerario|Blu Eleos': [[0,1],null,[2,1],[3,0],[2,0],null,[0,0],[1,0]],
   'tecnica-st|': [[0,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,1],[1,0]],
   'tecnica-st|Rosso Efesto · AI render — black rims, gloss carbon': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[1,0]],
+  'tecnica-st|Gloss Carbon': [[0,0],[2,0],[3,1],[4,0],[3,0],[2,1],[0,1],[1,0]],
   'huracan-sto|': [[0,1],[3,1],[4,1],[5,0],[4,0],[3,0],[2,0],[1,0]],
   'huracan-sto|Viola Pasifae': [[0,1],[3,1],[4,1],[5,0],[4,0],[3,0],[2,0],[1,0]],
   'huracan-sto|Matte olive-grey — green accents': [[0,1],[2,1],[3,1],[4,0],[3,0],[2,0],[0,0],[1,0]],
