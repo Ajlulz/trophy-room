@@ -367,15 +367,89 @@
     font-size:0;line-height:1;letter-spacing:0;
   }
   #floor .spot .grip-remove::before{content:"\2715";font-size:16px}
-  /* in-page full-photo overlay: the card's current photo edge to
-     edge on black, no card chrome at all (the native fullscreen
-     API is blocked inside the app frame, so this stands in) */
+  /* in-page full-screen overlay for one car: its own stage,
+     moved in whole (see openCardFullscreen), edge to edge on
+     black — drag to turn it, auto-rotate and colour dots live
+     in there too (the native fullscreen API is blocked inside
+     the app frame, so this stands in) */
   .card-fs-overlay{
-    position:fixed;inset:0;z-index:5000;background:#000;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;
+    position:fixed;inset:0;z-index:5000;background:#000;
   }
   .card-fs-overlay[hidden]{display:none}
-  .card-fs-overlay img{width:100%;height:100%;object-fit:contain;display:block}
+  body.card-fs-lock{overflow:hidden}
+  /* the slot the card's own .stage moves into while full screen
+     (see openCardFullscreen): the stage fills the viewport, and
+     its photos go contain-fit so the whole car is always in
+     frame, whatever the screen's shape — the viewer's inline
+     cover fit is overridden here, in this overlay only */
+  .card-fs-stage-slot{position:absolute;inset:0}
+  .card-fs-overlay .stage{
+    position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;
+    touch-action:none;
+  }
+  .card-fs-overlay .stage .view3 .layer:not(.backdrop){object-fit:contain !important}
+  .card-fs-overlay .stage .view3 .fshadow{display:none}
+  /* no card chrome rides along: the badge, the Image only pill
+     and the factory-configurator link stay off, and the top
+     move band is gone entirely so a press there spins the car
+     like anywhere else on the photo — it can never start a
+     card-move drag from inside the overlay */
+  .card-fs-overlay .stage .badge,
+  .card-fs-overlay .stage .details-btn,
+  .card-fs-overlay .stage .cfg-link,
+  .card-fs-overlay .stage .angle-chip,
+  .card-fs-overlay .stage .drag-hint,
+  .card-fs-overlay .stage .stage-move-zone{display:none !important}
+  /* the colour strip is always on in full screen — no hover to
+     reveal it with, and picking a colour is half the point of
+     being here. Same strip, same dots, bigger and tappable,
+     with clear room under them for the selected ring and the
+     phone's bottom bar. The strip itself still never takes the
+     pointer: only the dots, their scroller and the overflow
+     arrow do, so every other press falls through to the spin
+     drag underneath */
+  .card-fs-overlay .stage .colorway-row{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;margin:0;
+    padding:16px 18px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.88) 42%);
+    opacity:1;pointer-events:none;transition:none;
+  }
+  .card-fs-overlay .stage .colorway-row .sw,
+  .card-fs-overlay .stage .colorway-row .colorway-dots,
+  .card-fs-overlay .stage .colorway-row .dots-arrow{pointer-events:auto}
+  .card-fs-overlay .stage .colorway-dots .sw{width:30px;height:30px}
+  .card-fs-overlay .stage .dots-arrow{width:30px;height:30px}
+  .card-fs-overlay .stage .colorway-name{font-size:12.5px}
+  /* the overlay's own two controls, top-right: auto-rotate,
+     then the round close. Tap-anywhere-to-close is gone — it
+     fought the drag — so the close is a real button, always
+     visible, and Esc does the same */
+  .card-fs-close,.card-fs-autorotate{
+    appearance:none;cursor:pointer;position:absolute;z-index:6;
+    top:calc(14px + env(safe-area-inset-top, 0px));
+    width:44px;height:44px;border-radius:999px;padding:0;
+    border:1px solid var(--line);background:rgba(10,10,12,.72);color:var(--muted);
+    font:500 17px/1 'Archivo',sans-serif;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:color .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease);
+  }
+  .card-fs-close{right:14px}
+  .card-fs-autorotate{right:68px}
+  .card-fs-autorotate svg{width:20px;height:20px;flex:none;stroke-width:2.5}
+  .card-fs-close:hover{color:var(--text);border-color:var(--faint)}
+  .card-fs-close:focus-visible,.card-fs-autorotate:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  /* auto-rotate wears the grip button's exact semantics (#129):
+     GOLD fill while the car is stagnant/paused, dark with a
+     gold outline and a white icon while it is rotating; hover
+     never overrides the state */
+  .card-fs-autorotate:not(.is-stopped){background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  .card-fs-autorotate:not(.is-stopped):hover{background:rgba(8,8,10,.85);color:var(--text);border-color:var(--gold)}
+  .card-fs-autorotate.is-stopped{background:var(--gold);color:#141005;border-color:var(--gold)}
+  .card-fs-autorotate.is-stopped:hover{background:var(--gold);color:#141005;border-color:var(--gold)}
+  /* holds the stage's exact place in the card while the stage
+     itself is full screen, so the card — and the floor around
+     it — never changes height or shifts */
+  .card-fs-placeholder{background:#000;aspect-ratio:16/9.6}
   /* montage: every car on the floor at once — a seamless mosaic
      on pure black, no margins, no scrolling. Sits above the
      theater (4000) and the single-photo overlay (5000) so it
@@ -14675,47 +14749,147 @@ function syncTheaterDetailsBtn(card){
 }
 /* ================= FULLSCREEN \u2014 one card's photo, full screen ==
    After Replace and the round \u2715, in the far-right corner of
-   every floor card, sits a fullscreen icon. Tapping it opens an in-page overlay holding
-   just the photo that card is currently showing, edge to edge on
-   black with no card chrome at all; a tap anywhere on it, or Esc,
-   closes it. (The native fullscreen API is blocked inside the app
-   frame, so the overlay stands in for it.) It works the same on
-   the regular floor, on image-only cards and in theater, because
-   it only ever reads the card's current photo. */
+   every floor card, sits a fullscreen icon. Tapping it opens an
+   in-page overlay with that one car edge to edge on black — and
+   the car stays alive in there: drag with the mouse or a finger
+   to turn its 360, the round button beside the close toggles
+   its auto-rotate, and the colour dots along the bottom switch
+   its colour, all exactly as on the card. That is literal, not
+   a copy: the card's own .stage element moves into the overlay
+   (a placeholder holds its place in the card), so the viewer,
+   the dots and every handler are the card's own and there is no
+   second state to drift — closing puts the stage back and the
+   card shows the colour, angle and spin state it was left in.
+   The round close button, or Esc, closes it; tap-anywhere is
+   gone, it fought the drag. (The native fullscreen API is
+   blocked inside the app frame, so the overlay stands in for
+   it.) It works the same on the regular floor, on image-only
+   cards and in theater. */
 var cardFsOverlay = null;
-var cardFsImg = null;
+var cardFsSlot = null;
+var cardFsCloseBtn = null;
+var cardFsRotateBtn = null;
+var cardFsHome = null;   /* the overlay's page home while it rides inside the stage in full screen */
+var cardFsCard = null;   /* { cardEl, stage, placeholder, entry, returnFocus } while a car is up */
 /* the overlay div sits after this script in the page, so grabbing
    it at parse time finds nothing and every tap would silently do
    nothing — resolve it lazily on first use instead, and bind its
-   tap-to-close at that same moment */
+   controls at that same moment */
 function resolveCardFs(){
   if (!cardFsOverlay){
     cardFsOverlay = document.getElementById('cardFsOverlay');
-    cardFsImg = document.getElementById('cardFsImg');
-    if (cardFsOverlay) cardFsOverlay.addEventListener('click', function(){ closeCardFullscreen(); });
+    cardFsSlot = document.getElementById('cardFsSlot');
+    cardFsCloseBtn = document.getElementById('cardFsClose');
+    cardFsRotateBtn = document.getElementById('cardFsAutorotate');
+    if (cardFsCloseBtn) cardFsCloseBtn.addEventListener('click', function(){ closeCardFullscreen(); });
+    if (cardFsRotateBtn) cardFsRotateBtn.addEventListener('click', function(){
+      var entry = cardFsCard && cardFsCard.entry;
+      if (!entry || !entry.setSpinning || !entry.isSpinning) return;
+      entry.setSpinning(!entry.isSpinning());
+      syncCardFsRotate();
+      if (typeof syncAutorotateBtn === 'function') syncAutorotateBtn(entry);
+    });
+    /* a drag on the photo stops the turn (the viewer's own
+       pointerdown writes the flag), so re-read the state when
+       the press ends — the button turns gold the moment the
+       car is taken in hand, not half a second later */
+    if (cardFsOverlay) cardFsOverlay.addEventListener('pointerup', function(){ syncCardFsRotate(); });
   }
-  return !!(cardFsOverlay && cardFsImg);
+  return !!(cardFsOverlay && cardFsSlot);
+}
+/* the overlay button mirrors the card's own grip button exactly:
+   gold (.is-stopped) while the car is stagnant, dark while it
+   rotates; aria-pressed tracks ROTATION, and the label names
+   the press's effect. Read-only, like syncAutorotateBtn — it
+   never writes the spin flag, so the periodic pass below can
+   never overwrite a toggle or resurrect a stopped car. */
+function syncCardFsRotate(){
+  if (!cardFsRotateBtn) return;
+  var entry = cardFsCard && cardFsCard.entry;
+  if (!entry || !entry.isSpinning){ cardFsRotateBtn.hidden = true; return; }
+  cardFsRotateBtn.hidden = false;
+  var stopped = !entry.isSpinning();
+  cardFsRotateBtn.classList.toggle('is-stopped', stopped);
+  cardFsRotateBtn.setAttribute('aria-pressed', stopped ? 'false' : 'true');
+  var label = stopped ? 'Resume this car\u2019s auto-rotate' : 'Pause this car\u2019s auto-rotate';
+  cardFsRotateBtn.setAttribute('aria-label', label);
+  cardFsRotateBtn.setAttribute('title', label);
 }
 function openCardFullscreen(cardEl){
   if (!cardEl || !resolveCardFs()) return;
-  var src = (typeof cardPhotoSrc === 'function') ? cardPhotoSrc(cardEl) : '';
-  if (!src){
-    var onFrame = cardEl.querySelector('.stage .frame.on');
-    if (onFrame) src = onFrame.currentSrc || onFrame.getAttribute('src') || '';
+  if (cardFsCard){
+    if (cardFsCard.cardEl === cardEl) return;   /* already up */
+    closeCardFullscreen();                      /* another car: put this one back first */
   }
-  if (!src){
-    var anyImg = cardEl.querySelector('.stage img');
-    if (anyImg) src = anyImg.currentSrc || anyImg.getAttribute('src') || '';
+  var stage = cardEl.querySelector('.stage');
+  if (!stage) return;
+  var entry = null;
+  if (typeof floorCards !== 'undefined'){
+    for (var i = 0; i < floorCards.length; i++){
+      if (floorCards[i].el === cardEl){ entry = floorCards[i]; break; }
+    }
   }
-  if (!src) return;
-  cardFsImg.src = src;
+  /* the placeholder takes the stage's place in the card at the
+     stage's own aspect, so the card and the floor around it
+     never shift while the stage is away — and it keeps tracking
+     the card's width if the window resizes underneath */
+  var placeholder = document.createElement('div');
+  placeholder.className = 'card-fs-placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  stage.parentNode.insertBefore(placeholder, stage);
+  cardFsSlot.appendChild(stage);
+  cardFsCard = { cardEl: cardEl, stage: stage, placeholder: placeholder,
+                 entry: entry, returnFocus: cardEl.querySelector('.grip-fullscreen') };
+  /* in theater full screen the overlay must be a stage
+     descendant to be seen at all (native full screen renders
+     only #floor and its children; the pseudo stage covers the
+     page) — move it in, closeCardFullscreen puts it back: the
+     same ride the montage takes */
+  if (typeof theaterFsActive === 'function' && theaterFsActive() &&
+      typeof floorEl !== 'undefined' && floorEl && cardFsOverlay.parentNode !== floorEl){
+    cardFsHome = { parent: cardFsOverlay.parentNode, next: cardFsOverlay.nextSibling };
+    floorEl.appendChild(cardFsOverlay);
+  }
+  var nameEl = cardEl.querySelector('.car-name');
+  var carName = nameEl ? nameEl.textContent.trim() : '';
+  cardFsOverlay.setAttribute('aria-label',
+    (carName ? carName + ', full screen' : 'Car, full screen') + ' \u2014 drag to turn it');
   cardFsOverlay.hidden = false;
+  document.body.classList.add('card-fs-lock');
+  syncCardFsRotate();
+  if (cardFsCloseBtn) cardFsCloseBtn.focus();
 }
 function closeCardFullscreen(){
-  if (cardFsOverlay) cardFsOverlay.hidden = true;
+  if (!cardFsOverlay) return;
+  var up = cardFsCard;
+  cardFsCard = null;
+  cardFsOverlay.hidden = true;
+  document.body.classList.remove('card-fs-lock');
+  if (up){
+    /* the stage goes back exactly where it came from, carrying
+       the colour, angle and spin state it was left in — they
+       were the card's own all along */
+    if (up.placeholder.parentNode) up.placeholder.parentNode.insertBefore(up.stage, up.placeholder);
+    else if (up.cardEl) up.cardEl.appendChild(up.stage);
+    if (up.placeholder.parentNode) up.placeholder.parentNode.removeChild(up.placeholder);
+    if (up.entry && typeof syncAutorotateBtn === 'function') syncAutorotateBtn(up.entry);
+  }
+  if (cardFsHome){
+    if (cardFsHome.next && cardFsHome.next.parentNode === cardFsHome.parent)
+      cardFsHome.parent.insertBefore(cardFsOverlay, cardFsHome.next);
+    else if (cardFsHome.parent) cardFsHome.parent.appendChild(cardFsOverlay);
+    cardFsHome = null;
+  }
+  if (up && up.returnFocus && document.contains(up.returnFocus)) up.returnFocus.focus();
 }
 document.addEventListener('keydown', function(e){
-  if (e.key === 'Escape' && cardFsOverlay && !cardFsOverlay.hidden) closeCardFullscreen();
+  if (e.key === 'Escape' && cardFsOverlay && !cardFsOverlay.hidden){
+    /* Esc closes only the topmost layer: this car, not the
+       theater full screen underneath it */
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeCardFullscreen();
+  }
 });
 /* ================= MONTAGE — every floor car at once ==========
    The icon-only button beside Theater mode in the floor header
@@ -15358,7 +15532,7 @@ function attachFullscreenButton(entry){
   var fs = document.createElement('button');
   fs.type = 'button'; fs.className = 'grip-fullscreen';
   fs.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
-  fs.setAttribute('aria-label', 'Show this car\u2019s photo full screen');
+  fs.setAttribute('aria-label', 'Show this car full screen');
   fs.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
   fs.addEventListener('click', function(e){ e.stopPropagation(); openCardFullscreen(entry.el); });
   grip.appendChild(fs);
@@ -15423,6 +15597,9 @@ function attachAutorotateButton(entry){
 setInterval(function(){
   if (typeof floorCards === 'undefined') return;
   floorCards.forEach(function(fc){ syncAutorotateBtn(fc); });
+  /* the full-screen overlay's button is the same read-only
+     mirror for whichever car is up in there */
+  if (typeof syncCardFsRotate === 'function') syncCardFsRotate();
 }, 500);
 function attachTheaterDetails(entry){
   var grip = entry.el.querySelector('.grip');
@@ -23610,7 +23787,7 @@ document.addEventListener('keydown', function(e){
 })();
 </script>
 
-  <div class="card-fs-overlay" id="cardFsOverlay" hidden role="dialog" aria-label="Car photo, full screen — tap anywhere to close"><img id="cardFsImg" alt="Car photo, full screen"></div>
+  <div class="card-fs-overlay" id="cardFsOverlay" hidden role="dialog" aria-label="Car, full screen — drag to turn it"><div class="card-fs-stage-slot" id="cardFsSlot"></div><button type="button" class="card-fs-autorotate" id="cardFsAutorotate" aria-pressed="false" aria-label="Pause this car’s auto-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button type="button" class="card-fs-close" id="cardFsClose" aria-label="Close full screen">&#10005;</button></div>
   <div class="montage-overlay" id="montageOverlay" hidden role="dialog" aria-label="Montage — every car on the floor"><div class="montage-grid" id="montageGrid"></div><button type="button" class="montage-close" id="montageClose" aria-label="Close montage">&#10005;</button></div>
   <div class="cfg360-overlay" id="cfg360Overlay" hidden role="dialog" aria-modal="true" aria-label="Tecnica ST configurator demo, smooth 360">
     <div class="cfg360-box">
@@ -23631,30 +23808,30 @@ document.addEventListener('keydown', function(e){
    frames load lazily the first time the demo is opened. */
 (function(){
   var FRAMES = [
-    'assets/tecnica-st-cfg360/cfg-001.jpg','assets/tecnica-st-cfg360/cfg-002.jpg','assets/tecnica-st-cfg360/cfg-003.jpg','assets/tecnica-st-cfg360/cfg-004.jpg',
-    'assets/tecnica-st-cfg360/cfg-005.jpg','assets/tecnica-st-cfg360/cfg-006.jpg','assets/tecnica-st-cfg360/cfg-007.jpg','assets/tecnica-st-cfg360/cfg-008.jpg',
-    'assets/tecnica-st-cfg360/cfg-009.jpg','assets/tecnica-st-cfg360/cfg-010.jpg','assets/tecnica-st-cfg360/cfg-011.jpg','assets/tecnica-st-cfg360/cfg-012.jpg',
-    'assets/tecnica-st-cfg360/cfg-013.jpg','assets/tecnica-st-cfg360/cfg-014.jpg','assets/tecnica-st-cfg360/cfg-015.jpg','assets/tecnica-st-cfg360/cfg-016.jpg',
-    'assets/tecnica-st-cfg360/cfg-017.jpg','assets/tecnica-st-cfg360/cfg-018.jpg','assets/tecnica-st-cfg360/cfg-019.jpg','assets/tecnica-st-cfg360/cfg-020.jpg',
-    'assets/tecnica-st-cfg360/cfg-021.jpg','assets/tecnica-st-cfg360/cfg-022.jpg','assets/tecnica-st-cfg360/cfg-023.jpg','assets/tecnica-st-cfg360/cfg-024.jpg',
-    'assets/tecnica-st-cfg360/cfg-025.jpg','assets/tecnica-st-cfg360/cfg-026.jpg','assets/tecnica-st-cfg360/cfg-027.jpg','assets/tecnica-st-cfg360/cfg-028.jpg',
-    'assets/tecnica-st-cfg360/cfg-029.jpg','assets/tecnica-st-cfg360/cfg-030.jpg','assets/tecnica-st-cfg360/cfg-031.jpg','assets/tecnica-st-cfg360/cfg-032.jpg',
-    'assets/tecnica-st-cfg360/cfg-033.jpg','assets/tecnica-st-cfg360/cfg-034.jpg','assets/tecnica-st-cfg360/cfg-035.jpg','assets/tecnica-st-cfg360/cfg-036.jpg',
-    'assets/tecnica-st-cfg360/cfg-037.jpg','assets/tecnica-st-cfg360/cfg-038.jpg','assets/tecnica-st-cfg360/cfg-039.jpg','assets/tecnica-st-cfg360/cfg-040.jpg',
-    'assets/tecnica-st-cfg360/cfg-041.jpg','assets/tecnica-st-cfg360/cfg-042.jpg','assets/tecnica-st-cfg360/cfg-043.jpg','assets/tecnica-st-cfg360/cfg-044.jpg',
-    'assets/tecnica-st-cfg360/cfg-045.jpg','assets/tecnica-st-cfg360/cfg-046.jpg','assets/tecnica-st-cfg360/cfg-047.jpg','assets/tecnica-st-cfg360/cfg-048.jpg',
-    'assets/tecnica-st-cfg360/cfg-049.jpg','assets/tecnica-st-cfg360/cfg-050.jpg','assets/tecnica-st-cfg360/cfg-051.jpg','assets/tecnica-st-cfg360/cfg-052.jpg',
-    'assets/tecnica-st-cfg360/cfg-053.jpg','assets/tecnica-st-cfg360/cfg-054.jpg','assets/tecnica-st-cfg360/cfg-055.jpg','assets/tecnica-st-cfg360/cfg-056.jpg',
-    'assets/tecnica-st-cfg360/cfg-057.jpg','assets/tecnica-st-cfg360/cfg-058.jpg','assets/tecnica-st-cfg360/cfg-059.jpg','assets/tecnica-st-cfg360/cfg-060.jpg',
-    'assets/tecnica-st-cfg360/cfg-061.jpg','assets/tecnica-st-cfg360/cfg-062.jpg','assets/tecnica-st-cfg360/cfg-063.jpg','assets/tecnica-st-cfg360/cfg-064.jpg',
-    'assets/tecnica-st-cfg360/cfg-065.jpg','assets/tecnica-st-cfg360/cfg-066.jpg','assets/tecnica-st-cfg360/cfg-067.jpg','assets/tecnica-st-cfg360/cfg-068.jpg',
-    'assets/tecnica-st-cfg360/cfg-069.jpg','assets/tecnica-st-cfg360/cfg-070.jpg','assets/tecnica-st-cfg360/cfg-071.jpg','assets/tecnica-st-cfg360/cfg-072.jpg',
-    'assets/tecnica-st-cfg360/cfg-073.jpg','assets/tecnica-st-cfg360/cfg-074.jpg','assets/tecnica-st-cfg360/cfg-075.jpg','assets/tecnica-st-cfg360/cfg-076.jpg',
-    'assets/tecnica-st-cfg360/cfg-077.jpg','assets/tecnica-st-cfg360/cfg-078.jpg','assets/tecnica-st-cfg360/cfg-079.jpg','assets/tecnica-st-cfg360/cfg-080.jpg',
-    'assets/tecnica-st-cfg360/cfg-081.jpg','assets/tecnica-st-cfg360/cfg-082.jpg','assets/tecnica-st-cfg360/cfg-083.jpg','assets/tecnica-st-cfg360/cfg-084.jpg',
-    'assets/tecnica-st-cfg360/cfg-085.jpg','assets/tecnica-st-cfg360/cfg-086.jpg','assets/tecnica-st-cfg360/cfg-087.jpg','assets/tecnica-st-cfg360/cfg-088.jpg',
-    'assets/tecnica-st-cfg360/cfg-089.jpg','assets/tecnica-st-cfg360/cfg-090.jpg','assets/tecnica-st-cfg360/cfg-091.jpg','assets/tecnica-st-cfg360/cfg-092.jpg',
-    'assets/tecnica-st-cfg360/cfg-093.jpg','assets/tecnica-st-cfg360/cfg-094.jpg','assets/tecnica-st-cfg360/cfg-095.jpg','assets/tecnica-st-cfg360/cfg-096.jpg'
+    'assets/010/img-2162.jpg','assets/010/img-2163.jpg','assets/010/img-2164.jpg','assets/010/img-2165.jpg',
+    'assets/010/img-2166.jpg','assets/010/img-2167.jpg','assets/010/img-2168.jpg','assets/010/img-2169.jpg',
+    'assets/010/img-2170.jpg','assets/010/img-2171.jpg','assets/010/img-2172.jpg','assets/010/img-2173.jpg',
+    'assets/010/img-2174.jpg','assets/010/img-2175.jpg','assets/010/img-2176.jpg','assets/010/img-2177.jpg',
+    'assets/010/img-2178.jpg','assets/010/img-2179.jpg','assets/010/img-2180.jpg','assets/010/img-2181.jpg',
+    'assets/010/img-2182.jpg','assets/010/img-2183.jpg','assets/010/img-2184.jpg','assets/010/img-2185.jpg',
+    'assets/010/img-2186.jpg','assets/010/img-2187.jpg','assets/010/img-2188.jpg','assets/010/img-2189.jpg',
+    'assets/010/img-2190.jpg','assets/010/img-2191.jpg','assets/010/img-2192.jpg','assets/010/img-2193.jpg',
+    'assets/010/img-2194.jpg','assets/010/img-2195.jpg','assets/010/img-2196.jpg','assets/010/img-2197.jpg',
+    'assets/010/img-2198.jpg','assets/010/img-2199.jpg','assets/010/img-2200.jpg','assets/011/img-2201.jpg',
+    'assets/011/img-2202.jpg','assets/011/img-2203.jpg','assets/011/img-2204.jpg','assets/011/img-2205.jpg',
+    'assets/011/img-2206.jpg','assets/011/img-2207.jpg','assets/011/img-2208.jpg','assets/011/img-2209.jpg',
+    'assets/011/img-2210.jpg','assets/011/img-2211.jpg','assets/011/img-2212.jpg','assets/011/img-2213.jpg',
+    'assets/011/img-2214.jpg','assets/011/img-2215.jpg','assets/011/img-2216.jpg','assets/011/img-2217.jpg',
+    'assets/011/img-2218.jpg','assets/011/img-2219.jpg','assets/011/img-2220.jpg','assets/011/img-2221.jpg',
+    'assets/011/img-2222.jpg','assets/011/img-2223.jpg','assets/011/img-2224.jpg','assets/011/img-2225.jpg',
+    'assets/011/img-2226.jpg','assets/011/img-2227.jpg','assets/011/img-2228.jpg','assets/011/img-2229.jpg',
+    'assets/011/img-2230.jpg','assets/011/img-2231.jpg','assets/011/img-2232.jpg','assets/011/img-2233.jpg',
+    'assets/011/img-2234.jpg','assets/011/img-2235.jpg','assets/011/img-2236.jpg','assets/011/img-2237.jpg',
+    'assets/011/img-2238.jpg','assets/011/img-2239.jpg','assets/011/img-2240.jpg','assets/011/img-2241.jpg',
+    'assets/011/img-2242.jpg','assets/011/img-2243.jpg','assets/011/img-2244.jpg','assets/011/img-2245.jpg',
+    'assets/011/img-2246.jpg','assets/011/img-2247.jpg','assets/011/img-2248.jpg','assets/011/img-2249.jpg',
+    'assets/011/img-2250.jpg','assets/011/img-2251.jpg','assets/011/img-2252.jpg','assets/011/img-2253.jpg',
+    'assets/011/img-2254.jpg','assets/011/img-2255.jpg','assets/011/img-2256.jpg','assets/011/img-2257.jpg'
   ];
   var N = FRAMES.length, idx = 0, auto = false, drag = null,
       pre = null, loaded = 0, interacted = false, timer = null;
