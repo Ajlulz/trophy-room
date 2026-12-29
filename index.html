@@ -23831,7 +23831,31 @@ document.addEventListener('keydown', function(e){
     'assets/011/img-2242.jpg','assets/011/img-2243.jpg','assets/011/img-2244.jpg','assets/011/img-2245.jpg',
     'assets/011/img-2246.jpg','assets/011/img-2247.jpg','assets/011/img-2248.jpg','assets/011/img-2249.jpg',
     'assets/011/img-2250.jpg','assets/011/img-2251.jpg','assets/011/img-2252.jpg','assets/011/img-2253.jpg',
-    'assets/011/img-2254.jpg','assets/011/img-2255.jpg','assets/011/img-2256.jpg','assets/011/img-2257.jpg'
+    'assets/011/img-2254.jpg','assets/011/img-2255.jpg','assets/011/img-2256.jpg','assets/011/img-2257.jpg',
+    'assets/011/img-2258.jpg','assets/011/img-2259.jpg','assets/011/img-2260.jpg','assets/011/img-2261.jpg',
+    'assets/011/img-2262.jpg','assets/011/img-2263.jpg','assets/011/img-2264.jpg','assets/011/img-2265.jpg',
+    'assets/011/img-2266.jpg','assets/011/img-2267.jpg','assets/011/img-2268.jpg','assets/011/img-2269.jpg',
+    'assets/011/img-2270.jpg','assets/011/img-2271.jpg','assets/011/img-2272.jpg','assets/011/img-2273.jpg',
+    'assets/011/img-2274.jpg','assets/011/img-2275.jpg','assets/011/img-2276.jpg','assets/011/img-2277.jpg',
+    'assets/011/img-2278.jpg','assets/011/img-2279.jpg','assets/011/img-2280.jpg','assets/011/img-2281.jpg',
+    'assets/011/img-2282.jpg','assets/011/img-2283.jpg','assets/011/img-2284.jpg','assets/011/img-2285.jpg',
+    'assets/011/img-2286.jpg','assets/011/img-2287.jpg','assets/011/img-2288.jpg','assets/011/img-2289.jpg',
+    'assets/011/img-2290.jpg','assets/011/img-2291.jpg','assets/011/img-2292.jpg','assets/011/img-2293.jpg',
+    'assets/011/img-2294.jpg','assets/011/img-2295.jpg','assets/011/img-2296.jpg','assets/011/img-2297.jpg',
+    'assets/011/img-2298.jpg','assets/011/img-2299.jpg','assets/011/img-2300.jpg','assets/011/img-2301.jpg',
+    'assets/011/img-2302.jpg','assets/011/img-2303.jpg','assets/011/img-2304.jpg','assets/011/img-2305.jpg',
+    'assets/011/img-2306.jpg','assets/011/img-2307.jpg','assets/011/img-2308.jpg','assets/011/img-2309.jpg',
+    'assets/011/img-2310.jpg','assets/011/img-2311.jpg','assets/011/img-2312.jpg','assets/011/img-2313.jpg',
+    'assets/011/img-2314.jpg','assets/011/img-2315.jpg','assets/011/img-2316.jpg','assets/011/img-2317.jpg',
+    'assets/011/img-2318.jpg','assets/011/img-2319.jpg','assets/011/img-2320.jpg','assets/011/img-2321.jpg',
+    'assets/011/img-2322.jpg','assets/011/img-2323.jpg','assets/011/img-2324.jpg','assets/011/img-2325.jpg',
+    'assets/011/img-2326.jpg','assets/011/img-2327.jpg','assets/011/img-2328.jpg','assets/011/img-2329.jpg',
+    'assets/011/img-2330.jpg','assets/011/img-2331.jpg','assets/011/img-2332.jpg','assets/011/img-2333.jpg',
+    'assets/011/img-2334.jpg','assets/011/img-2335.jpg','assets/011/img-2336.jpg','assets/011/img-2337.jpg',
+    'assets/011/img-2338.jpg','assets/011/img-2339.jpg','assets/011/img-2340.jpg','assets/011/img-2341.jpg',
+    'assets/011/img-2342.jpg','assets/011/img-2343.jpg','assets/011/img-2344.jpg','assets/011/img-2345.jpg',
+    'assets/011/img-2346.jpg','assets/011/img-2347.jpg','assets/011/img-2348.jpg','assets/011/img-2349.jpg',
+    'assets/011/img-2350.jpg','assets/011/img-2351.jpg','assets/011/img-2352.jpg','assets/011/img-2353.jpg'
   ];
   var N = FRAMES.length, idx = 0, auto = false, drag = null,
       pre = null, loaded = 0, interacted = false, timer = null;
@@ -23850,7 +23874,7 @@ document.addEventListener('keydown', function(e){
     auto = v;
     spin.setAttribute('aria-pressed', v ? 'true' : 'false');
     if (timer) { clearInterval(timer); timer = null; }
-    if (v) timer = setInterval(function(){ idx++; show(); }, 62);
+    if (v) timer = setInterval(function(){ idx++; show(); }, 45);
   }
   function preload(){
     if (pre) return;
@@ -23891,7 +23915,7 @@ document.addEventListener('keydown', function(e){
     setAuto(false);
   });
   stage.addEventListener('pointermove', function(e){
-    if (drag) { idx = drag.i + Math.round((e.clientX - drag.x) / 4); show(); }
+    if (drag) { idx = drag.i + Math.round((e.clientX - drag.x) / 2); show(); }
   });
   stage.addEventListener('pointerup', function(){ drag = null; });
   stage.addEventListener('pointercancel', function(){ drag = null; });
